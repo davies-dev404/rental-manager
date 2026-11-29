@@ -4,6 +4,11 @@ const ticketResponseSchema = new mongoose.Schema({
   authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   authorName: { type: String, default: 'Support Team' },
   authorRole: { type: String, default: 'user' },
+  channel: {
+    type: String,
+    enum: ['web_chat', 'email', 'whatsapp', 'phone_call', 'internal_note'],
+    default: 'email'
+  },
   message: { type: String, required: true },
   isInternalNote: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now }
@@ -13,7 +18,7 @@ const supportTicketSchema = new mongoose.Schema({
   ticketNumber: { type: String, required: true, unique: true, index: true },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
   name: { type: String, required: true, trim: true },
-  email: { type: String, required: true, trim: true, lowercase: true },
+  email: { type: String, default: '', trim: true, lowercase: true },
   phone: { type: String, default: '' },
   subject: { type: String, required: true, trim: true },
   category: {
@@ -27,6 +32,17 @@ const supportTicketSchema = new mongoose.Schema({
     enum: ['app_support', 'landing_page', 'afrinextech_platform', 'api_webhook'],
     default: 'app_support',
     index: true
+  },
+  contactChannel: {
+    type: String,
+    enum: ['web_form', 'email', 'whatsapp', 'phone_call', 'in_app'],
+    default: 'web_form',
+    index: true
+  },
+  contactDirection: {
+    type: String,
+    enum: ['inbound', 'outbound'],
+    default: 'inbound'
   },
   platform: {
     type: String,

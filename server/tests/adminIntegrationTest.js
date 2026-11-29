@@ -833,12 +833,59 @@ async function runTests() {
     const afriReplyRes = await fetch(`${baseUrl}/api/admin/support/${afriContact.ticket._id}`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ responseMessage: 'Thanks Mercy! Our solutions team is reviewing your scope.', status: 'in_progress' })
+      body: JSON.stringify({
+        responseMessage: 'Thanks Mercy! Our solutions team is reviewing your scope.',
+        responseChannel: 'whatsapp',
+        status: 'in_progress'
+      })
     });
     assert.strictEqual(afriReplyRes.status, 200);
     const afriReply = await afriReplyRes.json();
     assert.ok(afriReply.emailDelivery && 'status' in afriReply.emailDelivery);
     assert.strictEqual(afriReply.ticket.responses.length, 1);
+    assert.strictEqual(afriReply.ticket.responses[0].channel, 'whatsapp');
+
+    // Public WhatsApp intake + Admin Phone Call & WhatsApp contact logging + channel filter
+    const waPublicRes = await fetch(`${baseUrl}/api/public/afrinextech/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Brian Kiprop',
+        email: 'brian@riftvalleyventures.co.ke',
+        phone: '+254711223344',
+        contactChannel: 'whatsapp',
+        subject: 'WhatsApp Consultation Request',
+        message: 'Clicked WhatsApp button on afrinextech.co.ke.'
+      })
+    });
+    assert.strictEqual(waPublicRes.status, 201);
+    const waPublic = await waPublicRes.json();
+    assert.strictEqual(waPublic.ticket.contactChannel, 'whatsapp');
+
+    const callLogRes = await fetch(`${baseUrl}/api/admin/support/log-contact`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Grace Muthoni',
+        phone: '+254722998877',
+        contactChannel: 'phone_call',
+        contactDirection: 'inbound',
+        platform: 'afrinextech',
+        message: 'Called office phone asking for enterprise property automation onboarding.'
+      })
+    });
+    assert.strictEqual(callLogRes.status, 201);
+    const callLog = await callLogRes.json();
+    assert.strictEqual(callLog.ticket.contactChannel, 'phone_call');
+    assert.strictEqual(callLog.ticket.phone, '+254722998877');
+
+    const waFilterRes = await fetch(`${baseUrl}/api/admin/support?contactChannel=whatsapp`, {
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    assert.strictEqual(waFilterRes.status, 200);
+    const waFiltered = await waFilterRes.json();
+    assert.ok(waFiltered.items.length >= 1 && waFiltered.items.every((t) => t.contactChannel === 'whatsapp'));
+    assert.ok((waFiltered.summary?.phoneCallCount || 0) >= 1 && (waFiltered.summary?.whatsappCount || 0) >= 1);
 
     // Blog CMS Create -> Update -> Public Read -> Views Increment -> Delete
     const draftBlogRes = await fetch(`${baseUrl}/api/admin/blogs`, {

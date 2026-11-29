@@ -204,6 +204,8 @@ async function handleUnifiedPublicSupport(req, res) {
       priority = 'high',
       platform = '',
       platformLabel = '',
+      contactChannel = '',
+      channel = '',
       externalReference = '',
       source = ''
     } = req.body || {};
@@ -213,6 +215,9 @@ async function handleUnifiedPublicSupport(req, res) {
     const cleanPhone = String(phone || '').trim();
     const cleanCompany = String(company || '').trim();
     const cleanMessage = String(message || '').trim();
+    const allowedChannels = new Set(['web_form', 'email', 'whatsapp', 'phone_call', 'in_app']);
+    const rawChannel = String(contactChannel || channel || '').trim().toLowerCase();
+    const resolvedChannel = allowedChannels.has(rawChannel) ? rawChannel : 'web_form';
     const defaultPlatform = isPlatformEndpoint ? 'afrinextech' : 'makaziflow';
     const cleanPlatform = String(platform || defaultPlatform).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || defaultPlatform;
     const resolvedPlatformLabel =
@@ -259,6 +264,8 @@ async function handleUnifiedPublicSupport(req, res) {
       subject: derivedSubject,
       category: resolvedCategory,
       source: resolvedSource,
+      contactChannel: resolvedChannel,
+      contactDirection: 'inbound',
       platform: cleanPlatform,
       platformLabel: resolvedPlatformLabel,
       externalReference: String(externalReference || '').trim(),
@@ -271,16 +278,31 @@ async function handleUnifiedPublicSupport(req, res) {
 
     publishSupportEvent({ type: 'ticket_created', ticket: ticket.toObject() });
 
-    // Optional alert to configured platform admin alert email (non-blocking)
+    // Send Thank-You Auto-Acknowledgement Email to the requester + alert Admin (non-blocking)
     if (process.env.NODE_ENV !== 'test') {
+      sendEmail({
+        email: cleanEmail,
+        toName: cleanName,
+        fromName: cleanPlatform === 'afrinextech' ? 'AfriNexTech' : 'MakaziFlow by AfriNexTech',
+        subject: `Thank you for contacting AfriNexTech [${ticketNumber}]`,
+        message: `
+          <div style="font-family:Inter,Arial,sans-serif;color:#152238;line-height:1.6;">
+            <p>Hello <strong>${cleanName}</strong>,</p>
+            <p>Thank you for contacting <strong>AfriNexTech</strong>.</p>
+            <p>We have received your inquiry regarding <strong>${derivedSubject}</strong> (Reference: <strong>${ticketNumber}</strong>) via <strong>${resolvedChannel.replace(/_/g, ' ')}</strong>. Our team is reviewing your request and will get back to you via this registered email address shortly.</p>
+            <p style="font-size:12px;color:#64748b;margin-top:16px;">AfriNexTech Support · info@afrinextech.co.ke · +254790264792</p>
+          </div>
+        `
+      }).catch(() => {});
+
       PlatformSetting.findOne({ key: 'global' }).lean().then((ps) => {
         const alertEmail = ps?.notifications?.adminAlertEmail || process.env.BUSINESS_EMAIL;
         if (alertEmail && ps?.notifications?.emailOnSupportTicket !== false) {
           sendEmail({
             email: alertEmail,
             toName: 'AfriNexTech / Msimamizi Admin',
-            subject: `[${resolvedPlatformLabel} · ${ticketNumber}] New Inquiry from ${cleanName}`,
-            message: `<p><strong>Platform:</strong> ${resolvedPlatformLabel}<br/><strong>Name:</strong> ${cleanName}<br/><strong>Email:</strong> ${cleanEmail}<br/><strong>Phone:</strong> ${cleanPhone || 'N/A'}<br/><strong>Role:</strong> ${roleLabel}</p><p>${derivedBody.replace(/\n/g, '<br/>')}</p>`
+            subject: `[${resolvedPlatformLabel} · ${ticketNumber}] New ${resolvedChannel.replace(/_/g, ' ')} from ${cleanName}`,
+            message: `<p><strong>Platform:</strong> ${resolvedPlatformLabel}<br/><strong>Channel:</strong> ${resolvedChannel.replace(/_/g, ' ')}<br/><strong>Name:</strong> ${cleanName}<br/><strong>Email:</strong> ${cleanEmail}<br/><strong>Phone:</strong> ${cleanPhone || 'N/A'}<br/><strong>Role:</strong> ${roleLabel}</p><p>${derivedBody.replace(/\n/g, '<br/>')}</p>`
           }).catch(() => {});
         }
       }).catch(() => {});

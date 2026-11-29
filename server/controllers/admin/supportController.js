@@ -20,19 +20,20 @@ exports.listTickets = async (req, res) => {
     const page = Math.max(1, Number(req.query.page || 1));
     const limit = Math.min(100, Math.max(1, Number(req.query.limit || 20)));
     const skip = (page - 1) * limit;
-    const { search = '', status = 'all', category = 'all', priority = 'all', platform = 'all' } = req.query;
+    const { search = '', status = 'all', category = 'all', priority = 'all', platform = 'all', contactChannel = 'all' } = req.query;
 
     const filter = {};
     if (status && status !== 'all' && VALID_STATUSES.has(String(status))) filter.status = String(status);
     if (category && category !== 'all' && VALID_CATEGORIES.has(String(category))) filter.category = String(category);
     if (priority && priority !== 'all' && VALID_PRIORITIES.has(String(priority))) filter.priority = String(priority);
     if (platform && platform !== 'all') filter.platform = String(platform).trim().toLowerCase();
+    if (contactChannel && contactChannel !== 'all') filter.contactChannel = String(contactChannel).trim().toLowerCase();
     if (search && String(search).trim()) {
       const rx = new RegExp(escapeRegExp(String(search).trim()), 'i');
-      filter.$or = [{ ticketNumber: rx }, { subject: rx }, { name: rx }, { email: rx }, { platformLabel: rx }];
+      filter.$or = [{ ticketNumber: rx }, { subject: rx }, { name: rx }, { email: rx }, { phone: rx }, { platformLabel: rx }];
     }
 
-    const [total, items, statusAgg, platformAgg, resolvedTickets, admins] = await Promise.all([
+    const [total, items, statusAgg, channelAgg, platformAgg, resolvedTickets, admins] = await Promise.all([
       SupportTicket.countDocuments(filter),
       SupportTicket.find(filter)
         .populate('userId', 'name email role')
@@ -42,6 +43,7 @@ exports.listTickets = async (req, res) => {
         .limit(limit)
         .lean(),
       SupportTicket.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+      SupportTicket.aggregate([{ $group: { _id: { $ifNull: ['$contactChannel', 'web_form'] }, count: { $sum: 1 } } }]),
       SupportTicket.aggregate([
         {
           $group: {
@@ -61,6 +63,8 @@ exports.listTickets = async (req, res) => {
 
     const statusCounts = {};
     statusAgg.forEach((s) => { statusCounts[s._id] = s.count; });
+    const channelCounts = {};
+    channelAgg.forEach((c) => { channelCounts[c._id || 'web_form'] = c.count; });
 
     let avgResolutionHours = 0;
     if (resolvedTickets.length > 0) {
@@ -100,6 +104,8 @@ exports.listTickets = async (req, res) => {
         pending: statusCounts.pending || 0,
         resolved: statusCounts.resolved || 0,
         closed: statusCounts.closed || 0,
+        whatsappCount: channelCounts.whatsapp || 0,
+        phoneCallCount: channelCounts.phone_call || 0,
         avgResolutionHours
       },
       pagination: {
@@ -132,7 +138,16 @@ exports.updateTicket = async (req, res) => {
     const ticket = await SupportTicket.findById(req.params.id);
     if (!ticket) return res.status(404).json({ message: 'Support ticket not found' });
 
-    const { status, category, priority, assignedTo, responseMessage, isInternalNote = false } = req.body || {};
+    const {
+      status,
+      category,
+      priority,
+      assignedTo,
+      responseMessage,
+      responseChannel = 'email',
+      sendThankYouEmail = true,
+      isInternalNote = false
+    } = req.body || {};
     const prevState = { status: ticket.status, priority: ticket.priority, assignedTo: ticket.assignedTo };
 
     if (status && VALID_STATUSES.has(String(status))) {
@@ -148,10 +163,16 @@ exports.updateTicket = async (req, res) => {
 
     if (responseMessage && String(responseMessage).trim()) {
       const cleanMsg = String(responseMessage).trim();
+      const allowedRespChannels = new Set(['web_chat', 'email', 'whatsapp', 'phone_call', 'internal_note']);
+      const resolvedChannel = Boolean(isInternalNote)
+        ? 'internal_note'
+        : (allowedRespChannels.has(String(responseChannel)) ? String(responseChannel) : 'email');
+
       ticket.responses.push({
         authorId: req.user._id,
         authorName: req.user.name || 'Super Admin',
         authorRole: 'superadmin',
+        channel: resolvedChannel,
         message: cleanMsg,
         isInternalNote: Boolean(isInternalNote),
         createdAt: new Date()
@@ -164,20 +185,25 @@ exports.updateTicket = async (req, res) => {
       }
 
       let emailDelivery = { status: 'skipped' };
-      if (!isInternalNote && ticket.email && process.env.NODE_ENV !== 'test') {
+      const shouldEmailUser = !isInternalNote && sendThankYouEmail !== false && ticket.email && process.env.NODE_ENV !== 'test';
+      if (shouldEmailUser) {
         try {
+          const isAfri = ticket.platform === 'afrinextech' || ticket.source === 'afrinextech_platform';
+          const brandName = isAfri ? 'AfriNexTech' : 'AfriNexTech / MakaziFlow';
           await sendEmail({
             email: ticket.email,
             toName: ticket.name,
-            subject: `Re: ${ticket.subject} [${ticket.ticketNumber}]`,
+            fromName: brandName,
+            subject: `Thank you for contacting ${brandName} — Re: ${ticket.subject} [${ticket.ticketNumber}]`,
             message: `
               <div style="font-family:Inter,Arial,sans-serif;color:#152238;line-height:1.6;">
                 <p>Hello <strong>${ticket.name}</strong>,</p>
+                <p>Thank you for contacting <strong>${brandName}</strong>.</p>
                 <p>${cleanMsg.replace(/\n/g, '<br/>')}</p>
                 <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
                 <p style="font-size:12px;color:#64748b;">
-                  Ticket: <strong>${ticket.ticketNumber}</strong> · Platform: <strong>${ticket.platformLabel || 'AfriNexTech'}</strong> · Status: <strong>${ticket.status}</strong><br/>
-                  Replied by AfriNexTech Msimamizi Team (info@afrinextech.co.ke)
+                  Reference: <strong>${ticket.ticketNumber}</strong> · Channel: <strong>${resolvedChannel.replace(/_/g, ' ')}</strong> · Status: <strong>${ticket.status}</strong><br/>
+                  ${brandName} Support · info@afrinextech.co.ke · +254790264792
                 </p>
               </div>
             `
@@ -325,7 +351,7 @@ exports.listMyTickets = async (req, res) => {
         ...(req.user.email ? [{ email: String(req.user.email).toLowerCase() }] : [])
       ]
     })
-      .select('ticketNumber subject category priority status message responses platform platformLabel createdAt updatedAt resolvedAt')
+      .select('ticketNumber subject category priority status contactChannel contactDirection message responses platform platformLabel createdAt updatedAt resolvedAt')
       .sort({ updatedAt: -1, createdAt: -1 })
       .limit(50)
       .lean();
@@ -333,5 +359,167 @@ exports.listMyTickets = async (req, res) => {
     res.json(tickets.map(sanitizeTicketForUser));
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to load your support tickets' });
+  }
+};
+
+exports.logContactInteraction = async (req, res) => {
+  try {
+    const {
+      name,
+      email = '',
+      phone = '',
+      company = '',
+      contactChannel = 'whatsapp',
+      contactDirection = 'inbound',
+      platform = 'afrinextech',
+      subject = '',
+      message,
+      status = 'in_progress',
+      priority = 'medium',
+      sendThankYouEmail = true
+    } = req.body || {};
+
+    const cleanName = String(name || '').trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPhone = String(phone || '').trim();
+    const cleanMsg = String(message || '').trim();
+
+    if (!cleanName || !cleanMsg) {
+      return res.status(400).json({ message: 'Contact name and conversation notes are required' });
+    }
+    if (!cleanPhone && !cleanEmail) {
+      return res.status(400).json({ message: 'Provide either a phone number or email address for the contact' });
+    }
+
+    const allowedChannels = new Set(['whatsapp', 'phone_call', 'email', 'web_form']);
+    const normalizedChannel = allowedChannels.has(String(contactChannel).trim().toLowerCase())
+      ? String(contactChannel).trim().toLowerCase()
+      : 'whatsapp';
+
+    const normalizedDirection = String(contactDirection).trim().toLowerCase() === 'outbound' ? 'outbound' : 'inbound';
+    const normalizedPlatform = String(platform || 'afrinextech').trim().toLowerCase() || 'afrinextech';
+    const platformLabel = normalizedPlatform === 'afrinextech'
+      ? 'AfriNexTech Website'
+      : normalizedPlatform === 'makaziflow'
+        ? 'MakaziFlow'
+        : normalizedPlatform.replace(/[_-]+/g, ' ');
+
+    const normalizedStatus = VALID_STATUSES.has(String(status)) ? String(status) : 'in_progress';
+    const normalizedPriority = VALID_PRIORITIES.has(String(priority)) ? String(priority) : 'medium';
+
+    const channelLabel = normalizedChannel === 'phone_call'
+      ? 'Phone Call'
+      : normalizedChannel === 'whatsapp'
+        ? 'WhatsApp'
+        : normalizedChannel === 'email'
+          ? 'Email'
+          : 'Website Inquiry';
+
+    const ticketNumber = `CNT-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    const cleanSubject = String(subject || '').trim() || `${channelLabel} (${normalizedDirection}) — ${cleanName}`;
+
+    const matchedUser = await User.findOne({
+      $or: [
+        ...(cleanEmail ? [{ email: cleanEmail }] : []),
+        ...(cleanPhone ? [{ phone: cleanPhone }] : [])
+      ]
+    }).select('_id').lean().catch(() => null);
+
+    const ticket = await SupportTicket.create({
+      ticketNumber,
+      userId: matchedUser?._id || undefined,
+      platform: normalizedPlatform,
+      platformLabel,
+      source: normalizedPlatform === 'afrinextech' ? 'afrinextech_platform' : 'support_portal',
+      contactChannel: normalizedChannel,
+      contactDirection: normalizedDirection,
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      company: String(company || '').trim(),
+      subject: cleanSubject,
+      category: normalizedPlatform === 'afrinextech' ? 'landing_inquiry' : 'general',
+      priority: normalizedPriority,
+      status: normalizedStatus,
+      assignedTo: req.user?._id,
+      message: cleanMsg,
+      firstRespondedAt: normalizedDirection === 'outbound' ? new Date() : undefined,
+      resolvedAt: ['resolved', 'closed'].includes(normalizedStatus) ? new Date() : undefined,
+      responses: [{
+        authorId: req.user?._id,
+        authorName: req.user?.name || 'Admin Staff',
+        authorRole: 'admin',
+        channel: normalizedChannel === 'web_form' ? 'email' : normalizedChannel,
+        message: `[Logged ${channelLabel} (${normalizedDirection})] ${cleanMsg}`,
+        isInternalNote: false,
+        createdAt: new Date()
+      }]
+    });
+
+    let emailDelivery = { status: 'skipped' };
+    if (
+      sendThankYouEmail !== false
+      && cleanEmail
+      && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
+      && process.env.NODE_ENV !== 'test'
+    ) {
+      try {
+        const brandName = normalizedPlatform === 'afrinextech' ? 'AfriNexTech' : 'AfriNexTech / MakaziFlow';
+        await sendEmail({
+          email: cleanEmail,
+          toName: cleanName,
+          fromName: brandName,
+          subject: `Thank you for contacting ${brandName} [${ticket.ticketNumber}]`,
+          message: `
+            <div style="font-family:Inter,Arial,sans-serif;color:#152238;line-height:1.6;">
+              <p>Hello <strong>${cleanName}</strong>,</p>
+              <p>Thank you for contacting <strong>${brandName}</strong> via ${channelLabel}.</p>
+              <p>We have logged your conversation under reference <strong>${ticket.ticketNumber}</strong>:</p>
+              <blockquote style="margin:12px 0;padding:10px 14px;border-left:3px solid #00a99d;background:#f8fafc;">${cleanMsg.replace(/\n/g, '<br/>')}</blockquote>
+              <p>Our team is attending to your request and will keep you updated.</p>
+              <p style="font-size:12px;color:#64748b;">
+                ${brandName} Support · info@afrinextech.co.ke · +254790264792
+              </p>
+            </div>
+          `
+        });
+        emailDelivery = { status: 'sent', to: cleanEmail };
+      } catch (emailErr) {
+        emailDelivery = { status: 'failed', error: emailErr?.message || 'Email delivery failed' };
+      }
+    }
+
+    await logAdminAction({
+      req,
+      action: 'SUPPORT_CONTACT_LOGGED',
+      category: 'support',
+      targetType: 'SupportTicket',
+      targetId: String(ticket._id),
+      details: `Logged ${channelLabel} (${normalizedDirection}) contact from ${cleanName} (${cleanPhone || cleanEmail}) [${ticket.ticketNumber}]`,
+      newState: {
+        ticketNumber: ticket.ticketNumber,
+        contactChannel: ticket.contactChannel,
+        contactDirection: ticket.contactDirection,
+        platform: ticket.platform,
+        status: ticket.status
+      }
+    });
+
+    const populated = await SupportTicket.findById(ticket._id)
+      .populate('userId', 'name email phone role')
+      .populate('assignedTo', 'name email')
+      .lean();
+
+    publishSupportEvent({
+      type: 'ticket_created',
+      ticket: populated
+    });
+
+    res.status(201).json({
+      ticket: populated,
+      emailDelivery
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message || 'Failed to log contact interaction' });
   }
 };

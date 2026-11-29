@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Search, LifeBuoy, Clock, CheckCircle2, AlertCircle, MessageSquare, Globe, Copy, Send, Code2 } from "lucide-react";
+import { Search, LifeBuoy, Clock, CheckCircle2, AlertCircle, MessageSquare, Globe, Copy, Send, Code2, PhoneCall, MessageCircle } from "lucide-react";
 
 export default function AdminSupport() {
   const [, setLocation] = useLocation();
@@ -22,6 +22,7 @@ export default function AdminSupport() {
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState("all");
   const [platform, setPlatform] = useState("all");
+  const [contactChannel, setContactChannel] = useState("all");
   const [page, setPage] = useState(1);
   const [showIntegration, setShowIntegration] = useState(false);
 
@@ -30,13 +31,15 @@ export default function AdminSupport() {
     : "https://rental-manager-1-7jmg.onrender.com/api";
   const contactEndpoint = `${publicApiBase}/public/afrinextech/contact`;
 
-  const contactSnippet = `// Add inside your afrinextech.co.ke Contact Form submit handler:
+  const contactSnippet = `// Add inside your afrinextech.co.ke Contact Form or WhatsApp click logger:
 const res = await fetch("${contactEndpoint}", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
     name,
     email,
+    phone,
+    contactChannel: "web_form", // or "whatsapp" / "phone_call"
     subject,
     message
   })
@@ -72,8 +75,8 @@ const res = await fetch("${contactEndpoint}", {
   const { isConnected } = useSupportStream({ mode: "admin" });
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-support", search, status, category, platform, page],
-    queryFn: () => adminService.getSupportTickets({ search, status, category, platform, page, limit: 15 })
+    queryKey: ["admin-support", search, status, category, platform, contactChannel, page],
+    queryFn: () => adminService.getSupportTickets({ search, status, category, platform, contactChannel, page, limit: 15 })
   });
 
   const summary = data?.summary || {};
@@ -113,18 +116,35 @@ const res = await fetch("${contactEndpoint}", {
               </Badge>
             )}
           </p>
-          <p className="text-[11px] text-slate-500">{t.email}{t.phone ? ` · ${t.phone}` : ""}</p>
+          <p className="text-[11px] text-slate-500">
+            {t.email || "No email"}{t.phone ? ` · ${t.phone}` : ""}
+          </p>
         </div>
       )
     },
     {
       key: "category",
-      label: "Platform / Category / Priority",
+      label: "Platform / Channel / Category",
       render: (t) => (
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge variant="outline" className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
             {t.platformLabel || t.platform || "MakaziFlow"}
           </Badge>
+          {t.contactChannel === "whatsapp" && (
+            <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 inline-flex items-center gap-1">
+              <MessageCircle className="w-2.5 h-2.5" /> WhatsApp
+            </Badge>
+          )}
+          {t.contactChannel === "phone_call" && (
+            <Badge variant="outline" className="text-[10px] bg-blue-50 text-blue-700 border-blue-200 inline-flex items-center gap-1">
+              <PhoneCall className="w-2.5 h-2.5" /> Phone Call
+            </Badge>
+          )}
+          {t.contactChannel === "web_form" && (
+            <Badge variant="outline" className="text-[10px] bg-teal-50 text-teal-700 border-teal-200">
+              Web Form
+            </Badge>
+          )}
           {t.source === "afrinextech_platform" && (
             <Badge variant="outline" className="text-[10px] bg-blue-50 text-blue-700 border-blue-200">
               afrinextech.co.ke
@@ -186,17 +206,26 @@ const res = await fetch("${contactEndpoint}", {
             Real-time two-way support desk across MakaziFlow and all AfriNexTech platforms. Messages update live without refreshes.
           </p>
         </div>
-        <Badge
-          variant="outline"
-          className={`text-[11px] self-start sm:self-auto flex items-center gap-1.5 ${
-            isConnected
-              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-              : "bg-slate-100 text-slate-500 border-slate-200"
-          }`}
-        >
-          <span className={`w-2 h-2 rounded-full ${isConnected ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
-          {isConnected ? "Live Real-Time Connected" : "Connecting Live..."}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <Button
+            size="sm"
+            onClick={() => setLocation(adminHref("/support/log"))}
+            className="h-8 text-xs bg-[#0d2240] hover:bg-[#163665] text-white rounded-xl cursor-pointer"
+          >
+            <PhoneCall className="w-3.5 h-3.5 mr-1.5" /> Log WhatsApp / Call
+          </Button>
+          <Badge
+            variant="outline"
+            className={`text-[11px] flex items-center gap-1.5 ${
+              isConnected
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                : "bg-slate-100 text-slate-500 border-slate-200"
+            }`}
+          >
+            <span className={`w-2 h-2 rounded-full ${isConnected ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+            {isConnected ? "Live Real-Time Connected" : "Connecting Live..."}
+          </Badge>
+        </div>
       </div>
 
       {/* AfriNexTech Multi-Platform Filter Bar */}
@@ -286,16 +315,22 @@ const res = await fetch("${contactEndpoint}", {
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard title="Open Tickets" value={summary.open || 0} icon={AlertCircle} accent="amber" />
+        <StatCard
+          title="Open Tickets"
+          value={summary.open || 0}
+          subtitle={`WhatsApp: ${summary.whatsappCount || 0} · Calls: ${summary.phoneCallCount || 0}`}
+          icon={AlertCircle}
+          accent="amber"
+        />
         <StatCard title="In Progress / Pending" value={(summary.in_progress || 0) + (summary.pending || 0)} icon={Clock} accent="navy" />
         <StatCard title="Resolved / Closed" value={(summary.resolved || 0) + (summary.closed || 0)} icon={CheckCircle2} accent="teal" />
         <StatCard title="Avg Resolution Time" value={`${summary.avgResolutionHours || 0} hrs`} icon={LifeBuoy} accent="teal" />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-6 gap-2.5 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div className="relative sm:col-span-2">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-          <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search ticket #, subject, name, email..." className="pl-8 h-8.5 text-xs" />
+          <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search ticket #, subject, name, phone, email..." className="pl-8 h-8.5 text-xs" />
         </div>
         <select value={platform} onChange={(e) => { setPlatform(e.target.value); setPage(1); }} className="h-8.5 rounded-md border px-2 text-xs bg-white dark:bg-slate-800">
           <option value="all">All Platforms</option>
@@ -304,6 +339,14 @@ const res = await fetch("${contactEndpoint}", {
           {platforms.filter((p) => p.id !== "makaziflow" && p.id !== "afrinextech").map((p) => (
             <option key={p.id} value={p.id}>{p.label}</option>
           ))}
+        </select>
+        <select value={contactChannel} onChange={(e) => { setContactChannel(e.target.value); setPage(1); }} className="h-8.5 rounded-md border px-2 text-xs bg-white dark:bg-slate-800">
+          <option value="all">All Channels</option>
+          <option value="web_form">Website Form</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="phone_call">Phone Call</option>
+          <option value="email">Email</option>
+          <option value="in_app">In-App</option>
         </select>
         <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-8.5 rounded-md border px-2 text-xs bg-white dark:bg-slate-800">
           <option value="all">All Statuses</option>

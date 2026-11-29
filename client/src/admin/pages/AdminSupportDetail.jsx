@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, MessageSquare, Send, CheckCheck, Lock } from "lucide-react";
+import { ArrowLeft, MessageSquare, Send, CheckCheck, Lock, PhoneCall, MessageCircle, Mail } from "lucide-react";
 
 export default function AdminSupportDetail({ id }) {
   const [, setLocation] = useLocation();
@@ -20,6 +20,8 @@ export default function AdminSupportDetail({ id }) {
 
   const [replyText, setReplyText] = useState("");
   const [isInternalNote, setIsInternalNote] = useState(false);
+  const [responseChannel, setResponseChannel] = useState("email");
+  const [sendThankYouEmail, setSendThankYouEmail] = useState(true);
   const [nextStatus, setNextStatus] = useState("");
   const [nextPriority, setNextPriority] = useState("");
   const [nextAssignee, setNextAssignee] = useState("");
@@ -82,7 +84,9 @@ export default function AdminSupportDetail({ id }) {
       priority: nextPriority,
       assignedTo: nextAssignee,
       responseMessage: clean,
-      isInternalNote
+      isInternalNote,
+      responseChannel,
+      sendThankYouEmail
     });
   };
 
@@ -125,6 +129,21 @@ export default function AdminSupportDetail({ id }) {
         </div>
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           <Badge variant="outline" className="text-[10.5px]">{ticket.platformLabel || ticket.platform || "MakaziFlow"}</Badge>
+          {ticket.contactChannel === "whatsapp" && (
+            <Badge variant="outline" className="text-[10.5px] bg-emerald-50 text-emerald-700 border-emerald-200 inline-flex items-center gap-1">
+              <MessageCircle className="w-3 h-3" /> WhatsApp
+            </Badge>
+          )}
+          {ticket.contactChannel === "phone_call" && (
+            <Badge variant="outline" className="text-[10.5px] bg-blue-50 text-blue-700 border-blue-200 inline-flex items-center gap-1">
+              <PhoneCall className="w-3 h-3" /> Phone Call
+            </Badge>
+          )}
+          {ticket.contactChannel === "web_form" && (
+            <Badge variant="outline" className="text-[10.5px] bg-teal-50 text-teal-700 border-teal-200">
+              Website Form
+            </Badge>
+          )}
           <Badge variant="outline" className="text-[10.5px] uppercase">{String(ticket.status || "open").replace(/_/g, " ")}</Badge>
           <Badge
             variant="outline"
@@ -232,9 +251,24 @@ export default function AdminSupportDetail({ id }) {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-4 text-[10.5px]">
-                    <strong className={isAdminMsg ? "text-[#0d2240] dark:text-[#00d4c8]" : "text-[#00a99d]"}>
-                      {r.authorName}
-                    </strong>
+                    <span className="flex items-center gap-1.5">
+                      <strong className={isAdminMsg ? "text-[#0d2240] dark:text-[#00d4c8]" : "text-[#00a99d]"}>
+                        {r.authorName}
+                      </strong>
+                      {r.channel && r.channel !== "web_chat" && (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-[9.5px] font-semibold uppercase text-slate-600 dark:text-slate-300">
+                          {r.channel === "whatsapp" ? (
+                            <><MessageCircle className="w-2.5 h-2.5 text-emerald-600" /> WhatsApp</>
+                          ) : r.channel === "phone_call" ? (
+                            <><PhoneCall className="w-2.5 h-2.5 text-blue-600" /> Call</>
+                          ) : r.channel === "email" ? (
+                            <><Mail className="w-2.5 h-2.5 text-[#00a99d]" /> Email</>
+                          ) : (
+                            String(r.channel).replace(/_/g, " ")
+                          )}
+                        </span>
+                      )}
+                    </span>
                     <span className="text-slate-400 flex items-center gap-1">
                       {timeStr}
                       {isAdminMsg && <CheckCheck className="w-3 h-3 text-[#00a99d]" />}
@@ -249,7 +283,34 @@ export default function AdminSupportDetail({ id }) {
         </div>
 
         {/* Bottom Chat Composer */}
-        <form onSubmit={handleSendMessage} className="bg-slate-100 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 p-3 space-y-2">
+        <form onSubmit={handleSendMessage} className="bg-slate-100 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-slate-600 dark:text-slate-300">Log / Reply Channel:</span>
+              <select
+                value={responseChannel}
+                onChange={(e) => setResponseChannel(e.target.value)}
+                disabled={isInternalNote}
+                className="h-7.5 rounded-md border border-slate-200 dark:border-slate-700 px-2 text-xs bg-white dark:bg-slate-800"
+              >
+                <option value="email">Email Reply</option>
+                <option value="whatsapp">WhatsApp Message</option>
+                <option value="phone_call">Phone Call Log</option>
+                <option value="web_chat">Live Portal Chat</option>
+              </select>
+            </div>
+            {ticket.email && (
+              <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sendThankYouEmail}
+                  onChange={(e) => setSendThankYouEmail(e.target.checked)}
+                  disabled={isInternalNote}
+                />
+                <span>Email requester (&ldquo;Thank you for contacting AfriNexTech&rdquo;)</span>
+              </label>
+            )}
+          </div>
           <div className="flex items-end gap-2">
             <Textarea
               rows={2}

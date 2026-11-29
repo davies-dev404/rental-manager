@@ -83,6 +83,7 @@ router.get('/reports/:type', reportController.getReportData);
 
 // Support Management & Real-Time SSE Stream
 router.get('/support/stream', supportController.streamAdminSupport);
+router.post('/support/log-contact', supportController.logContactInteraction);
 router.get('/support', supportController.listTickets);
 router.get('/support/:id', validateObjectId('id'), supportController.getTicketDetail);
 router.patch('/support/:id', validateObjectId('id'), supportController.updateTicket);

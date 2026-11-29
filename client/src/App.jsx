@@ -62,6 +62,7 @@ const AdminSubscriptionPlanForm = lazy(() => import("@/admin/pages/AdminSubscrip
 const AdminSubscriptionOverride = lazy(() => import("@/admin/pages/AdminSubscriptionOverride"));
 const AdminReports = lazy(() => import("@/admin/pages/AdminReports"));
 const AdminSupport = lazy(() => import("@/admin/pages/AdminSupport"));
+const AdminSupportLog = lazy(() => import("@/admin/pages/AdminSupportLog"));
 const AdminSupportDetail = lazy(() => import("@/admin/pages/AdminSupportDetail"));
 const AdminBlogs = lazy(() => import("@/admin/pages/AdminBlogs"));
 const AdminProjects = lazy(() => import("@/admin/pages/AdminProjects"));
@@ -127,6 +128,7 @@ function renderMsimamiziRoutes(prefix = "") {
     <Route key={`${prefix}-sub-override`} path={p("/subscriptions/override/:landlordId")}>{(params) => <AdminRoute component={() => <AdminSubscriptionOverride landlordId={params.landlordId} />} />}</Route>,
     <Route key={`${prefix}-subs`} path={p("/subscriptions")}>{() => <AdminRoute component={AdminSubscriptions} />}</Route>,
     <Route key={`${prefix}-reports`} path={p("/reports")}>{() => <AdminRoute component={AdminReports} />}</Route>,
+    <Route key={`${prefix}-support-log`} path={p("/support/log")}>{() => <AdminRoute component={AdminSupportLog} />}</Route>,
     <Route key={`${prefix}-support-detail`} path={p("/support/:id")}>{(params) => <AdminRoute component={() => <AdminSupportDetail id={params.id} />} />}</Route>,
     <Route key={`${prefix}-support`} path={p("/support")}>{() => <AdminRoute component={AdminSupport} />}</Route>,
     <Route key={`${prefix}-blogs`} path={p("/blogs")}>{() => <AdminRoute component={AdminBlogs} />}</Route>,

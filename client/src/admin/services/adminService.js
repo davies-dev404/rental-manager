@@ -452,6 +452,15 @@ export const adminService = {
     });
     return parseApiResponse(res, "Failed to update ticket");
   },
+  logSupportContact: async (payload) => {
+    const res = await smartFetch(`${API_URL}/admin/support/log-contact`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to log contact interaction");
+  },
 
   // Settings
   getSettings: async () => {
