@@ -267,8 +267,10 @@ async function handleUnifiedPublicSupport(req, res) {
       : (source === 'afrinextech_platform' ? 'afrinextech_platform' : 'landing_page');
     const resolvedPriority = ['low', 'medium', 'high', 'urgent'].includes(String(priority)) ? String(priority) : 'high';
 
+    const replyToken = crypto.randomBytes(16).toString('hex');
     const ticket = await SupportTicket.create({
       ticketNumber,
+      replyToken,
       name: cleanName,
       email: cleanEmail,
       phone: cleanPhone,
@@ -292,16 +294,29 @@ async function handleUnifiedPublicSupport(req, res) {
     // Send Thank-You Auto-Acknowledgement Email to the requester + alert Admin (non-blocking)
     if (process.env.NODE_ENV !== 'test') {
       if (cleanEmail) {
+        const appBaseUrl = (process.env.MSIMAMIZI_URL || process.env.PUBLIC_APP_URL || 'https://msimamizi.afrinextech.co.ke').replace(/\/+$/, '');
+        const replyPortalUrl = `${appBaseUrl}/support/reply/${encodeURIComponent(ticketNumber)}/${encodeURIComponent(replyToken)}`;
+        const inboundDomain = (process.env.BREVO_INBOUND_DOMAIN || process.env.INBOUND_EMAIL_DOMAIN || '').trim();
+        const replyToEmail = inboundDomain
+          ? `reply+${ticketNumber}@${inboundDomain}`
+          : (process.env.REPLY_TO_EMAIL || undefined);
+
         sendEmail({
           email: cleanEmail,
           toName: cleanName,
           fromName: cleanPlatform === 'afrinextech' ? 'AfriNexTech' : 'MakaziFlow by AfriNexTech',
+          replyToEmail,
           subject: `Thank you for contacting AfriNexTech [${ticketNumber}]`,
           message: `
             <div style="font-family:Inter,Arial,sans-serif;color:#152238;line-height:1.6;">
               <p>Hello <strong>${cleanName}</strong>,</p>
               <p>Thank you for contacting <strong>AfriNexTech</strong>.</p>
               <p>We have received your inquiry regarding <strong>${derivedSubject}</strong> (Reference: <strong>${ticketNumber}</strong>) via <strong>${resolvedChannel.replace(/_/g, ' ')}</strong>. Our team is reviewing your request and will get back to you via this registered email address shortly.</p>
+              <div style="margin:16px 0;">
+                <a href="${replyPortalUrl}" style="display:inline-block;padding:9px 16px;background:#0d2240;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;font-size:13px;">
+                  View Thread / Add Follow-up
+                </a>
+              </div>
               <p style="font-size:12px;color:#64748b;margin-top:16px;">AfriNexTech Support · info@afrinextech.co.ke · +254790264792</p>
             </div>
           `
@@ -335,6 +350,270 @@ async function handleUnifiedPublicSupport(req, res) {
 router.post('/contact', contactLimiter, handleUnifiedPublicSupport);
 router.post('/afrinextech/contact', contactLimiter, handleUnifiedPublicSupport);
 router.post('/afrinextech/support', contactLimiter, handleUnifiedPublicSupport);
+
+function stripEmailQuotedReply(rawText = '') {
+  const input = String(rawText || '').replace(/\r\n/g, '\n').trim();
+  if (!input) return '';
+  const splitPatterns = [
+    /\n\s*On .+wrote:\s*[\s\S]*$/i,
+    /\n\s*-{2,}\s*Original Message\s*-{2,}[\s\S]*$/i,
+    /\n\s*_{6,}[\s\S]*$/,
+    /\n\s*From:\s.+\n\s*(?:Sent|Date):\s.+[\s\S]*$/i
+  ];
+  let cleaned = input;
+  for (const pat of splitPatterns) {
+    cleaned = cleaned.replace(pat, '');
+  }
+  const nonQuoted = cleaned
+    .split('\n')
+    .filter((line) => !line.trim().startsWith('>'))
+    .join('\n')
+    .trim();
+  return nonQuoted || cleaned.trim() || input;
+}
+
+function extractPlainBodyFromInboundEmail(item = {}) {
+  const preferred =
+    item.ExtractedMarkdownMessage ||
+    item.StrippedTextReply ||
+    item.strippedText ||
+    item.TextBody ||
+    item.RawTextBody ||
+    item.text ||
+    item.body ||
+    '';
+  if (String(preferred).trim()) {
+    return stripEmailQuotedReply(preferred);
+  }
+  const html = String(item.HtmlBody || item.RawHtmlBody || item.html || '');
+  if (!html) return '';
+  const noTags = html
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<blockquote[\s\S]*?<\/blockquote>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+\n/g, '\n')
+    .trim();
+  return stripEmailQuotedReply(noTags);
+}
+
+/**
+ * @desc    Inbound Email Parse Webhook (Brevo Inbound Parse / Standard Email Forwarder)
+ *          Captures customer email replies back onto the Msimamizi SupportTicket conversation live.
+ * @route   POST /api/public/webhooks/email-inbound
+ * @access  Public (verified by optional BREVO_INBOUND_SECRET / AFRINEXTECH_SYNC_SECRET)
+ */
+router.post('/webhooks/email-inbound', async (req, res) => {
+  try {
+    const expectedSecret = (process.env.BREVO_INBOUND_SECRET || process.env.AFRINEXTECH_SYNC_SECRET || '').trim();
+    if (expectedSecret) {
+      const incoming = String(
+        req.query.secret ||
+        req.headers['x-inbound-secret'] ||
+        req.headers['x-brevo-secret'] ||
+        req.headers['x-afrinextech-key'] ||
+        ''
+      ).trim();
+      if (incoming && incoming !== expectedSecret) {
+        return res.status(401).json({ message: 'Invalid inbound webhook secret' });
+      }
+      if (!incoming && process.env.BREVO_INBOUND_SECRET) {
+        return res.status(401).json({ message: 'Missing inbound webhook secret' });
+      }
+    }
+
+    const rawBody = req.body || {};
+    const items = Array.isArray(rawBody.items) ? rawBody.items : [rawBody];
+    const processedTickets = [];
+
+    for (const item of items) {
+      const fromObj = item.From && typeof item.From === 'object' ? item.From : null;
+      const fromStr = String(
+        item.SenderAddress ||
+        fromObj?.Address ||
+        (typeof item.from === 'object' ? item.from?.email : item.from) ||
+        item.sender ||
+        ''
+      ).trim().toLowerCase();
+      const senderEmailMatch = fromStr.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
+      const senderEmail = senderEmailMatch ? senderEmailMatch[0].toLowerCase() : '';
+      const senderName = String(
+        fromObj?.Name ||
+        item.FromName ||
+        item.senderName ||
+        (senderEmail ? senderEmail.split('@')[0] : 'Customer')
+      ).trim();
+
+      const recipientsText = [
+        ...(Array.isArray(item.Recipients) ? item.Recipients : []),
+        ...(Array.isArray(item.To) ? item.To.map((r) => (typeof r === 'string' ? r : r?.Address || '')) : []),
+        String(item.Recipient || item.to || '')
+      ].join(' ');
+
+      const subjectStr = String(item.Subject || item.subject || '');
+
+      let ticketRef = null;
+      const plusMatch = recipientsText.match(/reply\+((?:TKT|CNT)-[A-Z0-9-]+)@/i);
+      if (plusMatch) {
+        ticketRef = plusMatch[1].toUpperCase();
+      } else {
+        const subjMatch = subjectStr.match(/\b((?:TKT|CNT)-[A-Z0-9-]+)\b/i);
+        if (subjMatch) ticketRef = subjMatch[1].toUpperCase();
+      }
+
+      const replyText = extractPlainBodyFromInboundEmail(item);
+      if (!replyText) continue;
+
+      let ticket = null;
+      if (ticketRef) {
+        ticket = await SupportTicket.findOne({ ticketNumber: ticketRef });
+      }
+      if (!ticket && senderEmail) {
+        ticket = await SupportTicket.findOne({ email: senderEmail }).sort({ updatedAt: -1, createdAt: -1 });
+      }
+      if (!ticket) continue;
+
+      ticket.responses.push({
+        authorName: senderName || ticket.name,
+        authorRole: 'user',
+        channel: 'email',
+        message: replyText,
+        isInternalNote: false,
+        createdAt: new Date()
+      });
+
+      if (['resolved', 'closed'].includes(ticket.status)) {
+        ticket.status = 'open';
+      }
+      ticket.updatedAt = new Date();
+      await ticket.save();
+
+      const populated = await SupportTicket.findById(ticket._id)
+        .populate('userId', 'name email phone role')
+        .populate('assignedTo', 'name email')
+        .lean();
+
+      publishSupportEvent({
+        type: 'user_reply',
+        ticket: populated,
+        isInternalNote: false
+      });
+
+      processedTickets.push(ticket.ticketNumber);
+    }
+
+    return res.status(200).json({ ok: true, matched: processedTickets });
+  } catch (err) {
+    console.error('Inbound email webhook error:', err.message);
+    return res.status(500).json({ message: 'Failed to process inbound email reply' });
+  }
+});
+
+/**
+ * @desc    Public Tokenized Thread View & Reply (works immediately from thank-you / answer emails)
+ * @route   GET|POST /api/public/support/thread/:ticketNumber/:replyToken
+ * @access  Public (verified via per-ticket cryptographic replyToken)
+ */
+router.get('/support/thread/:ticketNumber/:replyToken', async (req, res) => {
+  try {
+    const ticketNumber = String(req.params.ticketNumber || '').trim().toUpperCase();
+    const replyToken = String(req.params.replyToken || '').trim();
+    if (!ticketNumber || !replyToken) {
+      return res.status(400).json({ message: 'Ticket reference and reply token are required.' });
+    }
+
+    const ticket = await SupportTicket.findOne({ ticketNumber, replyToken }).lean();
+    if (!ticket) {
+      return res.status(404).json({ message: 'Conversation thread not found or link expired.' });
+    }
+
+    return res.json({
+      ticketNumber: ticket.ticketNumber,
+      subject: ticket.subject,
+      name: ticket.name,
+      platform: ticket.platform,
+      platformLabel: ticket.platformLabel,
+      contactChannel: ticket.contactChannel,
+      status: ticket.status,
+      message: ticket.message,
+      createdAt: ticket.createdAt,
+      updatedAt: ticket.updatedAt,
+      responses: (ticket.responses || []).filter((r) => !r.isInternalNote)
+    });
+  } catch (err) {
+    return res.status(500).json({ message: 'Failed to load conversation thread.' });
+  }
+});
+
+router.post('/support/thread/:ticketNumber/:replyToken', contactLimiter, async (req, res) => {
+  try {
+    const ticketNumber = String(req.params.ticketNumber || '').trim().toUpperCase();
+    const replyToken = String(req.params.replyToken || '').trim();
+    const cleanMsg = String(req.body?.message || '').trim();
+
+    if (!ticketNumber || !replyToken) {
+      return res.status(400).json({ message: 'Ticket reference and reply token are required.' });
+    }
+    if (!cleanMsg) {
+      return res.status(400).json({ message: 'Reply message cannot be empty.' });
+    }
+
+    const ticket = await SupportTicket.findOne({ ticketNumber, replyToken });
+    if (!ticket) {
+      return res.status(404).json({ message: 'Conversation thread not found or link invalid.' });
+    }
+
+    ticket.responses.push({
+      authorName: ticket.name || 'Requester',
+      authorRole: 'user',
+      channel: 'email',
+      message: cleanMsg,
+      isInternalNote: false,
+      createdAt: new Date()
+    });
+    if (['resolved', 'closed'].includes(ticket.status)) {
+      ticket.status = 'open';
+    }
+    ticket.updatedAt = new Date();
+    await ticket.save();
+
+    const populated = await SupportTicket.findById(ticket._id)
+      .populate('userId', 'name email phone role')
+      .populate('assignedTo', 'name email')
+      .lean();
+
+    publishSupportEvent({
+      type: 'user_reply',
+      ticket: populated,
+      isInternalNote: false
+    });
+
+    if (process.env.NODE_ENV !== 'test') {
+      PlatformSetting.findOne({ key: 'global' }).lean().then((ps) => {
+        const alertEmail = ps?.notifications?.adminAlertEmail || process.env.BUSINESS_EMAIL;
+        if (alertEmail) {
+          sendEmail({
+            email: alertEmail,
+            toName: 'AfriNexTech / Msimamizi Admin',
+            subject: `[${ticket.platformLabel || 'AfriNexTech'} · ${ticket.ticketNumber}] Customer Reply from ${ticket.name}`,
+            message: `<p><strong>${ticket.name}</strong> replied to <strong>${ticket.subject}</strong> (${ticket.ticketNumber}):</p><blockquote>${cleanMsg.replace(/\n/g, '<br/>')}</blockquote>`
+          }).catch(() => {});
+        }
+      }).catch(() => {});
+    }
+
+    return res.status(201).json({
+      success: true,
+      ticketNumber: ticket.ticketNumber,
+      status: ticket.status,
+      responses: (populated.responses || []).filter((r) => !r.isInternalNote)
+    });
+  } catch (err) {
+    return res.status(500).json({ message: 'Failed to submit reply.' });
+  }
+});
 
 // Public Published Blogs & Portfolio Projects for https://afrinextech.co.ke
 router.get('/blogs', cmsController.listPublicBlogs);

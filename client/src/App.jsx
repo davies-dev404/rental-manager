@@ -32,6 +32,7 @@ import DocumentsPage from "@/pages/documents";
 import PrivacyPolicy from "@/pages/support/Privacy";
 import TermsOfService from "@/pages/support/Terms";
 import Support from "@/pages/support/Support";
+import PublicSupportReply from "@/pages/support/PublicSupportReply";
 import ExpensesPageLegacy from "@/pages/expenses";
 import InvoicesPage from "@/pages/financials/InvoicesPage";
 import PaymentsPage from "@/pages/financials/PaymentsPage";
@@ -188,6 +189,7 @@ function Router() {
     if (isMsimamiziHost()) {
       return (
         <Switch>
+          <Route path="/support/reply/:ticketNumber/:replyToken" component={PublicSupportReply} />
           {renderMsimamiziRoutes("")}
           <Route>{() => <Redirect to="/" />}</Route>
         </Switch>
@@ -198,7 +200,8 @@ function Router() {
       {/* Local dev mount for standalone msimamizi testing */}
       {isLocalDevHost() && renderMsimamiziRoutes("/msimamizi")}
 
-      {/* Public Marketing & Auth Pages */}
+      {/* Public Marketing, Support Thread & Auth Pages */}
+      <Route path="/support/reply/:ticketNumber/:replyToken" component={PublicSupportReply} />
       <Route path="/" component={LandingPage}/>
       <Route path="/home" component={LandingPage}/>
       <Route path="/features" component={FeaturesPage}/>

@@ -845,6 +845,53 @@ async function runTests() {
     assert.ok(afriReply.emailDelivery && 'status' in afriReply.emailDelivery);
     assert.strictEqual(afriReply.ticket.responses.length, 1);
     assert.strictEqual(afriReply.ticket.responses[0].channel, 'whatsapp');
+    assert.ok(afriReply.ticket.replyToken, 'Ticket must receive a secure replyToken for two-way email replies');
+
+    // Public tokenized reply thread + Brevo inbound email parse webhook sync back into Msimamizi
+    const badThreadRes = await fetch(`${baseUrl}/api/public/support/thread/${afriContact.ticket.ticketNumber}/invalidtoken`);
+    assert.strictEqual(badThreadRes.status, 404);
+
+    const getThreadRes = await fetch(`${baseUrl}/api/public/support/thread/${afriContact.ticket.ticketNumber}/${afriReply.ticket.replyToken}`);
+    assert.strictEqual(getThreadRes.status, 200);
+    const threadData = await getThreadRes.json();
+    assert.strictEqual(threadData.ticketNumber, afriContact.ticket.ticketNumber);
+    assert.strictEqual(threadData.responses.length, 1);
+
+    const postThreadReplyRes = await fetch(`${baseUrl}/api/public/support/thread/${afriContact.ticket.ticketNumber}/${afriReply.ticket.replyToken}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Here is our updated ERP API spec via the reply thread!' })
+    });
+    assert.strictEqual(postThreadReplyRes.status, 201);
+    const postThreadReply = await postThreadReplyRes.json();
+    assert.strictEqual(postThreadReply.responses.length, 2);
+    assert.strictEqual(postThreadReply.responses[1].authorRole, 'user');
+    assert.strictEqual(postThreadReply.responses[1].channel, 'email');
+
+    const inboundEmailRes = await fetch(`${baseUrl}/api/public/webhooks/email-inbound`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items: [{
+          From: { Name: 'Mercy Wanjala', Address: 'mercy@nairobiholdings.co.ke' },
+          Recipients: [`reply+${afriContact.ticket.ticketNumber}@reply.afrinextech.co.ke`],
+          Subject: `Re: Thank you for contacting AfriNexTech [${afriContact.ticket.ticketNumber}]`,
+          TextBody: 'Confirmed, let us schedule the technical call for Tuesday 10am.\n\nOn Sun, Nov 29, 2026 at 10:00 PM AfriNexTech wrote:\n> Thank you for contacting AfriNexTech.'
+        }]
+      })
+    });
+    assert.strictEqual(inboundEmailRes.status, 200);
+    const inboundEmailJson = await inboundEmailRes.json();
+    assert.ok(inboundEmailJson.matched.includes(afriContact.ticket.ticketNumber));
+
+    const updatedAfriTicketRes = await fetch(`${baseUrl}/api/admin/support/${afriContact.ticket._id}`, {
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    const updatedAfriTicket = await updatedAfriTicketRes.json();
+    assert.strictEqual(updatedAfriTicket.responses.length, 3);
+    assert.strictEqual(updatedAfriTicket.responses[2].authorRole, 'user');
+    assert.strictEqual(updatedAfriTicket.responses[2].channel, 'email');
+    assert.strictEqual(updatedAfriTicket.responses[2].message, 'Confirmed, let us schedule the technical call for Tuesday 10am.');
 
     // Public WhatsApp intake + Admin Phone Call & WhatsApp contact logging + channel filter
     const waPublicRes = await fetch(`${baseUrl}/api/public/afrinextech/contact`, {

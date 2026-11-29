@@ -68,6 +68,7 @@ const supportTicketSchema = new mongoose.Schema({
     index: true
   },
   message: { type: String, required: true },
+  replyToken: { type: String, default: '', index: true },
   assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
   responses: [ticketResponseSchema],
   firstRespondedAt: { type: Date },

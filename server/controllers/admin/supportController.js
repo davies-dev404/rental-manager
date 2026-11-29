@@ -180,6 +180,9 @@ exports.updateTicket = async (req, res) => {
       if (!ticket.firstRespondedAt && !isInternalNote) {
         ticket.firstRespondedAt = new Date();
       }
+      if (!ticket.replyToken) {
+        ticket.replyToken = crypto.randomBytes(16).toString('hex');
+      }
       if (!status && ticket.status === 'open') {
         ticket.status = 'in_progress';
       }
@@ -190,16 +193,32 @@ exports.updateTicket = async (req, res) => {
         try {
           const isAfri = ticket.platform === 'afrinextech' || ticket.source === 'afrinextech_platform';
           const brandName = isAfri ? 'AfriNexTech' : 'AfriNexTech / MakaziFlow';
+          const appBaseUrl = (process.env.MSIMAMIZI_URL || process.env.PUBLIC_APP_URL || 'https://msimamizi.afrinextech.co.ke').replace(/\/+$/, '');
+          const replyPortalUrl = `${appBaseUrl}/support/reply/${encodeURIComponent(ticket.ticketNumber)}/${encodeURIComponent(ticket.replyToken)}`;
+          const inboundDomain = (process.env.BREVO_INBOUND_DOMAIN || process.env.INBOUND_EMAIL_DOMAIN || '').trim();
+          const replyToEmail = inboundDomain
+            ? `reply+${ticket.ticketNumber}@${inboundDomain}`
+            : (process.env.REPLY_TO_EMAIL || undefined);
+
           await sendEmail({
             email: ticket.email,
             toName: ticket.name,
             fromName: brandName,
+            replyToEmail,
             subject: `Thank you for contacting ${brandName} — Re: ${ticket.subject} [${ticket.ticketNumber}]`,
             message: `
               <div style="font-family:Inter,Arial,sans-serif;color:#152238;line-height:1.6;">
                 <p>Hello <strong>${ticket.name}</strong>,</p>
                 <p>Thank you for contacting <strong>${brandName}</strong>.</p>
                 <p>${cleanMsg.replace(/\n/g, '<br/>')}</p>
+                <div style="margin:18px 0;">
+                  <a href="${replyPortalUrl}" style="display:inline-block;padding:10px 18px;background:#0d2240;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;font-size:13px;">
+                    Reply to This Conversation
+                  </a>
+                </div>
+                <p style="font-size:12px;color:#475569;">
+                  You can reply directly${inboundDomain ? ' to this email or' : ' using the button above'} so your response appears immediately in our AfriNexTech / Msimamizi support desk.
+                </p>
                 <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
                 <p style="font-size:12px;color:#64748b;">
                   Reference: <strong>${ticket.ticketNumber}</strong> · Channel: <strong>${resolvedChannel.replace(/_/g, ' ')}</strong> · Status: <strong>${ticket.status}</strong><br/>
@@ -416,6 +435,7 @@ exports.logContactInteraction = async (req, res) => {
           : 'Website Inquiry';
 
     const ticketNumber = `CNT-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    const replyToken = crypto.randomBytes(16).toString('hex');
     const cleanSubject = String(subject || '').trim() || `${channelLabel} (${normalizedDirection}) — ${cleanName}`;
 
     const matchedUser = await User.findOne({
@@ -427,6 +447,7 @@ exports.logContactInteraction = async (req, res) => {
 
     const ticket = await SupportTicket.create({
       ticketNumber,
+      replyToken,
       userId: matchedUser?._id || undefined,
       platform: normalizedPlatform,
       platformLabel,
