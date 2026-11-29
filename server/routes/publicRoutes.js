@@ -191,15 +191,25 @@ async function handleUnifiedPublicSupport(req, res) {
       return res.status(401).json({ message: 'Invalid AfriNexTech sync key.' });
     }
 
+    const body = req.body || {};
     const {
       name,
+      fullName,
+      full_name,
       email,
+      emailAddress,
       phone = '',
+      phoneNumber = '',
+      whatsapp = '',
       company = '',
       role = '',
       units = '',
       subject = '',
+      topic = '',
       message = '',
+      inquiry = '',
+      description = '',
+      comments = '',
       category = 'landing_inquiry',
       priority = 'high',
       platform = '',
@@ -208,13 +218,13 @@ async function handleUnifiedPublicSupport(req, res) {
       channel = '',
       externalReference = '',
       source = ''
-    } = req.body || {};
+    } = body;
 
-    const cleanName = String(name || '').trim();
-    const cleanEmail = String(email || '').trim().toLowerCase();
-    const cleanPhone = String(phone || '').trim();
+    const cleanName = String(name || fullName || full_name || '').trim();
+    const cleanEmail = String(email || emailAddress || '').trim().toLowerCase();
+    const cleanPhone = String(phone || phoneNumber || whatsapp || '').trim();
     const cleanCompany = String(company || '').trim();
-    const cleanMessage = String(message || '').trim();
+    const cleanMessage = String(message || inquiry || description || comments || '').trim();
     const allowedChannels = new Set(['web_form', 'email', 'whatsapp', 'phone_call', 'in_app']);
     const rawChannel = String(contactChannel || channel || '').trim().toLowerCase();
     const resolvedChannel = allowedChannels.has(rawChannel) ? rawChannel : 'web_form';
@@ -228,11 +238,12 @@ async function handleUnifiedPublicSupport(req, res) {
         ? 'AfriNexTech Website'
         : cleanPlatform.charAt(0).toUpperCase() + cleanPlatform.slice(1));
 
+    const isDirectCallOrWhatsapp = resolvedChannel === 'whatsapp' || resolvedChannel === 'phone_call';
     const skipPhoneRequirement = isPlatformEndpoint || cleanPlatform === 'afrinextech' || source === 'afrinextech_platform';
-    if (!cleanName || !cleanEmail || (!skipPhoneRequirement && !cleanPhone)) {
-      return res.status(400).json({ message: 'Name, email, and required inquiry fields must be provided.' });
+    if (!cleanName || (!cleanEmail && !(isDirectCallOrWhatsapp && cleanPhone)) || (!skipPhoneRequirement && !cleanPhone)) {
+      return res.status(400).json({ message: 'Name, email (or phone for WhatsApp/call), and required inquiry fields must be provided.' });
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ message: 'Please provide a valid email address.' });
     }
 
@@ -244,7 +255,7 @@ async function handleUnifiedPublicSupport(req, res) {
         ? cleanCompany
         : (isPlatformEndpoint ? `${resolvedPlatformLabel} Contact` : 'Prospective Customer');
     const unitsLabel = units ? String(units).trim() : '';
-    const derivedSubject = String(subject || '').trim() ||
+    const derivedSubject = String(subject || topic || '').trim() ||
       `${resolvedPlatformLabel} Inquiry (${roleLabel}${unitsLabel ? ` · ${unitsLabel} units` : ''})`;
     const derivedBody = cleanMessage ||
       `Requested support/callback from ${resolvedPlatformLabel}.\nRole: ${roleLabel}\nPortfolio Size: ${unitsLabel || 'Unspecified'}\nPhone: ${cleanPhone || 'N/A'}`;
@@ -280,20 +291,22 @@ async function handleUnifiedPublicSupport(req, res) {
 
     // Send Thank-You Auto-Acknowledgement Email to the requester + alert Admin (non-blocking)
     if (process.env.NODE_ENV !== 'test') {
-      sendEmail({
-        email: cleanEmail,
-        toName: cleanName,
-        fromName: cleanPlatform === 'afrinextech' ? 'AfriNexTech' : 'MakaziFlow by AfriNexTech',
-        subject: `Thank you for contacting AfriNexTech [${ticketNumber}]`,
-        message: `
-          <div style="font-family:Inter,Arial,sans-serif;color:#152238;line-height:1.6;">
-            <p>Hello <strong>${cleanName}</strong>,</p>
-            <p>Thank you for contacting <strong>AfriNexTech</strong>.</p>
-            <p>We have received your inquiry regarding <strong>${derivedSubject}</strong> (Reference: <strong>${ticketNumber}</strong>) via <strong>${resolvedChannel.replace(/_/g, ' ')}</strong>. Our team is reviewing your request and will get back to you via this registered email address shortly.</p>
-            <p style="font-size:12px;color:#64748b;margin-top:16px;">AfriNexTech Support · info@afrinextech.co.ke · +254790264792</p>
-          </div>
-        `
-      }).catch(() => {});
+      if (cleanEmail) {
+        sendEmail({
+          email: cleanEmail,
+          toName: cleanName,
+          fromName: cleanPlatform === 'afrinextech' ? 'AfriNexTech' : 'MakaziFlow by AfriNexTech',
+          subject: `Thank you for contacting AfriNexTech [${ticketNumber}]`,
+          message: `
+            <div style="font-family:Inter,Arial,sans-serif;color:#152238;line-height:1.6;">
+              <p>Hello <strong>${cleanName}</strong>,</p>
+              <p>Thank you for contacting <strong>AfriNexTech</strong>.</p>
+              <p>We have received your inquiry regarding <strong>${derivedSubject}</strong> (Reference: <strong>${ticketNumber}</strong>) via <strong>${resolvedChannel.replace(/_/g, ' ')}</strong>. Our team is reviewing your request and will get back to you via this registered email address shortly.</p>
+              <p style="font-size:12px;color:#64748b;margin-top:16px;">AfriNexTech Support · info@afrinextech.co.ke · +254790264792</p>
+            </div>
+          `
+        }).catch(() => {});
+      }
 
       PlatformSetting.findOne({ key: 'global' }).lean().then((ps) => {
         const alertEmail = ps?.notifications?.adminAlertEmail || process.env.BUSINESS_EMAIL;

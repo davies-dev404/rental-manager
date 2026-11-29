@@ -862,6 +862,21 @@ async function runTests() {
     const waPublic = await waPublicRes.json();
     assert.strictEqual(waPublic.ticket.contactChannel, 'whatsapp');
 
+    const waPhoneOnlyPublicRes = await fetch(`${baseUrl}/api/public/afrinextech/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Daniel Ochieng',
+        phone: '+254733445566',
+        contactChannel: 'whatsapp',
+        comments: 'Clicked Chat on WhatsApp button without email.'
+      })
+    });
+    assert.strictEqual(waPhoneOnlyPublicRes.status, 201);
+    const waPhoneOnlyPublic = await waPhoneOnlyPublicRes.json();
+    assert.strictEqual(waPhoneOnlyPublic.ticket.contactChannel, 'whatsapp');
+    assert.strictEqual(waPhoneOnlyPublic.ticket.name, 'Daniel Ochieng');
+
     const callLogRes = await fetch(`${baseUrl}/api/admin/support/log-contact`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
