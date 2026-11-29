@@ -194,13 +194,14 @@ async function handleUnifiedPublicSupport(req, res) {
       name,
       email,
       phone = '',
+      company = '',
       role = '',
       units = '',
       subject = '',
       message = '',
       category = 'landing_inquiry',
       priority = 'high',
-      platform = 'makaziflow',
+      platform = '',
       platformLabel = '',
       externalReference = '',
       source = ''
@@ -209,14 +210,16 @@ async function handleUnifiedPublicSupport(req, res) {
     const cleanName = String(name || '').trim();
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPhone = String(phone || '').trim();
+    const cleanCompany = String(company || '').trim();
     const cleanMessage = String(message || '').trim();
-    const cleanPlatform = String(platform || 'makaziflow').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'makaziflow';
+    const defaultPlatform = isPlatformEndpoint ? 'afrinextech' : 'makaziflow';
+    const cleanPlatform = String(platform || defaultPlatform).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || defaultPlatform;
     const resolvedPlatformLabel =
       String(platformLabel || '').trim() ||
       (cleanPlatform === 'makaziflow'
         ? 'MakaziFlow'
         : cleanPlatform === 'afrinextech'
-        ? 'AfriNexTech'
+        ? 'AfriNexTech Website'
         : cleanPlatform.charAt(0).toUpperCase() + cleanPlatform.slice(1));
 
     if (!cleanName || !cleanEmail || (!isPlatformEndpoint && !cleanPhone)) {
@@ -227,7 +230,12 @@ async function handleUnifiedPublicSupport(req, res) {
     }
 
     const ticketNumber = `TKT-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-    const roleLabel = role ? String(role).trim() : (isPlatformEndpoint ? `${resolvedPlatformLabel} User` : 'Prospective Customer');
+    const roleLabel =
+      role
+        ? String(role).trim()
+        : cleanCompany
+        ? cleanCompany
+        : (isPlatformEndpoint ? `${resolvedPlatformLabel} Contact` : 'Prospective Customer');
     const unitsLabel = units ? String(units).trim() : '';
     const derivedSubject = String(subject || '').trim() ||
       `${resolvedPlatformLabel} Inquiry (${roleLabel}${unitsLabel ? ` · ${unitsLabel} units` : ''})`;
@@ -288,6 +296,13 @@ async function handleUnifiedPublicSupport(req, res) {
 }
 
 router.post('/contact', contactLimiter, handleUnifiedPublicSupport);
+router.post('/afrinextech/contact', contactLimiter, handleUnifiedPublicSupport);
 router.post('/afrinextech/support', contactLimiter, handleUnifiedPublicSupport);
+
+// Public Published Blogs & Portfolio Projects for https://afrinextech.co.ke
+router.get('/blogs', cmsController.listPublicBlogs);
+router.get('/blogs/:slug', cmsController.getPublicBlogBySlug);
+router.get('/projects', cmsController.listPublicProjects);
+router.get('/projects/:slug', cmsController.getPublicProjectBySlug);
 
 module.exports = router;

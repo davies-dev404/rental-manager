@@ -17,6 +17,7 @@ const supportController = require('../controllers/admin/supportController');
 const settingsController = require('../controllers/admin/settingsController');
 const activityController = require('../controllers/admin/activityController');
 const systemController = require('../controllers/admin/systemController');
+const cmsController = require('../controllers/admin/cmsController');
 
 router.use(requireSuperAdmin);
 router.use(adminActionLimiter);
@@ -90,6 +91,16 @@ router.patch('/support/:id', validateObjectId('id'), supportController.updateTic
 router.get('/settings', settingsController.getPlatformSettings);
 router.patch('/settings', settingsController.updatePlatformSettings);
 router.post('/settings/maintenance/notify', settingsController.sendMaintenanceBroadcast);
+
+// AfriNexTech CMS: Blogs & Portfolio Projects Management
+router.get('/blogs', cmsController.listBlogs);
+router.post('/blogs', cmsController.createBlog);
+router.patch('/blogs/:id', validateObjectId('id'), cmsController.updateBlog);
+router.delete('/blogs/:id', validateObjectId('id'), cmsController.deleteBlog);
+router.get('/projects', cmsController.listProjects);
+router.post('/projects', cmsController.createProject);
+router.patch('/projects/:id', validateObjectId('id'), cmsController.updateProject);
+router.delete('/projects/:id', validateObjectId('id'), cmsController.deleteProject);
 
 // Security & Audit Logs
 router.get('/activity-logs', activityController.listAuditLogs);

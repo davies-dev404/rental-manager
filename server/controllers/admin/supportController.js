@@ -151,14 +151,31 @@ exports.updateTicket = async (req, res) => {
         ticket.status = 'in_progress';
       }
 
+      let emailDelivery = { status: 'skipped' };
       if (!isInternalNote && ticket.email && process.env.NODE_ENV !== 'test') {
-        sendEmail({
-          email: ticket.email,
-          toName: ticket.name,
-          subject: `[${ticket.ticketNumber}] Update on: ${ticket.subject}`,
-          message: `<p>Hello ${ticket.name},</p><p>${cleanMsg.replace(/\n/g, '<br/>')}</p><p>Status: <strong>${ticket.status}</strong></p>`
-        }).catch(() => {});
+        try {
+          await sendEmail({
+            email: ticket.email,
+            toName: ticket.name,
+            subject: `Re: ${ticket.subject} [${ticket.ticketNumber}]`,
+            message: `
+              <div style="font-family:Inter,Arial,sans-serif;color:#152238;line-height:1.6;">
+                <p>Hello <strong>${ticket.name}</strong>,</p>
+                <p>${cleanMsg.replace(/\n/g, '<br/>')}</p>
+                <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
+                <p style="font-size:12px;color:#64748b;">
+                  Ticket: <strong>${ticket.ticketNumber}</strong> · Platform: <strong>${ticket.platformLabel || 'AfriNexTech'}</strong> · Status: <strong>${ticket.status}</strong><br/>
+                  Replied by AfriNexTech Msimamizi Team (info@afrinextech.co.ke)
+                </p>
+              </div>
+            `
+          });
+          emailDelivery = { status: 'sent', to: ticket.email };
+        } catch (emailErr) {
+          emailDelivery = { status: 'failed', error: emailErr?.message || 'Email delivery failed' };
+        }
       }
+      req._supportEmailDelivery = emailDelivery;
     }
 
     ticket.updatedAt = new Date();
@@ -186,7 +203,7 @@ exports.updateTicket = async (req, res) => {
       isInternalNote: Boolean(isInternalNote && !status && !priority && assignedTo === undefined)
     });
 
-    res.json({ success: true, ticket: populated });
+    res.json({ success: true, ticket: populated, emailDelivery: req._supportEmailDelivery || { status: 'skipped' } });
   } catch (err) {
     res.status(400).json({ message: err.message || 'Failed to update support ticket' });
   }
