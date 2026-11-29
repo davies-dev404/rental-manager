@@ -82,7 +82,7 @@ export default function AdminLayout({ children }) {
       <aside
         className={cn(
           "hidden md:block shrink-0 h-screen select-none transition-all duration-300 ease-out bg-[#08172b]",
-          isDesktopCollapsed ? "w-[68px]" : "w-64"
+          isDesktopCollapsed ? "w-17" : "w-64"
         )}
       >
         <div className="w-full h-full overflow-hidden">
@@ -101,12 +101,12 @@ export default function AdminLayout({ children }) {
 
         <main
           ref={mainRef}
-          className="flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6 lg:px-8 bg-gradient-to-b from-[#f6f8fb] via-[#f6f8fb] to-[#eef2f7] dark:from-[#080d16] dark:to-[#0b1220] flex flex-col justify-between"
+          className="flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6 lg:px-8 bg-linear-to-b from-[#f6f8fb] via-[#f6f8fb] to-[#eef2f7] dark:from-[#080d16] dark:to-[#0b1220] flex flex-col justify-between"
         >
-          <div className="flex-1 max-w-[1440px] w-full mx-auto">
+          <div className="flex-1 max-w-360 w-full mx-auto">
             {children}
           </div>
-          <footer className="mt-10 pt-4 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 max-w-[1440px] w-full mx-auto">
+          <footer className="mt-10 pt-4 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 max-w-360 w-full mx-auto">
             <span>© {new Date().getFullYear()} AfriNexTech · Msimamizi SaaS 360° Control Centre</span>
             <span className="font-mono text-[10.5px] text-slate-400">msimamizi.afrinextech.co.ke</span>
           </footer>

@@ -50,12 +50,12 @@ export default function StatCard({
       className={cn(
         "relative overflow-hidden bg-white/95 dark:bg-slate-900/95 border-slate-200/80 dark:border-slate-800/80 shadow-[0_1px_3px_rgba(13,34,64,0.04)] rounded-2xl transition-all duration-200",
         isInteractive && "cursor-pointer hover:shadow-[0_10px_28px_rgba(13,34,64,0.08)] hover:-translate-y-0.5 hover:border-[#00a99d]/40 group",
-        variant === "hero" && "bg-gradient-to-br from-white to-slate-50/70 dark:from-slate-900 dark:to-slate-900/70",
+        variant === "hero" && "bg-linear-to-br from-white to-slate-50/70 dark:from-slate-900 dark:to-slate-900/70",
         className
       )}
     >
       {variant === "hero" && (
-        <div className={cn("h-1 w-full bg-gradient-to-r", topBarStyles[accent] || topBarStyles.teal)} />
+        <div className={cn("h-1 w-full bg-linear-to-r", topBarStyles[accent] || topBarStyles.teal)} />
       )}
       <CardContent className={cn("flex items-start justify-between gap-3", variant === "hero" ? "p-5" : "p-4")}>
         <div className="min-w-0 flex-1">

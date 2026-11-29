@@ -67,9 +67,9 @@ export default function AdminSidebar({ user, onClose, isCollapsed = false }) {
 
   if (isCollapsed) {
     return (
-      <div className="flex flex-col h-full bg-[#08172b] text-[#9fb6cc] select-none border-r border-white/10 w-[68px] items-center justify-between py-3">
+      <div className="flex flex-col h-full bg-[#08172b] text-[#9fb6cc] select-none border-r border-white/10 w-17 items-center justify-between py-3">
         <Link href={adminHref("/")} onClick={onClose} title="Msimamizi 360° Overview" className="cursor-pointer mb-2">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#00a99d] to-[#007d74] text-white font-extrabold text-sm flex items-center justify-center shadow-md shadow-[#00a99d]/20">
+          <div className="w-9 h-9 rounded-xl bg-linear-to-br from-[#00a99d] to-[#007d74] text-white font-extrabold text-sm flex items-center justify-center shadow-md shadow-[#00a99d]/20">
             M
           </div>
         </Link>
@@ -84,7 +84,7 @@ export default function AdminSidebar({ user, onClose, isCollapsed = false }) {
                   className={cn(
                     "relative flex items-center justify-center h-10 w-full rounded-xl transition-all cursor-pointer",
                     active
-                      ? "text-white bg-gradient-to-r from-[#00a99d]/25 to-[#00a99d]/10 border border-[#00a99d]/40 shadow-xs"
+                      ? "text-white bg-linear-to-r from-[#00a99d]/25 to-[#00a99d]/10 border border-[#00a99d]/40 shadow-xs"
                       : "text-[#7e9ab5] hover:text-white hover:bg-white/5"
                   )}
                 >
@@ -112,7 +112,7 @@ export default function AdminSidebar({ user, onClose, isCollapsed = false }) {
     .join("");
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-[#08172b] via-[#0b1f3a] to-[#081526] text-[#9fb6cc] select-none border-r border-white/10">
+    <div className="flex flex-col h-full bg-linear-to-b from-[#08172b] via-[#0b1f3a] to-[#081526] text-[#9fb6cc] select-none border-r border-white/10">
       {/* Compact Brand Header Aligned with Top Navbar */}
       <div className="h-14 px-4 border-b border-white/10 flex items-center justify-between shrink-0">
         <Link href={adminHref("/")} onClick={onClose} className="cursor-pointer flex items-center gap-2.5 min-w-0">
@@ -140,8 +140,8 @@ export default function AdminSidebar({ user, onClose, isCollapsed = false }) {
                       className={cn(
                         "group relative flex items-center gap-3 px-3 py-2 rounded-xl text-[12.5px] font-medium transition-all duration-150 cursor-pointer",
                         active
-                          ? "text-white font-semibold bg-gradient-to-r from-[#00a99d]/25 via-[#00a99d]/12 to-transparent border border-[#00a99d]/30 shadow-xs"
-                          : "text-[#9fb6cc] hover:text-white hover:bg-white/[0.06] border border-transparent"
+                          ? "text-white font-semibold bg-linear-to-r from-[#00a99d]/25 via-[#00a99d]/12 to-transparent border border-[#00a99d]/30 shadow-xs"
+                          : "text-[#9fb6cc] hover:text-white hover:bg-white/6 border border-transparent"
                       )}
                     >
                       <item.icon
@@ -165,8 +165,8 @@ export default function AdminSidebar({ user, onClose, isCollapsed = false }) {
 
       {/* Standalone Admin Workspace Card */}
       <div className="p-3 border-t border-white/10 bg-black/20">
-        <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-white/[0.04] border border-white/10">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#00a99d] to-[#007a71] text-white text-xs font-bold flex items-center justify-center shrink-0">
+        <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-white/4 border border-white/10">
+          <div className="w-8 h-8 rounded-lg bg-linear-to-br from-[#00a99d] to-[#007a71] text-white text-xs font-bold flex items-center justify-center shrink-0">
             {initials || "SA"}
           </div>
           <div className="min-w-0 flex-1">

@@ -138,7 +138,7 @@ export default function AdminNavbar({
       </div>
 
       {/* Center: Command Search Palette (Ctrl+K) */}
-      <div ref={searchRef} className="relative hidden md:block w-80 lg:w-[420px]">
+      <div ref={searchRef} className="relative hidden md:block w-80 lg:w-105">
         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
         <Input
           ref={searchInputRef}
@@ -280,7 +280,7 @@ export default function AdminNavbar({
           >
             <Bell className="w-4 h-4" />
             {urgentCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-600 text-white text-[9.5px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
+              <span className="absolute -top-0.5 -right-0.5 min-w-4.25 h-4.25 px-1 rounded-full bg-rose-600 text-white text-[9.5px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
                 {urgentCount > 99 ? "99+" : urgentCount}
               </span>
             )}
@@ -325,7 +325,7 @@ export default function AdminNavbar({
 
         <div className="hidden sm:flex items-center gap-2 pl-2 pr-3 py-1 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-semibold text-[#0d2240] dark:text-[#00d4c8]">
           <ShieldCheck className="w-3.5 h-3.5 text-[#00a99d]" />
-          <span className="max-w-[140px] truncate">{user?.name || "Super Admin"}</span>
+          <span className="max-w-35 truncate">{user?.name || "Super Admin"}</span>
         </div>
 
         <button

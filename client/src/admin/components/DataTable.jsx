@@ -46,7 +46,7 @@ export default function DataTable({
               data.map((row, rIdx) => (
                 <tr
                   key={row[keyField] || rIdx}
-                  className="hover:bg-[#00a99d]/[0.03] dark:hover:bg-slate-800/40 transition-colors"
+                  className="hover:bg-[#00a99d]/3 dark:hover:bg-slate-800/40 transition-colors"
                 >
                   {columns.map((col, cIdx) => (
                     <td

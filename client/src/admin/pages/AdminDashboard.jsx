@@ -79,7 +79,7 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       {/* Executive SaaS 360 Hero Command Strip */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#08172b] via-[#0d2240] to-[#113159] text-white p-5 sm:p-6 shadow-md border border-white/10">
+      <div className="relative overflow-hidden rounded-2xl bg-linear-to-r from-[#08172b] via-[#0d2240] to-[#113159] text-white p-5 sm:p-6 shadow-md border border-white/10">
         <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-[#00a99d]/15 blur-3xl pointer-events-none" />
         <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
@@ -341,7 +341,7 @@ export default function AdminDashboard() {
             ) : (
               feeds.recentActivities.map((act) => (
                 <div key={act._id} className="relative pl-4 border-l-2 border-slate-200 dark:border-slate-800 pb-2 last:pb-0">
-                  <span className="absolute -left-[5px] top-1 w-2 h-2 rounded-full bg-[#00a99d]" />
+                  <span className="absolute -left-1.25 top-1 w-2 h-2 rounded-full bg-[#00a99d]" />
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-[#0d2240] dark:text-[#00d4c8] truncate">{act.action}</span>
                     <Badge variant="outline" className="text-[9.5px] uppercase shrink-0 rounded-full">{act.source}</Badge>
@@ -382,7 +382,7 @@ export default function AdminDashboard() {
                   key={p.propertyId}
                   type="button"
                   onClick={() => setLocation(adminHref(`/payments?propertyId=${p.propertyId}`))}
-                  className="w-full text-left border border-slate-100 dark:border-slate-800/80 rounded-xl p-2.5 flex items-center justify-between gap-2 hover:bg-[#00a99d]/[0.04] hover:border-[#00a99d]/30 transition cursor-pointer"
+                  className="w-full text-left border border-slate-100 dark:border-slate-800/80 rounded-xl p-2.5 flex items-center justify-between gap-2 hover:bg-[#00a99d]/4 hover:border-[#00a99d]/30 transition cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-[#0d2240]/5 dark:bg-[#00a99d]/10 text-[#00a99d] flex items-center justify-center shrink-0">
@@ -446,10 +446,10 @@ export default function AdminDashboard() {
                     key={u._id}
                     type="button"
                     onClick={() => setLocation(adminHref(`/users/${u._id}`))}
-                    className="w-full text-left border border-slate-100 dark:border-slate-800/80 rounded-xl p-2.5 flex items-center justify-between gap-2 hover:bg-[#00a99d]/[0.04] hover:border-[#00a99d]/30 transition cursor-pointer"
+                    className="w-full text-left border border-slate-100 dark:border-slate-800/80 rounded-xl p-2.5 flex items-center justify-between gap-2 hover:bg-[#00a99d]/4 hover:border-[#00a99d]/30 transition cursor-pointer"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0d2240] to-[#1a3a5c] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-linear-to-br from-[#0d2240] to-[#1a3a5c] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                         {initials}
                       </div>
                       <div className="min-w-0">
