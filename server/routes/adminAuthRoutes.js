@@ -12,16 +12,24 @@ const {
   authLoginLimiter,
   authOtpLimiter
 } = require('../middleware/securityMiddleware');
+const { protect } = require('../middleware/authMiddleware');
 const jwt = require('jsonwebtoken');
+
+const ADMIN_IDLE_TIMEOUT_MS = 5 * 60 * 60 * 1000; // 5 hours inactivity limit
+const ADMIN_MAX_SESSION_MS = 6 * 60 * 60 * 1000; // 6 hours max session window
 
 const hashOtp = (value) => crypto.createHash('sha256').update(String(value || '').trim()).digest('hex');
 const generateOtpCode = () => crypto.randomInt(100000, 1000000).toString();
 
-const generateToken = (id, tokenVersion = 0) =>
-  jwt.sign({ id, tv: Number(tokenVersion || 0) }, getJwtSecret(), { expiresIn: '7d' });
+const generateToken = (id, tokenVersion = 0, sessionId = '') =>
+  jwt.sign({ id, tv: Number(tokenVersion || 0), sid: sessionId, portal: 'msimamizi' }, getJwtSecret(), { expiresIn: '6h' });
 
-const generateRefreshToken = (id, tokenVersion = 0) =>
-  jwt.sign({ id, tv: Number(tokenVersion || 0), kind: 'refresh', jti: crypto.randomUUID() }, getJwtSecret(), { expiresIn: '30d' });
+const generateRefreshToken = (id, tokenVersion = 0, sessionId = '') =>
+  jwt.sign(
+    { id, tv: Number(tokenVersion || 0), sid: sessionId, portal: 'msimamizi', kind: 'refresh', jti: crypto.randomUUID() },
+    getJwtSecret(),
+    { expiresIn: '6h' }
+  );
 
 const setAuthCookies = (res, token, refreshToken) => {
   const isProd = process.env.NODE_ENV === 'production';
@@ -30,7 +38,7 @@ const setAuthCookies = (res, token, refreshToken) => {
       httpOnly: true,
       secure: isProd,
       sameSite: isProd ? 'none' : 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000
+      maxAge: ADMIN_MAX_SESSION_MS
     });
   }
   if (refreshToken) {
@@ -38,7 +46,7 @@ const setAuthCookies = (res, token, refreshToken) => {
       httpOnly: true,
       secure: isProd,
       sameSite: isProd ? 'none' : 'lax',
-      maxAge: 30 * 24 * 60 * 60 * 1000
+      maxAge: ADMIN_MAX_SESSION_MS
     });
   }
 };
@@ -241,20 +249,22 @@ router.post('/verify-otp', authOtpLimiter, async (req, res) => {
     user.accountStatus = 'active';
     user.lastLoginAt = new Date();
 
+    // Enforce single-device Msimamizi session: new login invalidates any prior device session
+    const sessionId = crypto.randomBytes(16).toString('hex');
     const tv = user.tokenVersion || 0;
-    const accessToken = generateToken(user._id, tv);
-    const refreshToken = generateRefreshToken(user._id, tv);
+    const accessToken = generateToken(user._id, tv, sessionId);
+    const refreshToken = generateRefreshToken(user._id, tv, sessionId);
     const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
 
     const nowMs = Date.now();
-    user.refreshTokens = (Array.isArray(user.refreshTokens) ? user.refreshTokens : [])
-      .filter((t) => !t.expiresAt || new Date(t.expiresAt).getTime() > nowMs);
-    user.refreshTokens.push({
+    user.adminActiveSessionId = sessionId;
+    user.adminLastActiveAt = new Date(nowMs);
+    user.refreshTokens = [{
       tokenHash,
-      createdAt: new Date(),
-      expiresAt: new Date(nowMs + 30 * 24 * 60 * 60 * 1000)
-    });
-    if (user.refreshTokens.length > 10) user.refreshTokens.shift();
+      createdAt: new Date(nowMs),
+      expiresAt: new Date(nowMs + ADMIN_MAX_SESSION_MS),
+      userAgent: String(req.headers['user-agent'] || '').slice(0, 180)
+    }];
     user.refreshToken = tokenHash;
     await user.save();
 
@@ -267,7 +277,7 @@ router.post('/verify-otp', authOtpLimiter, async (req, res) => {
       category: 'auth',
       targetType: 'User',
       targetId: String(user._id),
-      details: `Super Admin ${user.email} authenticated via Msimamizi`,
+      details: `Super Admin ${user.email} authenticated via Msimamizi (single-device session ${sessionId.slice(0, 8)})`,
       status: 'success'
     });
 
@@ -281,6 +291,7 @@ router.post('/verify-otp', authOtpLimiter, async (req, res) => {
       avatar: user.avatar,
       token: accessToken,
       refreshToken,
+      sessionTimeoutMs: Number(process.env.MSIMAMIZI_IDLE_TIMEOUT_MS || ADMIN_IDLE_TIMEOUT_MS),
       hasCompletedOnboarding: true
     });
   } catch (err) {
@@ -337,7 +348,38 @@ router.post('/resend-otp', authOtpLimiter, async (req, res) => {
   }
 });
 
-router.post('/logout', (req, res) => {
+router.get('/session-check', protect, (req, res) => {
+  res.json({
+    ok: true,
+    idleTimeoutMs: Number(process.env.MSIMAMIZI_IDLE_TIMEOUT_MS || ADMIN_IDLE_TIMEOUT_MS)
+  });
+});
+
+router.post('/ping', protect, (req, res) => {
+  res.json({
+    ok: true,
+    adminLastActiveAt: new Date().toISOString(),
+    idleTimeoutMs: Number(process.env.MSIMAMIZI_IDLE_TIMEOUT_MS || ADMIN_IDLE_TIMEOUT_MS)
+  });
+});
+
+router.post('/logout', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || '';
+    const bearer = authHeader.startsWith('Bearer') ? authHeader.split(' ')[1] : '';
+    const token = bearer || req.cookies?.msimamizi_jwt;
+    if (token && token !== 'undefined' && token !== 'null') {
+      const decoded = jwt.verify(token, getJwtSecret());
+      if (decoded?.id) {
+        await User.updateOne(
+          { _id: decoded.id },
+          { $set: { adminActiveSessionId: '', refreshTokens: [], refreshToken: '' } }
+        ).catch(() => {});
+      }
+    }
+  } catch {
+    // Token may already be expired; clear cookies regardless
+  }
   const isProd = process.env.NODE_ENV === 'production';
   res.clearCookie('msimamizi_jwt', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
   res.clearCookie('msimamizi_refresh', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });

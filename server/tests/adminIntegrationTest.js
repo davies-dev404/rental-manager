@@ -8,6 +8,7 @@ process.env.MONGODB_DEV_URI = 'mongodb://127.0.0.1:27017/rental_manager_admin_te
 process.env.JWT_SECRET = 'super_admin_integration_test_jwt_secret_2026';
 
 const assert = require('assert');
+const crypto = require('crypto');
 const http = require('http');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
@@ -1083,7 +1084,72 @@ async function runTests() {
 
     console.log('✅ PASS 9: AfriNexTech contacts intake/reply, Blogs CMS CRUD + public API, Portfolio Projects CRUD + public API, and direct Password/User edit verified');
 
-    console.log('\n🎉 ALL 9 SUPER ADMIN INTEGRATION TEST SUITES PASSED!');
+    // 10. Single-Device Session Enforcement + 5-Hour Inactivity Timeout on Msimamizi
+    const testOtp = '739104';
+    await User.updateOne(
+      { _id: superUser._id },
+      { $set: { otp: crypto.createHash('sha256').update(testOtp).digest('hex'), otpExpires: new Date(Date.now() + 180000) } }
+    );
+    const devARes = await fetch(`${baseUrl}/api/admin/auth/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'Device-A-Browser' },
+      body: JSON.stringify({ email: superUser.email, otp: testOtp })
+    });
+    assert.strictEqual(devARes.status, 200);
+    const devA = await devARes.json();
+
+    const devACheck1 = await fetch(`${baseUrl}/api/admin/auth/session-check`, {
+      headers: { Authorization: `Bearer ${devA.token}` }
+    });
+    assert.strictEqual(devACheck1.status, 200);
+
+    // Login from Device B -> Device A must be logged out immediately, Device B stays valid
+    await User.updateOne(
+      { _id: superUser._id },
+      { $set: { otp: crypto.createHash('sha256').update('842615').digest('hex'), otpExpires: new Date(Date.now() + 180000) } }
+    );
+    const devBRes = await fetch(`${baseUrl}/api/admin/auth/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'Device-B-Phone' },
+      body: JSON.stringify({ email: superUser.email, otp: '842615' })
+    });
+    assert.strictEqual(devBRes.status, 200);
+    const devB = await devBRes.json();
+
+    const devACheckAfterB = await fetch(`${baseUrl}/api/admin/dashboard`, {
+      headers: { Authorization: `Bearer ${devA.token}` }
+    });
+    assert.strictEqual(devACheckAfterB.status, 401, 'Device A must be logged out after Device B signs in');
+    const devAErr = await devACheckAfterB.json();
+    assert.strictEqual(devAErr.code, 'SESSION_REPLACED_BY_NEW_DEVICE');
+
+    const devARefreshAfterB = await fetch(`${baseUrl}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: devA.refreshToken })
+    });
+    assert.strictEqual(devARefreshAfterB.status, 401, 'Replaced device refresh token must not revive old session');
+
+    const devBValid = await fetch(`${baseUrl}/api/admin/dashboard`, {
+      headers: { Authorization: `Bearer ${devB.token}` }
+    });
+    assert.strictEqual(devBValid.status, 200, 'Device B session must remain active');
+
+    // Simulate > 5 hours of inactivity -> Msimamizi must force logout
+    await User.updateOne(
+      { _id: superUser._id },
+      { $set: { adminLastActiveAt: new Date(Date.now() - (5 * 60 * 60 * 1000 + 10000)) } }
+    );
+    const devBIdleRes = await fetch(`${baseUrl}/api/admin/dashboard`, {
+      headers: { Authorization: `Bearer ${devB.token}` }
+    });
+    assert.strictEqual(devBIdleRes.status, 401, 'Msimamizi must reject inactive session > 5 hours');
+    const devBIdleErr = await devBIdleRes.json();
+    assert.strictEqual(devBIdleErr.code, 'ADMIN_IDLE_TIMEOUT');
+
+    console.log('✅ PASS 10: Msimamizi single-device session replacement & 5-hour inactivity auto-logout verified');
+
+    console.log('\n🎉 ALL 10 SUPER ADMIN INTEGRATION TEST SUITES PASSED!');
   } finally {
     await mongoose.connection.dropDatabase().catch(() => {});
     await mongoose.disconnect().catch(() => {});

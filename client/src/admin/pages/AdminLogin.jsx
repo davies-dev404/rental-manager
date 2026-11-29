@@ -27,6 +27,17 @@ export default function AdminLogin() {
   const [otpCode, setOtpCode] = useState("");
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  const [sessionNotice, setSessionNotice] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const notice = sessionStorage.getItem("msimamizi_auth_notice");
+      if (notice) {
+        setSessionNotice(notice);
+        sessionStorage.removeItem("msimamizi_auth_notice");
+      }
+    }
+  }, []);
 
   useEffect(() => {
     if (user && !authLoading && (user.isSuperAdmin || user.role === "superadmin")) {
@@ -112,6 +123,11 @@ export default function AdminLogin() {
 
         {/* Form Body */}
         <div className="p-7">
+          {sessionNotice && (
+            <div className="mb-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs font-medium">
+              {sessionNotice}
+            </div>
+          )}
           {!isOtpStep ? (
             <form onSubmit={handleCredentialsSubmit} className="space-y-4">
               <div className="space-y-1.5">

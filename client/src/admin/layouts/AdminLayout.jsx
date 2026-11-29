@@ -8,6 +8,9 @@ import AdminSidebar from "../components/AdminSidebar";
 import AdminNavbar from "../components/AdminNavbar";
 import { useAdminAuth } from "../hooks/useAdminAuth";
 import { adminHref } from "../utils/msimamiziMode";
+import { API_URL, smartFetch, getAuthHeaders } from "@/lib/api";
+
+const DEFAULT_IDLE_TIMEOUT_MS = 5 * 60 * 60 * 1000; // 5 hours
 
 export default function AdminLayout({ children }) {
   const { user, isLoading, isAuthenticated, isSuperAdmin, logout } = useAdminAuth();
@@ -21,6 +24,71 @@ export default function AdminLayout({ children }) {
       mainRef.current.scrollTo({ top: 0, behavior: "instant" });
     }
   }, [location]);
+
+  // Enforce 5-hour inactivity auto-logout & single-device session verification
+  useEffect(() => {
+    if (!isAuthenticated || !isSuperAdmin || typeof window === "undefined") return;
+
+    const idleLimitMs = Math.max(60 * 1000, Number(user?.sessionTimeoutMs || DEFAULT_IDLE_TIMEOUT_MS));
+    let idleTimer = null;
+    let lastPingAt = Date.now();
+    let loggedOut = false;
+
+    const triggerIdleLogout = async () => {
+      if (loggedOut) return;
+      loggedOut = true;
+      sessionStorage.setItem(
+        "msimamizi_auth_notice",
+        "Your Msimamizi session was automatically logged out after 5 hours of inactivity."
+      );
+      await logout();
+    };
+
+    const resetIdleTimer = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(triggerIdleLogout, idleLimitMs);
+
+      const now = Date.now();
+      if (now - lastPingAt >= 5 * 60 * 1000) {
+        lastPingAt = now;
+        smartFetch(`${API_URL}/admin/auth/ping`, {
+          method: "POST",
+          headers: getAuthHeaders(),
+          credentials: "include"
+        }).catch(() => {});
+      }
+    };
+
+    const checkSessionValidity = async () => {
+      if (loggedOut || document.hidden) return;
+      try {
+        const res = await smartFetch(`${API_URL}/admin/auth/session-check`, {
+          method: "GET",
+          headers: getAuthHeaders(),
+          credentials: "include"
+        });
+        if (res.status === 401) {
+          loggedOut = true;
+        }
+      } catch {
+        // Ignore transient network hiccups
+      }
+    };
+
+    const activityEvents = ["mousemove", "mousedown", "keydown", "scroll", "touchstart", "click"];
+    activityEvents.forEach((evt) => window.addEventListener(evt, resetIdleTimer, { passive: true }));
+    window.addEventListener("focus", checkSessionValidity);
+
+    resetIdleTimer();
+    const sessionCheckInterval = setInterval(checkSessionValidity, 45 * 1000);
+
+    return () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      clearInterval(sessionCheckInterval);
+      activityEvents.forEach((evt) => window.removeEventListener(evt, resetIdleTimer));
+      window.removeEventListener("focus", checkSessionValidity);
+    };
+  }, [isAuthenticated, isSuperAdmin, user?.sessionTimeoutMs, logout]);
 
   if (isLoading) {
     return (

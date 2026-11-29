@@ -501,7 +501,7 @@ router.post('/verify-login-otp', authOtpLimiter, async (req, res) => {
 // @route   POST /api/auth/refresh
 // @access  Public
 router.post('/refresh', authOtpLimiter, async (req, res) => {
-  const incomingToken = req.cookies.refreshToken || req.body.refreshToken;
+  const incomingToken = req.cookies.msimamizi_refresh || req.cookies.refreshToken || req.body.refreshToken;
   if (!incomingToken) {
     return res.status(401).json({ message: 'Refresh token required' });
   }
@@ -525,6 +525,34 @@ router.post('/refresh', authOtpLimiter, async (req, res) => {
       return res.status(403).json({ message: 'Session has been revoked. Please sign in again.' });
     }
 
+    // Msimamizi strict single-device + 5-hour idle guard on refresh
+    if (decoded.portal === 'msimamizi' || (decoded.sid && user.adminActiveSessionId)) {
+      if (!user.adminActiveSessionId || decoded.sid !== user.adminActiveSessionId) {
+        const isProd = process.env.NODE_ENV === 'production';
+        res.clearCookie('msimamizi_jwt', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+        res.clearCookie('msimamizi_refresh', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+        return res.status(401).json({
+          code: 'SESSION_REPLACED_BY_NEW_DEVICE',
+          message: 'Your Msimamizi account was signed in on another device. This session has been logged out.'
+        });
+      }
+      const idleTimeoutMs = Math.max(50, Number(process.env.MSIMAMIZI_IDLE_TIMEOUT_MS || (5 * 60 * 60 * 1000)));
+      const lastActiveMs = user.adminLastActiveAt ? new Date(user.adminLastActiveAt).getTime() : 0;
+      if (lastActiveMs && Date.now() - lastActiveMs > idleTimeoutMs) {
+        await User.updateOne(
+          { _id: user._id },
+          { $set: { adminActiveSessionId: '', refreshTokens: [], refreshToken: '' } }
+        ).catch(() => {});
+        const isProd = process.env.NODE_ENV === 'production';
+        res.clearCookie('msimamizi_jwt', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+        res.clearCookie('msimamizi_refresh', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+        return res.status(401).json({
+          code: 'ADMIN_IDLE_TIMEOUT',
+          message: 'Msimamizi session expired due to 5 hours of inactivity. Please sign in again.'
+        });
+      }
+    }
+
     const incomingHashed = crypto.createHash('sha256').update(incomingToken).digest('hex');
     const nowMs = Date.now();
     const tokenIndex = (user.refreshTokens || []).findIndex(
@@ -542,10 +570,15 @@ router.post('/refresh', authOtpLimiter, async (req, res) => {
       return res.status(403).json({ message: 'Session expired on this device. Please sign in again.' });
     }
 
-    // Rotate this specific session token while keeping other device sessions intact
+    // Rotate this specific session token while keeping other device sessions intact (except single-device Msimamizi)
     const tv = user.tokenVersion || 0;
-    const newAccessToken = generateToken(user._id, tv);
-    const newRefreshToken = generateRefreshToken(user._id, tv);
+    const isMsimamizi = decoded.portal === 'msimamizi';
+    const newAccessToken = isMsimamizi
+      ? jwt.sign({ id: user._id, tv, sid: decoded.sid, portal: 'msimamizi' }, getJwtSecret(), { expiresIn: '6h' })
+      : generateToken(user._id, tv);
+    const newRefreshToken = isMsimamizi
+      ? jwt.sign({ id: user._id, tv, sid: decoded.sid, portal: 'msimamizi', kind: 'refresh', jti: crypto.randomUUID() }, getJwtSecret(), { expiresIn: '6h' })
+      : generateRefreshToken(user._id, tv);
     const newHashed = crypto.createHash('sha256').update(newRefreshToken).digest('hex');
 
     user.refreshTokens = (Array.isArray(user.refreshTokens) ? user.refreshTokens : [])
@@ -554,9 +587,12 @@ router.post('/refresh', authOtpLimiter, async (req, res) => {
     const newEntry = {
       tokenHash: newHashed,
       createdAt: new Date(),
-      expiresAt: new Date(nowMs + 30 * 24 * 60 * 60 * 1000)
+      expiresAt: new Date(nowMs + (isMsimamizi ? 6 * 60 * 60 * 1000 : 30 * 24 * 60 * 60 * 1000))
     };
-    if (tokenIndex !== -1 && tokenIndex < user.refreshTokens.length) {
+    if (isMsimamizi) {
+      user.refreshTokens = [newEntry];
+      user.adminLastActiveAt = new Date();
+    } else if (tokenIndex !== -1 && tokenIndex < user.refreshTokens.length) {
       user.refreshTokens[tokenIndex] = newEntry;
     } else {
       user.refreshTokens.push(newEntry);
@@ -564,7 +600,13 @@ router.post('/refresh', authOtpLimiter, async (req, res) => {
     user.refreshToken = newHashed;
     await user.save();
 
-    setAuthCookies(res, newAccessToken, newRefreshToken);
+    if (isMsimamizi) {
+      const isProd = process.env.NODE_ENV === 'production';
+      res.cookie('msimamizi_jwt', newAccessToken, { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax', maxAge: 6 * 60 * 60 * 1000 });
+      res.cookie('msimamizi_refresh', newRefreshToken, { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax', maxAge: 6 * 60 * 60 * 1000 });
+    } else {
+      setAuthCookies(res, newAccessToken, newRefreshToken);
+    }
 
     return res.json({
       token: newAccessToken,

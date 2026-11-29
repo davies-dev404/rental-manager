@@ -56,6 +56,44 @@ const protect = async (req, res, next) => {
         return res.status(401).json({ message: 'Password recently changed. Please sign in again.' });
       }
 
+      // Enforce single-device session + 5-hour inactivity auto-logout for Msimamizi sessions
+      const isMsimamiziSession = decoded.portal === 'msimamizi' || (isAdminRoute && Boolean(user.adminActiveSessionId));
+      if (isMsimamiziSession) {
+        if (user.adminActiveSessionId && decoded.sid !== user.adminActiveSessionId) {
+          const isProd = process.env.NODE_ENV === 'production';
+          res.clearCookie('msimamizi_jwt', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+          res.clearCookie('msimamizi_refresh', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+          return res.status(401).json({
+            code: 'SESSION_REPLACED_BY_NEW_DEVICE',
+            message: 'Your Msimamizi account was signed in on another device. This session has been logged out.'
+          });
+        }
+
+        const idleTimeoutMs = Math.max(50, Number(process.env.MSIMAMIZI_IDLE_TIMEOUT_MS || (5 * 60 * 60 * 1000)));
+        const lastActiveMs = user.adminLastActiveAt ? new Date(user.adminLastActiveAt).getTime() : 0;
+        if (lastActiveMs && Date.now() - lastActiveMs > idleTimeoutMs) {
+          await User.updateOne(
+            { _id: user._id },
+            { $set: { adminActiveSessionId: '', refreshTokens: [], refreshToken: '' } }
+          ).catch(() => {});
+          const isProd = process.env.NODE_ENV === 'production';
+          res.clearCookie('msimamizi_jwt', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+          res.clearCookie('msimamizi_refresh', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+          return res.status(401).json({
+            code: 'ADMIN_IDLE_TIMEOUT',
+            message: 'Msimamizi session expired due to 5 hours of inactivity. Please sign in again.'
+          });
+        }
+
+        // Passive SSE streams and session-status checks verify validity without extending the 5-hour idle timer
+        const urlPath = req.originalUrl || '';
+        const isPassiveCheck = urlPath.includes('/support/stream') || urlPath.includes('/admin/auth/session-check');
+        const throttleMs = Math.min(60000, Math.floor(idleTimeoutMs / 3));
+        if (!isPassiveCheck && (!lastActiveMs || Date.now() - lastActiveMs >= throttleMs)) {
+          User.updateOne({ _id: user._id }, { $set: { adminLastActiveAt: new Date() } }).catch(() => {});
+        }
+      }
+
       req.user = user;
       // Allow env-configured superadmin promotion without DB migration
       const superEmails = (process.env.SUPERADMIN_EMAILS || '')
