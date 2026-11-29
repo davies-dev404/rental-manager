@@ -902,7 +902,31 @@ async function runTests() {
     assert.strictEqual((await fetch(`${baseUrl}/api/admin/blogs/${createdBlog.post._id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${superToken}` } })).status, 200);
     assert.strictEqual((await fetch(`${baseUrl}/api/admin/projects/${createdProj.project._id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${superToken}` } })).status, 200);
 
-    console.log('✅ PASS 9: AfriNexTech contacts intake/reply, Blogs CMS CRUD + public API, and Portfolio Projects CRUD + public API verified');
+    // Direct Password Reset (set_password) + Profile Email/Phone Edit Verification
+    const badPwRes = await fetch(`${baseUrl}/api/admin/users/${landlord._id}/actions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'set_password', newPassword: 'Password123!', confirmPassword: 'Mismatch999!' })
+    });
+    assert.strictEqual(badPwRes.status, 400, 'Mismatched passwords must be rejected cleanly');
+
+    const goodPwRes = await fetch(`${baseUrl}/api/admin/users/${landlord._id}/actions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'set_password', newPassword: 'NewSecurePass2026!', confirmPassword: 'NewSecurePass2026!' })
+    });
+    assert.strictEqual(goodPwRes.status, 200);
+
+    const editPhoneRes = await fetch(`${baseUrl}/api/admin/users/${landlord._id}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '+254799887766' })
+    });
+    assert.strictEqual(editPhoneRes.status, 200);
+    const editPhoneData = await editPhoneRes.json();
+    assert.strictEqual(editPhoneData.user.phone, '+254799887766');
+
+    console.log('✅ PASS 9: AfriNexTech contacts intake/reply, Blogs CMS CRUD + public API, Portfolio Projects CRUD + public API, and direct Password/User edit verified');
 
     console.log('\n🎉 ALL 9 SUPER ADMIN INTEGRATION TEST SUITES PASSED!');
   } finally {

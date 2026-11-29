@@ -740,17 +740,49 @@ exports.updateUserProfile = async (req, res) => {
     const target = await User.findById(req.params.id);
     if (!target) return res.status(404).json({ message: 'User not found' });
 
-    const allowed = ['name', 'phone', 'companyName', 'address', 'kraPin', 'onboardingRole', 'unitsCount'];
+    const allowed = ['name', 'email', 'phone', 'companyName', 'address', 'kraPin', 'onboardingRole', 'unitsCount'];
     const prevState = {};
     const newState = {};
 
-    allowed.forEach((field) => {
+    if (req.body.email !== undefined) {
+      const nextEmail = String(req.body.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+        return res.status(400).json({ message: 'Please provide a valid email address.' });
+      }
+      if (nextEmail !== String(target.email || '').toLowerCase()) {
+        const exists = await User.findOne({ email: nextEmail, _id: { $ne: target._id } }).select('_id').lean();
+        if (exists) return res.status(409).json({ message: 'That email address is already registered to another user.' });
+      }
+      prevState.email = target.email;
+      target.email = nextEmail;
+      newState.email = nextEmail;
+    }
+
+    allowed.filter((f) => f !== 'email').forEach((field) => {
       if (req.body[field] !== undefined) {
         prevState[field] = target[field];
         target[field] = field === 'unitsCount' ? Math.max(0, Number(req.body[field] || 0)) : String(req.body[field]).trim();
         newState[field] = target[field];
       }
     });
+
+    if (req.body.newPassword && String(req.body.newPassword).trim()) {
+      const np = String(req.body.newPassword);
+      const cp = String(req.body.confirmPassword ?? np);
+      if (np.length < 6) {
+        return res.status(400).json({ message: 'Password must be at least 6 characters.' });
+      }
+      if (np !== cp) {
+        return res.status(400).json({ message: 'Passwords do not match.' });
+      }
+      target.password = np;
+      target.tokenVersion = (target.tokenVersion || 0) + 1;
+      target.refreshTokens = [];
+      target.refreshToken = undefined;
+      target.failedLoginAttempts = 0;
+      target.lockUntil = undefined;
+      newState.passwordReset = true;
+    }
 
     await target.save();
 
@@ -819,6 +851,27 @@ exports.performAccountAction = async (req, res) => {
       await target.save();
       auditAction = 'USER_ACCESS_RESET';
       message = `All active sessions revoked and login lock cleared for ${target.email}.`;
+    } else if (action === 'set_password') {
+      const { newPassword = '', confirmPassword = '' } = req.body || {};
+      const cleanNew = String(newPassword);
+      const cleanConfirm = String(confirmPassword);
+      if (!cleanNew || cleanNew.length < 6) {
+        return res.status(400).json({ message: 'Password must be at least 6 characters.' });
+      }
+      if (cleanNew !== cleanConfirm) {
+        return res.status(400).json({ message: 'Passwords do not match.' });
+      }
+      target.password = cleanNew;
+      target.tokenVersion = (target.tokenVersion || 0) + 1;
+      target.refreshTokens = [];
+      target.refreshToken = undefined;
+      target.failedLoginAttempts = 0;
+      target.lockUntil = undefined;
+      target.resetPasswordToken = undefined;
+      target.resetPasswordExpires = undefined;
+      await target.save();
+      auditAction = 'USER_PASSWORD_RESET_DIRECT';
+      message = `Password updated for ${target.email}.`;
     } else if (action === 'force_password_reset') {
       const resetToken = crypto.randomBytes(24).toString('hex');
       target.resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');

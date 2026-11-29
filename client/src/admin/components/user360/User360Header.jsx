@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useLocation } from "wouter";
 import { adminHref } from "../../utils/msimamiziMode";
 import ConfirmDialog from "../ConfirmDialog";
+import ResetPasswordDialog from "./ResetPasswordDialog";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +46,8 @@ import {
   Trash2,
   Send,
   Loader2,
-  Search
+  Search,
+  Lock
 } from "lucide-react";
 import { formatDate, formatDateTime, getInitials, statusBadgeClass } from "./formatters";
 
@@ -83,11 +85,13 @@ export default function User360Header({
 }) {
   const [, setLocation] = useLocation();
   const [editOpen, setEditOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [confirmState, setConfirmState] = useState(null);
 
   const [editForm, setEditForm] = useState({
     name: user.name || "",
+    email: user.email || "",
     phone: user.phone || "",
     companyName: user.companyName || "",
     address: user.address || "",
@@ -105,6 +109,7 @@ export default function User360Header({
   const openEdit = () => {
     setEditForm({
       name: user.name || "",
+      email: user.email || "",
       phone: user.phone || "",
       companyName: user.companyName || "",
       address: user.address || "",
@@ -235,6 +240,16 @@ export default function User360Header({
 
             <Button
               size="sm"
+              variant="outline"
+              onClick={() => setPasswordOpen(true)}
+              className="h-8 text-xs border-[#E1E7EF] text-[#152238] hover:bg-[#F4F6FA] cursor-pointer"
+              title="Reset Password"
+            >
+              <Lock className="w-3.5 h-3.5 text-[#00a99d]" />
+            </Button>
+
+            <Button
+              size="sm"
               onClick={() => setNotifyOpen(true)}
               className="h-8 text-xs bg-[#102B4C] hover:bg-[#16385E] text-white cursor-pointer"
             >
@@ -339,17 +354,10 @@ export default function User360Header({
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
-                  onClick={() =>
-                    setConfirmState({
-                      title: "Force Password Reset",
-                      description: `Sign out all sessions and trigger a password reset email to ${user.email}.`,
-                      confirmLabel: "Force Password Reset",
-                      onConfirm: () => onAccountAction({ action: "force_password_reset" })
-                    })
-                  }
+                  onClick={() => setPasswordOpen(true)}
                   className="cursor-pointer"
                 >
-                  <KeyRound className="w-3.5 h-3.5 mr-2 text-[#E9A23B]" /> Force Password Reset
+                  <KeyRound className="w-3.5 h-3.5 mr-2 text-[#E9A23B]" /> Reset Password
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
@@ -419,6 +427,10 @@ export default function User360Header({
               <div className="space-y-1">
                 <Label className="text-xs">Full Name *</Label>
                 <Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} required className="h-8 text-xs" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Email Address *</Label>
+                <Input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} required className="h-8 text-xs" />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Phone Number</Label>
@@ -539,6 +551,17 @@ export default function User360Header({
             await confirmState.onConfirm(reason);
           }
           setConfirmState(null);
+        }}
+      />
+
+      <ResetPasswordDialog
+        open={passwordOpen}
+        onOpenChange={setPasswordOpen}
+        user={user}
+        isPending={isMutating}
+        onSubmit={async ({ newPassword, confirmPassword }) => {
+          await onAccountAction({ action: "set_password", newPassword, confirmPassword });
+          setPasswordOpen(false);
         }}
       />
     </>
