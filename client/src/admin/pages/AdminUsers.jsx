@@ -4,32 +4,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
 import { adminHref } from "../utils/msimamiziMode";
 import DataTable from "../components/DataTable";
-import ResetPasswordDialog from "../components/user360/ResetPasswordDialog";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter
-} from "@/components/ui/dialog";
-import {
-  Search,
-  Eye,
-  Trash2,
-  Pencil,
-  Lock,
-  Phone,
-  Mail,
-  Building2,
-  MapPin,
-  Loader2,
-  UserCheck
-} from "lucide-react";
+import { Search, Eye, Trash2 } from "lucide-react";
 
 const STATUS_BADGE = {
   active: "bg-[#00a99d]/15 text-[#00a99d] border-[#00a99d]/30",
@@ -58,11 +37,6 @@ export default function AdminUsers() {
   const [page, setPage] = useState(1);
   const [confirmCleanup, setConfirmCleanup] = useState(false);
 
-  const [editTarget, setEditTarget] = useState(null);
-  const [editForm, setEditForm] = useState({ name: "", email: "", phone: "", companyName: "", address: "", kraPin: "" });
-  const [passwordTarget, setPasswordTarget] = useState(null);
-  const [detailsTarget, setDetailsTarget] = useState(null);
-
   const { data, isLoading } = useQuery({
     queryKey: ["admin-users", search, role, status, page],
     queryFn: () => adminService.getUsers({ search, role, status, page, limit: 15 })
@@ -81,54 +55,16 @@ export default function AdminUsers() {
     onError: (err) => toast({ variant: "destructive", title: "Cleanup Failed", description: err.message })
   });
 
-  const editUserMutation = useMutation({
-    mutationFn: ({ id, payload }) => adminService.updateUserProfile(id, payload),
-    onSuccess: () => {
-      toast({ title: "User Updated", description: "Account details saved cleanly." });
-      setEditTarget(null);
-      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-user-detail"] });
-    },
-    onError: (err) => toast({ variant: "destructive", title: "Update Failed", description: err.message })
-  });
-
-  const passwordMutation = useMutation({
-    mutationFn: ({ id, newPassword, confirmPassword }) =>
-      adminService.performUserAccountAction(id, { action: "set_password", newPassword, confirmPassword }),
-    onSuccess: (res) => {
-      toast({ title: "Password Updated", description: res?.message || "Password reset completed." });
-      setPasswordTarget(null);
-      queryClient.invalidateQueries({ queryKey: ["admin-user-detail"] });
-    },
-    onError: (err) => toast({ variant: "destructive", title: "Password Reset Failed", description: err.message })
-  });
-
-  const openEditModal = (u) => {
-    setEditTarget(u);
-    setEditForm({
-      name: u.name || "",
-      email: u.email || "",
-      phone: u.phone || "",
-      companyName: u.companyName || "",
-      address: u.address || "",
-      kraPin: u.kraPin || ""
-    });
-  };
-
   const columns = [
     {
       key: "name",
-      label: "User Name & Email",
+      label: "Subscriber",
       render: (u) => (
-        <div className="min-w-0">
-          <button
-            type="button"
-            onClick={() => setLocation(adminHref(`/users/${u._id}`))}
-            className="font-bold text-[#0d2240] dark:text-white hover:text-[#00a99d] hover:underline text-left cursor-pointer block truncate"
-          >
-            {u.name}
-          </button>
-          <p className="text-[11px] text-slate-500 truncate">{u.email}</p>
+        <div>
+          <p className="font-bold text-slate-900 dark:text-white">
+            {u.name} {u.companyName ? <span className="font-normal text-slate-500">· {u.companyName}</span> : ""}
+          </p>
+          <p className="text-[11px] text-slate-500">{u.email} {u.phone ? `· ${u.phone}` : ""}</p>
         </div>
       )
     },
@@ -186,45 +122,14 @@ export default function AdminUsers() {
       label: "Manage",
       align: "right",
       render: (u) => (
-        <div className="flex items-center justify-end gap-1">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => openEditModal(u)}
-            className="h-7 px-2 text-[11px] cursor-pointer rounded-lg"
-            title="Edit User"
-          >
-            <Pencil className="w-3 h-3 mr-1" /> Edit
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setPasswordTarget(u)}
-            className="h-7 px-2 text-[11px] cursor-pointer rounded-lg"
-            title="Edit / Reset Password"
-            aria-label={`Reset password for ${u.name}`}
-          >
-            <Lock className="w-3 h-3 text-[#00a99d]" />
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setDetailsTarget(u)}
-            className="h-7 px-2 text-[11px] cursor-pointer rounded-lg"
-            title="User Details (incl. Phone)"
-          >
-            <Eye className="w-3 h-3 mr-1" /> Details
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setLocation(adminHref(`/users/${u._id}`))}
-            className="h-7 px-2 text-[11px] bg-[#0d2240] text-white border-[#0d2240] hover:bg-[#16385E] cursor-pointer rounded-lg"
-            title="Open Full User 360"
-          >
-            360°
-          </Button>
-        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => setLocation(adminHref(`/users/${u._id}`))}
+          className="h-7 px-2.5 text-[11px] cursor-pointer rounded-lg"
+        >
+          <Eye className="w-3 h-3 mr-1" /> View Profile
+        </Button>
       )
     }
   ];
@@ -235,7 +140,7 @@ export default function AdminUsers() {
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">Subscriber &amp; User Management</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Inspect user emails and phone numbers, edit details, reset passwords, and open full 360° accounts.
+            Monitor registered MakaziFlow landlords &amp; users, inspect full business profiles, and manage account status.
           </p>
         </div>
         {(data?.items?.length || 0) > 1 && !confirmCleanup && (
@@ -316,149 +221,6 @@ export default function AdminUsers() {
         onPageChange={setPage}
         emptyMessage="No subscribers match the selected filters."
       />
-
-      {/* Inline Edit User Dialog */}
-      <Dialog open={Boolean(editTarget)} onOpenChange={(o) => !o && setEditTarget(null)}>
-        <DialogContent className="sm:max-w-lg rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-[#0d2240] dark:text-white">Edit User Details</DialogTitle>
-          </DialogHeader>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (editTarget) editUserMutation.mutate({ id: editTarget._id, payload: editForm });
-            }}
-            className="space-y-3 text-xs"
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs">Full Name *</Label>
-                <Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} required className="h-8.5 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Email Address *</Label>
-                <Input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} required className="h-8.5 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Phone Number</Label>
-                <Input value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} className="h-8.5 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Company / Agency</Label>
-                <Input value={editForm.companyName} onChange={(e) => setEditForm({ ...editForm, companyName: e.target.value })} className="h-8.5 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">KRA PIN</Label>
-                <Input value={editForm.kraPin} onChange={(e) => setEditForm({ ...editForm, kraPin: e.target.value })} className="h-8.5 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Physical Address</Label>
-                <Input value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} className="h-8.5 text-xs" />
-              </div>
-            </div>
-            <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditTarget(null)} className="text-xs rounded-xl cursor-pointer">
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" disabled={editUserMutation.isPending} className="bg-[#0d2240] text-white text-xs rounded-xl cursor-pointer">
-                {editUserMutation.isPending && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
-                Save Changes
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Minimal Password Reset Dialog (Lock button) */}
-      <ResetPasswordDialog
-        open={Boolean(passwordTarget)}
-        onOpenChange={(o) => !o && setPasswordTarget(null)}
-        user={passwordTarget}
-        isPending={passwordMutation.isPending}
-        onSubmit={async ({ newPassword, confirmPassword }) => {
-          if (passwordTarget) {
-            await passwordMutation.mutateAsync({ id: passwordTarget._id, newPassword, confirmPassword });
-          }
-        }}
-      />
-
-      {/* User Details Modal (including Phone Numbers & Business Metadata) */}
-      <Dialog open={Boolean(detailsTarget)} onOpenChange={(o) => !o && setDetailsTarget(null)}>
-        <DialogContent className="sm:max-w-md rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-[#0d2240] dark:text-white flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-[#00a99d]" /> User Details
-            </DialogTitle>
-          </DialogHeader>
-          {detailsTarget && (
-            <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="font-bold text-sm text-[#0d2240] dark:text-white">{detailsTarget.name}</span>
-                  <Badge variant="outline" className={`text-[10px] capitalize ${STATUS_BADGE[detailsTarget.accountStatus] || ""}`}>
-                    {String(detailsTarget.accountStatus || "active").replace(/_/g, " ")}
-                  </Badge>
-                </div>
-                <div className="space-y-1.5 text-slate-600 dark:text-slate-300 pt-1">
-                  <p className="flex items-center gap-2"><Mail className="w-3.5 h-3.5 text-[#00a99d]" /> {detailsTarget.email}</p>
-                  <p className="flex items-center gap-2 font-semibold text-[#0d2240] dark:text-white">
-                    <Phone className="w-3.5 h-3.5 text-[#00a99d]" /> {detailsTarget.phone || "No phone number"}
-                  </p>
-                  <p className="flex items-center gap-2"><Building2 className="w-3.5 h-3.5 text-[#00a99d]" /> {detailsTarget.companyName || "Individual Landlord"}</p>
-                  <p className="flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-[#00a99d]" /> {detailsTarget.address || "No physical address"}</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-[11px]">
-                <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-400 block">Role / Verification</span>
-                  <strong>{formatRoleLabel(detailsTarget.role, detailsTarget.isSuperAdmin)} · {detailsTarget.isVerified ? "Verified" : "Unverified"}</strong>
-                </div>
-                <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-400 block">Subscription Plan</span>
-                  <strong>{detailsTarget.entitlement?.planName || detailsTarget.subscription?.planName || detailsTarget.subscriptionTier || "Starter"}</strong>
-                </div>
-                <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-400 block">Portfolio Size</span>
-                  <strong>{detailsTarget.propertyCount || 0} props · {detailsTarget.unitCount || 0} units</strong>
-                </div>
-                <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-400 block">KRA PIN</span>
-                  <strong>{detailsTarget.kraPin || "Not provided"}</strong>
-                </div>
-              </div>
-
-              <DialogFooter className="pt-2 flex justify-between gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    const target = detailsTarget;
-                    setDetailsTarget(null);
-                    setPasswordTarget(target);
-                  }}
-                  className="text-xs rounded-xl cursor-pointer"
-                >
-                  <Lock className="w-3.5 h-3.5 mr-1 text-[#00a99d]" /> Reset Password
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    const uid = detailsTarget._id;
-                    setDetailsTarget(null);
-                    setLocation(adminHref(`/users/${uid}`));
-                  }}
-                  className="bg-[#0d2240] text-white text-xs rounded-xl cursor-pointer"
-                >
-                  Open Full User 360°
-                </Button>
-              </DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

@@ -49,6 +49,9 @@ const AdminLayout = lazy(() => import("@/admin/layouts/AdminLayout"));
 const AdminDashboard = lazy(() => import("@/admin/pages/AdminDashboard"));
 const AdminUsers = lazy(() => import("@/admin/pages/AdminUsers"));
 const AdminUserDetail = lazy(() => import("@/admin/pages/AdminUserDetail"));
+const AdminUserEdit = lazy(() => import("@/admin/pages/AdminUserEdit"));
+const AdminUserPassword = lazy(() => import("@/admin/pages/AdminUserPassword"));
+const AdminUserNotify = lazy(() => import("@/admin/pages/AdminUserNotify"));
 const AdminProperties = lazy(() => import("@/admin/pages/AdminProperties"));
 const AdminPropertyDetail = lazy(() => import("@/admin/pages/AdminPropertyDetail"));
 const AdminTenants = lazy(() => import("@/admin/pages/AdminTenants"));
@@ -109,6 +112,9 @@ function renderMsimamiziRoutes(prefix = "") {
   return [
     <Route key={`${prefix}-login`} path={p("/login")} component={AdminLoginRoute} />,
     <Route key={`${prefix}-home`} path={p("/")}>{() => <AdminRoute component={AdminDashboard} />}</Route>,
+    <Route key={`${prefix}-user-edit`} path={p("/users/:id/edit")}>{(params) => <AdminRoute component={() => <AdminUserEdit id={params.id} />} />}</Route>,
+    <Route key={`${prefix}-user-password`} path={p("/users/:id/password")}>{(params) => <AdminRoute component={() => <AdminUserPassword id={params.id} />} />}</Route>,
+    <Route key={`${prefix}-user-notify`} path={p("/users/:id/notify")}>{(params) => <AdminRoute component={() => <AdminUserNotify id={params.id} />} />}</Route>,
     <Route key={`${prefix}-user-detail`} path={p("/users/:id")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} />} />}</Route>,
     <Route key={`${prefix}-users`} path={p("/users")}>{() => <AdminRoute component={AdminUsers} />}</Route>,
     <Route key={`${prefix}-prop-detail`} path={p("/properties/:id")}>{(params) => <AdminRoute component={() => <AdminPropertyDetail id={params.id} />} />}</Route>,

@@ -1,22 +1,10 @@
 import React, { useState } from "react";
 import { useLocation } from "wouter";
 import { adminHref } from "../../utils/msimamiziMode";
-import ConfirmDialog from "../ConfirmDialog";
-import ResetPasswordDialog from "./ResetPasswordDialog";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -51,103 +39,30 @@ import {
 } from "lucide-react";
 import { formatDate, formatDateTime, getInitials, statusBadgeClass } from "./formatters";
 
-const NOTIFICATION_TEMPLATES = {
-  general: { title: "", message: "" },
-  verification_reminder: {
-    title: "Complete Your MakaziFlow Account Verification",
-    message: "Hello,\n\nPlease verify your MakaziFlow account email and complete your business profile so you can unlock full property management features."
-  },
-  subscription_expiry: {
-    title: "MakaziFlow Subscription Renewal Reminder",
-    message: "Hello,\n\nYour current MakaziFlow subscription period is approaching expiry. Please review your billing tab to renew and avoid any interruption in service."
-  },
-  payment_reminder: {
-    title: "Account Billing & Rent Reconciliation Notice",
-    message: "Hello,\n\nThis is a reminder to review your recent rent collections and pending invoices in your MakaziFlow workspace."
-  },
-  announcement: {
-    title: "Important MakaziFlow Platform Announcement",
-    message: "Hello,\n\nWe are writing to share an important update regarding your MakaziFlow account."
-  }
-};
-
 export default function User360Header({
   user,
   engagement,
   globalSearch,
   onGlobalSearchChange,
-  onEditProfile,
   onUpdateStatus,
   onAccountAction,
-  onSendNotification,
   onExportData,
   isMutating
 }) {
   const [, setLocation] = useLocation();
-  const [editOpen, setEditOpen] = useState(false);
-  const [passwordOpen, setPasswordOpen] = useState(false);
-  const [notifyOpen, setNotifyOpen] = useState(false);
   const [confirmState, setConfirmState] = useState(null);
-
-  const [editForm, setEditForm] = useState({
-    name: user.name || "",
-    email: user.email || "",
-    phone: user.phone || "",
-    companyName: user.companyName || "",
-    address: user.address || "",
-    kraPin: user.kraPin || "",
-    onboardingRole: user.onboardingRole || "landlord"
-  });
-
-  const [notifyForm, setNotifyForm] = useState({
-    channel: "both",
-    category: "general",
-    title: "",
-    message: ""
-  });
-
-  const openEdit = () => {
-    setEditForm({
-      name: user.name || "",
-      email: user.email || "",
-      phone: user.phone || "",
-      companyName: user.companyName || "",
-      address: user.address || "",
-      kraPin: user.kraPin || "",
-      onboardingRole: user.onboardingRole || "landlord"
-    });
-    setEditOpen(true);
-  };
-
-  const handleEditSubmit = async (e) => {
-    e.preventDefault();
-    await onEditProfile(editForm);
-    setEditOpen(false);
-  };
-
-  const handleTemplateChange = (cat) => {
-    const tpl = NOTIFICATION_TEMPLATES[cat] || NOTIFICATION_TEMPLATES.general;
-    setNotifyForm((prev) => ({
-      ...prev,
-      category: cat,
-      title: tpl.title || prev.title,
-      message: tpl.message || prev.message
-    }));
-  };
-
-  const handleNotifySubmit = async (e) => {
-    e.preventDefault();
-    if (!notifyForm.title.trim() || !notifyForm.message.trim()) return;
-    await onSendNotification(notifyForm);
-    setNotifyOpen(false);
-    setNotifyForm({ channel: "both", category: "general", title: "", message: "" });
-  };
+  const [confirmReason, setConfirmReason] = useState("");
 
   const statusLabel = String(user.accountStatus || "active").replace(/_/g, " ");
   const roleLabel = user.role === "admin" || user.role === "landlord" ? "Landlord" : user.role;
 
+  const openInlineConfirm = (cfg) => {
+    setConfirmReason("");
+    setConfirmState(cfg);
+  };
+
   return (
-    <>
+    <div className="space-y-3">
       <Card className="bg-white dark:bg-slate-900 border border-[#E1E7EF] dark:border-slate-800 rounded-xl shadow-xs p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
           {/* Left: Back button + Avatar + Identity */}
@@ -217,7 +132,7 @@ export default function User360Header({
             </div>
           </div>
 
-          {/* Right: Global Profile Search + Action Buttons */}
+          {/* Right: Global Profile Search + Dedicated Page Navigation Actions */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <div className="relative w-full sm:w-48">
               <Search className="w-3.5 h-3.5 text-[#738197] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -232,7 +147,7 @@ export default function User360Header({
             <Button
               size="sm"
               variant="outline"
-              onClick={openEdit}
+              onClick={() => setLocation(adminHref(`/users/${user._id}/edit`))}
               className="h-8 text-xs border-[#E1E7EF] text-[#152238] hover:bg-[#F4F6FA] cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5 mr-1.5" /> Edit User
@@ -241,7 +156,7 @@ export default function User360Header({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setPasswordOpen(true)}
+              onClick={() => setLocation(adminHref(`/users/${user._id}/password`))}
               className="h-8 text-xs border-[#E1E7EF] text-[#152238] hover:bg-[#F4F6FA] cursor-pointer"
               title="Reset Password"
             >
@@ -250,7 +165,7 @@ export default function User360Header({
 
             <Button
               size="sm"
-              onClick={() => setNotifyOpen(true)}
+              onClick={() => setLocation(adminHref(`/users/${user._id}/notify`))}
               className="h-8 text-xs bg-[#102B4C] hover:bg-[#16385E] text-white cursor-pointer"
             >
               <Bell className="w-3.5 h-3.5 mr-1.5" /> Send Notification
@@ -271,9 +186,8 @@ export default function User360Header({
                 {!user.isVerified && (
                   <DropdownMenuItem
                     onClick={() =>
-                      setConfirmState({
+                      openInlineConfirm({
                         title: "Verify User Account",
-                        description: `Mark ${user.email} as verified and activate their account immediately.`,
                         confirmLabel: "Verify Account",
                         onConfirm: () => onAccountAction({ action: "verify" })
                       })
@@ -287,9 +201,8 @@ export default function User360Header({
                 {user.accountStatus !== "active" && (
                   <DropdownMenuItem
                     onClick={() =>
-                      setConfirmState({
+                      openInlineConfirm({
                         title: "Reactivate Account",
-                        description: `Restore full workspace access for ${user.email}.`,
                         confirmLabel: "Reactivate Account",
                         onConfirm: () => onUpdateStatus({ accountStatus: "active", reason: "Reactivated via User 360 header" })
                       })
@@ -303,9 +216,8 @@ export default function User360Header({
                 {user.accountStatus !== "suspended" && (
                   <DropdownMenuItem
                     onClick={() =>
-                      setConfirmState({
+                      openInlineConfirm({
                         title: "Suspend Account",
-                        description: `Suspending ${user.email} immediately revokes active sessions and restricts access.`,
                         confirmLabel: "Suspend Account",
                         confirmVariant: "destructive",
                         requireReason: true,
@@ -321,9 +233,8 @@ export default function User360Header({
                 {user.accountStatus !== "deactivated" && (
                   <DropdownMenuItem
                     onClick={() =>
-                      setConfirmState({
+                      openInlineConfirm({
                         title: "Deactivate Account",
-                        description: `Deactivating ${user.email} disables sign-in while retaining all historical financial records.`,
                         confirmLabel: "Deactivate Account",
                         confirmVariant: "destructive",
                         requireReason: true,
@@ -341,9 +252,8 @@ export default function User360Header({
 
                 <DropdownMenuItem
                   onClick={() =>
-                    setConfirmState({
+                    openInlineConfirm({
                       title: "Reset Account Access",
-                      description: `Revoke all active JWT & refresh tokens and clear login lockouts for ${user.email}.`,
                       confirmLabel: "Reset Access",
                       onConfirm: () => onAccountAction({ action: "reset_access" })
                     })
@@ -354,7 +264,7 @@ export default function User360Header({
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
-                  onClick={() => setPasswordOpen(true)}
+                  onClick={() => setLocation(adminHref(`/users/${user._id}/password`))}
                   className="cursor-pointer"
                 >
                   <KeyRound className="w-3.5 h-3.5 mr-2 text-[#E9A23B]" /> Reset Password
@@ -362,9 +272,8 @@ export default function User360Header({
 
                 <DropdownMenuItem
                   onClick={() =>
-                    setConfirmState({
+                    openInlineConfirm({
                       title: "Resend Verification OTP",
-                      description: `Generate a fresh 6-digit verification OTP and email it to ${user.email}.`,
                       confirmLabel: "Resend Verification",
                       onConfirm: () => onAccountAction({ action: "resend_verification" })
                     })
@@ -385,9 +294,8 @@ export default function User360Header({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() =>
-                    setConfirmState({
+                    openInlineConfirm({
                       title: "Soft-Delete Account",
-                      description: `Soft-deleting ${user.email} permanently disables login and flags the account as deleted while preserving protected financial & audit records.`,
                       confirmLabel: "Soft-Delete Account",
                       confirmVariant: "destructive",
                       requireReason: true,
@@ -413,157 +321,47 @@ export default function User360Header({
         )}
       </Card>
 
-      {/* Edit User Profile Dialog */}
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-[#152238]">Edit User Profile</DialogTitle>
-            <DialogDescription className="text-xs text-[#738197]">
-              Update landlord profile metadata. Changes are recorded in the Super Admin audit log.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleEditSubmit} className="space-y-3 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs">Full Name *</Label>
-                <Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} required className="h-8 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Email Address *</Label>
-                <Input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} required className="h-8 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Phone Number</Label>
-                <Input value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} className="h-8 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Company / Agency</Label>
-                <Input value={editForm.companyName} onChange={(e) => setEditForm({ ...editForm, companyName: e.target.value })} className="h-8 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">KRA PIN</Label>
-                <Input value={editForm.kraPin} onChange={(e) => setEditForm({ ...editForm, kraPin: e.target.value })} className="h-8 text-xs" />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Physical Address</Label>
-              <Input value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} className="h-8 text-xs" />
-            </div>
-            <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditOpen(false)} className="text-xs cursor-pointer">
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" disabled={isMutating} className="bg-[#102B4C] hover:bg-[#16385E] text-white text-xs cursor-pointer">
-                {isMutating && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
-                Save Changes
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Send Notification Dialog */}
-      <Dialog open={notifyOpen} onOpenChange={setNotifyOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-[#152238]">Send Notification to {user.name}</DialogTitle>
-            <DialogDescription className="text-xs text-[#738197]">
-              Dispatch an email and/or in-app notification directly to {user.email}.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleNotifySubmit} className="space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs">Template / Category</Label>
-                <select
-                  value={notifyForm.category}
-                  onChange={(e) => handleTemplateChange(e.target.value)}
-                  className="w-full h-8 px-2.5 rounded-md border border-[#E1E7EF] bg-white text-xs"
-                >
-                  <option value="general">General Message</option>
-                  <option value="verification_reminder">Account Verification Reminder</option>
-                  <option value="subscription_expiry">Subscription Expiry Reminder</option>
-                  <option value="payment_reminder">Payment Reminder</option>
-                  <option value="announcement">General Announcement</option>
-                </select>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Delivery Channel</Label>
-                <select
-                  value={notifyForm.channel}
-                  onChange={(e) => setNotifyForm({ ...notifyForm, channel: e.target.value })}
-                  className="w-full h-8 px-2.5 rounded-md border border-[#E1E7EF] bg-white text-xs"
-                >
-                  <option value="both">Email + In-App</option>
-                  <option value="email">Email Only</option>
-                  <option value="in_app">In-App Notification Only</option>
-                </select>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Subject / Title *</Label>
+      {/* Inline Action Confirmation Card (Zero Popup Modals) */}
+      {confirmState && (
+        <Card className="p-4 border-[#00a99d]/40 bg-slate-50 dark:bg-slate-900 rounded-xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="space-y-1 flex-1">
+            <p className="font-bold text-[#0d2240] dark:text-white">{confirmState.title}: {user.email}</p>
+            {confirmState.requireReason && (
               <Input
-                value={notifyForm.title}
-                onChange={(e) => setNotifyForm({ ...notifyForm, title: e.target.value })}
-                placeholder="Enter notification subject..."
-                required
-                className="h-8 text-xs"
+                value={confirmReason}
+                onChange={(e) => setConfirmReason(e.target.value)}
+                placeholder="Reason for audit log..."
+                className="h-8 text-xs max-w-md bg-white dark:bg-slate-800"
               />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Message *</Label>
-              <Textarea
-                rows={4}
-                value={notifyForm.message}
-                onChange={(e) => setNotifyForm({ ...notifyForm, message: e.target.value })}
-                placeholder="Write your message..."
-                required
-                className="text-xs"
-              />
-            </div>
-            <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setNotifyOpen(false)} className="text-xs cursor-pointer">
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" disabled={isMutating} className="bg-[#00B8B0] hover:bg-[#009b94] text-white text-xs cursor-pointer">
-                {isMutating && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
-                Send Notification
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Sensitive Action Confirmation Dialog */}
-      <ConfirmDialog
-        open={Boolean(confirmState)}
-        onOpenChange={(open) => {
-          if (!open) setConfirmState(null);
-        }}
-        title={confirmState?.title || "Confirm Action"}
-        description={confirmState?.description || ""}
-        confirmLabel={confirmState?.confirmLabel || "Confirm"}
-        confirmVariant={confirmState?.confirmVariant || "default"}
-        requireReason={Boolean(confirmState?.requireReason)}
-        isPending={isMutating}
-        onConfirm={async (reason) => {
-          if (confirmState?.onConfirm) {
-            await confirmState.onConfirm(reason);
-          }
-          setConfirmState(null);
-        }}
-      />
-
-      <ResetPasswordDialog
-        open={passwordOpen}
-        onOpenChange={setPasswordOpen}
-        user={user}
-        isPending={isMutating}
-        onSubmit={async ({ newPassword, confirmPassword }) => {
-          await onAccountAction({ action: "set_password", newPassword, confirmPassword });
-          setPasswordOpen(false);
-        }}
-      />
-    </>
+            )}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isMutating}
+              onClick={() => setConfirmState(null)}
+              className="h-8 text-xs cursor-pointer"
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              disabled={isMutating || (confirmState.requireReason && confirmReason.trim().length < 3)}
+              onClick={async () => {
+                await confirmState.onConfirm(confirmReason.trim());
+                setConfirmState(null);
+              }}
+              className={`h-8 text-xs text-white cursor-pointer ${
+                confirmState.confirmVariant === "destructive" ? "bg-rose-600 hover:bg-rose-700" : "bg-[#0d2240] hover:bg-[#16385E]"
+              }`}
+            >
+              {isMutating && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
+              {confirmState.confirmLabel}
+            </Button>
+          </div>
+        </Card>
+      )}
+    </div>
   );
 }
