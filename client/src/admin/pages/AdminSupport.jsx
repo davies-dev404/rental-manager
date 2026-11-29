@@ -1,23 +1,73 @@
 import React, { useState } from "react";
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
 import { adminHref } from "../utils/msimamiziMode";
+import { API_URL } from "@/lib/api";
 import { useSupportStream } from "@/hooks/useSupportStream";
+import { useToast } from "@/hooks/use-toast";
 import DataTable from "../components/DataTable";
 import StatCard from "../components/StatCard";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, LifeBuoy, Clock, CheckCircle2, AlertCircle, MessageSquare, Globe } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Search, LifeBuoy, Clock, CheckCircle2, AlertCircle, MessageSquare, Globe, Copy, Send, Code2 } from "lucide-react";
 
 export default function AdminSupport() {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState("all");
   const [platform, setPlatform] = useState("all");
   const [page, setPage] = useState(1);
+  const [showIntegration, setShowIntegration] = useState(false);
+
+  const publicApiBase = API_URL.startsWith("http")
+    ? API_URL
+    : "https://rental-manager-1-7jmg.onrender.com/api";
+  const contactEndpoint = `${publicApiBase}/public/afrinextech/contact`;
+
+  const contactSnippet = `// Add inside your afrinextech.co.ke Contact Form submit handler:
+const res = await fetch("${contactEndpoint}", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    name,
+    email,
+    subject,
+    message
+  })
+});`;
+
+  const testInquiryMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch(`${API_URL}/public/afrinextech/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Website Test Visitor",
+          email: "visitor@afrinextech.co.ke",
+          subject: "Project Inquiry from afrinextech.co.ke",
+          message: "Test contact form submission verifying live sync between afrinextech.co.ke and Msimamizi."
+        })
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || "Failed to send test inquiry");
+      return json;
+    },
+    onSuccess: (res) => {
+      toast({
+        title: "Test Website Inquiry Received",
+        description: `Ticket ${res.ticketNumber} landed live in Contacts & Support.`
+      });
+      setPlatform("afrinextech");
+      queryClient.invalidateQueries({ queryKey: ["admin-support"] });
+    },
+    onError: (err) => toast({ variant: "destructive", title: "Test Failed", description: err.message })
+  });
 
   const { isConnected } = useSupportStream({ mode: "admin" });
 
@@ -177,10 +227,63 @@ export default function AdminSupport() {
             </button>
           ))}
         </div>
-        <span className="text-[10.5px] font-mono text-slate-400">
-          Website Contact API: POST /api/public/afrinextech/contact
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowIntegration((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0d2240]/5 dark:bg-slate-800 text-[#0d2240] dark:text-[#00d4c8] border border-slate-200 dark:border-slate-700 hover:bg-[#00a99d]/10 cursor-pointer"
+          >
+            <Code2 className="w-3.5 h-3.5 text-[#00a99d]" />
+            {showIntegration ? "Hide Website Sync Setup" : "Connect afrinextech.co.ke"}
+          </button>
+        </div>
       </div>
+
+      {showIntegration && (
+        <Card className="bg-slate-50/80 dark:bg-slate-900 border-[#00a99d]/30 rounded-2xl shadow-xs">
+          <CardContent className="p-4 space-y-3 text-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p className="font-bold text-[#0d2240] dark:text-white">
+                  Connect afrinextech.co.ke Contact Form, Blogs &amp; Projects
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Post contact submissions from afrinextech.co.ke directly to this endpoint so they arrive live here and can be replied to by email.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(contactSnippet);
+                    toast({ title: "Copied Fetch Code", description: "Paste into your afrinextech.co.ke contact form handler." });
+                  }}
+                  className="h-8 text-xs rounded-xl cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5 mr-1" /> Copy Snippet
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={testInquiryMutation.isPending}
+                  onClick={() => testInquiryMutation.mutate()}
+                  className="h-8 text-xs bg-[#00a99d] hover:bg-[#008f85] text-white rounded-xl cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5 mr-1" /> Send Test Inquiry
+                </Button>
+              </div>
+            </div>
+            <pre className="p-3 rounded-xl bg-[#08172b] text-slate-100 font-mono text-[11px] overflow-x-auto leading-relaxed">
+              {contactSnippet}
+            </pre>
+            <div className="flex flex-wrap gap-4 text-[11px] text-slate-600 dark:text-slate-300">
+              <span><strong>Contact POST:</strong> <code>{contactEndpoint}</code></span>
+              <span><strong>Blogs GET:</strong> <code>{publicApiBase}/public/blogs</code></span>
+              <span><strong>Projects GET:</strong> <code>{publicApiBase}/public/projects</code></span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Open Tickets" value={summary.open || 0} icon={AlertCircle} accent="amber" />

@@ -71,12 +71,24 @@ exports.listTickets = async (req, res) => {
       avgResolutionHours = Math.round((totalHrs / resolvedTickets.length) * 10) / 10;
     }
 
-    const platforms = platformAgg.map((p) => ({
-      id: p._id || 'makaziflow',
-      label: p.label || (p._id === 'afrinextech' ? 'AfriNexTech' : p._id),
-      total: p.total,
-      open: p.open
-    }));
+    const platformMap = new Map(
+      platformAgg.map((p) => [
+        p._id || 'makaziflow',
+        {
+          id: p._id || 'makaziflow',
+          label: p.label || (p._id === 'afrinextech' ? 'AfriNexTech Website' : p._id),
+          total: p.total || 0,
+          open: p.open || 0
+        }
+      ])
+    );
+    if (!platformMap.has('makaziflow')) {
+      platformMap.set('makaziflow', { id: 'makaziflow', label: 'MakaziFlow', total: 0, open: 0 });
+    }
+    if (!platformMap.has('afrinextech')) {
+      platformMap.set('afrinextech', { id: 'afrinextech', label: 'AfriNexTech Website', total: 0, open: 0 });
+    }
+    const platforms = Array.from(platformMap.values());
 
     res.json({
       items,

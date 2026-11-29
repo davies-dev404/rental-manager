@@ -223,7 +223,8 @@ async function handleUnifiedPublicSupport(req, res) {
         ? 'AfriNexTech Website'
         : cleanPlatform.charAt(0).toUpperCase() + cleanPlatform.slice(1));
 
-    if (!cleanName || !cleanEmail || (!isPlatformEndpoint && !cleanPhone)) {
+    const skipPhoneRequirement = isPlatformEndpoint || cleanPlatform === 'afrinextech' || source === 'afrinextech_platform';
+    if (!cleanName || !cleanEmail || (!skipPhoneRequirement && !cleanPhone)) {
       return res.status(400).json({ message: 'Name, email, and required inquiry fields must be provided.' });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
