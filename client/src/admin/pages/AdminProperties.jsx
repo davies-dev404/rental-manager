@@ -98,11 +98,18 @@ export default function AdminProperties() {
     },
     {
       key: "actions",
-      label: "Actions",
+      label: "Action",
       align: "right",
       render: (p) => (
-        <Button size="sm" variant="outline" onClick={() => setLocation(adminHref(`/properties/${p._id}`))} className="h-7 px-2.5 text-[11px] cursor-pointer">
-          <Eye className="w-3 h-3 mr-1" /> View Property
+        <Button
+          size="icon"
+          variant="outline"
+          onClick={() => setLocation(adminHref(`/properties/${p._id}`))}
+          title="View Property & Units"
+          aria-label={`View ${p.name}`}
+          className="h-8 w-8 p-0 cursor-pointer rounded-lg text-[#0d2240] dark:text-[#00d4c8] hover:bg-[#00a99d]/10 hover:text-[#00a99d]"
+        >
+          <Eye className="w-4 h-4" />
         </Button>
       )
     }

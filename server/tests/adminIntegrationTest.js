@@ -26,6 +26,7 @@ const SubscriptionPlan = require('../models/SubscriptionPlan');
 const LandlordSubscription = require('../models/LandlordSubscription');
 const UnitEntitlement = require('../models/UnitEntitlement');
 const AdminLog = require('../models/AdminLog');
+const Settings = require('../models/Settings');
 
 let server;
 let baseUrl = '';
@@ -987,6 +988,51 @@ async function runTests() {
     assert.strictEqual(editPhoneRes.status, 200);
     const editPhoneData = await editPhoneRes.json();
     assert.strictEqual(editPhoneData.user.phone, '+254799887766');
+
+    // Paybill Business Number (516600) + Account Number (385410) in User 360 KYC + Separated Transactions
+    await Settings.create({
+      user: landlord._id,
+      mpesaType: 'Paybill',
+      paybillAccount: '385410',
+      integrations: { mpesa: { shortcode: '516600' } }
+    });
+    await PaymentTransaction.create({
+      landlordId: landlord._id,
+      internalTransactionId: 'TXN-MF-SUBSEP-01',
+      accountReference: 'MFSUB-TEST-SEP-01',
+      merchantReference: 'MR-SUBSEP-01',
+      paymentCategory: 'subscription',
+      provider: 'pesapal',
+      paymentChannel: 'hosted_checkout',
+      amount: 1500,
+      amountPaid: 1500,
+      currency: 'KES',
+      status: 'paid',
+      reconciliationStatus: 'reconciled',
+      gatewayEnvironment: 'production'
+    });
+
+    const kycDetailRes = await fetch(`${baseUrl}/api/admin/users/${landlord._id}`, {
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    assert.strictEqual(kycDetailRes.status, 200);
+    const kycDetailJson = await kycDetailRes.json();
+    assert.strictEqual(kycDetailJson.businessSettings.paybillNumber, '516600');
+    assert.strictEqual(kycDetailJson.businessSettings.accountNumber, '385410');
+
+    const rentOnlyRes = await fetch(`${baseUrl}/api/admin/users/${landlord._id}/payments?transactionType=rent_collection`, {
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    assert.strictEqual(rentOnlyRes.status, 200);
+    const rentOnlyJson = await rentOnlyRes.json();
+    assert.ok(rentOnlyJson.items.every((t) => t.transactionGroup === 'rent_collection'), 'Rental Collections must exclude SaaS subscription payments');
+
+    const subOnlyRes = await fetch(`${baseUrl}/api/admin/users/${landlord._id}/payments?transactionType=subscription`, {
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    assert.strictEqual(subOnlyRes.status, 200);
+    const subOnlyJson = await subOnlyRes.json();
+    assert.ok(subOnlyJson.items.length >= 1 && subOnlyJson.items.every((t) => t.transactionGroup === 'subscription'), 'Subscription Payments must return only SaaS subscription payments');
 
     console.log('✅ PASS 9: AfriNexTech contacts intake/reply, Blogs CMS CRUD + public API, Portfolio Projects CRUD + public API, and direct Password/User edit verified');
 

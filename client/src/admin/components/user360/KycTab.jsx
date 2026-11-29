@@ -173,12 +173,18 @@ export default function KycTab({
             </div>
             <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-[#738197]">M-Pesa Settlement Mode</span>
-              <strong className="text-[#152238] dark:text-white">{business?.mpesaType || "Paybill / System Default"}</strong>
+              <strong className="text-[#152238] dark:text-white">{business?.mpesaType || "Paybill"}</strong>
             </div>
             <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-[#738197]">Paybill / Till / Account</span>
+              <span className="text-[#738197]">Paybill / Business Number</span>
               <strong className="text-[#152238] dark:text-white font-mono">
-                {business?.paybillNumber || business?.tillNumber || business?.paybillAccount || "—"}
+                {business?.paybillNumber || business?.integrations?.mpesa?.shortcode || business?.tillNumber || "Not set"}
+              </strong>
+            </div>
+            <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-[#738197]">Account Number</span>
+              <strong className="text-[#152238] dark:text-white font-mono">
+                {business?.accountNumber || business?.paybillAccount || "Not set"}
               </strong>
             </div>
             <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-slate-800">

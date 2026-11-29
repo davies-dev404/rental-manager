@@ -46,7 +46,7 @@ function User360Skeleton() {
   );
 }
 
-export default function AdminUserDetail({ id, section = "overview" }) {
+export default function AdminUserDetail({ id, section = "overview", detailId = null }) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -217,8 +217,8 @@ export default function AdminUserDetail({ id, section = "overview" }) {
       {activeSection === "properties" && (
         <PropertiesTab userId={id} globalSearch={globalSearch} onNavigateToTab={navigateToSection} />
       )}
-      {activeSection === "tenants" && <TenantsTab userId={id} globalSearch={globalSearch} />}
-      {activeSection === "payments" && <PaymentsTab userId={id} globalSearch={globalSearch} />}
+      {activeSection === "tenants" && <TenantsTab userId={id} globalSearch={globalSearch} selectedTenantId={detailId} />}
+      {activeSection === "payments" && <PaymentsTab userId={id} globalSearch={globalSearch} inspectPaymentId={detailId} />}
       {activeSection === "subscriptions" && <SubscriptionsTab userId={id} />}
       {activeSection === "security" && <SecurityAuditTab userId={id} />}
       {activeSection === "support" && <SupportTab userId={id} userEmail={u.email} />}

@@ -156,7 +156,7 @@ export default function AdminPayments() {
     },
     {
       key: "actions",
-      label: "Actions",
+      label: "Action",
       align: "right",
       render: (t) =>
         t.isWorkspacePayment ? (
@@ -164,8 +164,15 @@ export default function AdminPayments() {
             Verified Ledger
           </Badge>
         ) : (
-          <Button size="sm" variant="outline" onClick={() => setLocation(adminHref(`/payments/${t._id}`))} className="h-7 px-2.5 text-[10.5px] cursor-pointer">
-            <Eye className="w-3 h-3 mr-1" /> Open Details
+          <Button
+            size="icon"
+            variant="outline"
+            onClick={() => setLocation(adminHref(`/payments/${t._id}`))}
+            title="Inspect Transaction Details"
+            aria-label={`View ${t.accountReference || t.internalTransactionId}`}
+            className="h-8 w-8 p-0 cursor-pointer rounded-lg text-[#0d2240] dark:text-[#00d4c8] hover:bg-[#00a99d]/10 hover:text-[#00a99d]"
+          >
+            <Eye className="w-4 h-4" />
           </Button>
         )
     }

@@ -79,22 +79,24 @@ export default function AdminReports() {
         </div>
       </div>
 
-      {/* Report Type Selector */}
-      <div className="flex flex-wrap gap-1.5">
-        {REPORT_TYPES.map((rt) => (
-          <button
-            key={rt.id}
-            type="button"
-            onClick={() => setReportType(rt.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              reportType === rt.id
-                ? "bg-[#0d2240] text-white"
-                : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50"
-            }`}
-          >
-            {rt.label}
-          </button>
-        ))}
+      {/* Horizontal Report Type Selector */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-1.5 overflow-x-auto shadow-xs">
+        <nav className="flex items-center gap-1 min-w-max">
+          {REPORT_TYPES.map((rt) => (
+            <button
+              key={rt.id}
+              type="button"
+              onClick={() => setReportType(rt.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                reportType === rt.id
+                  ? "bg-[#0d2240] text-white shadow-2xs"
+                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              }`}
+            >
+              {rt.label}
+            </button>
+          ))}
+        </nav>
       </div>
 
       {/* Date & Summary Controls */}

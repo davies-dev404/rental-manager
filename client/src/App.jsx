@@ -1,4 +1,4 @@
-import { useEffect, lazy, Suspense } from "react";
+import { useEffect } from "react";
 import { Switch, Route, Redirect, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -44,64 +44,47 @@ import StatementsPage from "@/pages/reports/StatementsPage";
 import InsightsPage from "@/pages/reports/InsightsPage";
 import BillingDashboardPage from "@/pages/billing";
 import { isMsimamiziHost, isLocalDevHost } from "@/admin/utils/msimamiziMode";
-const AdminLogin = lazy(() => import("@/admin/pages/AdminLogin"));
-const AdminLayout = lazy(() => import("@/admin/layouts/AdminLayout"));
-const AdminDashboard = lazy(() => import("@/admin/pages/AdminDashboard"));
-const AdminUsers = lazy(() => import("@/admin/pages/AdminUsers"));
-const AdminUserDetail = lazy(() => import("@/admin/pages/AdminUserDetail"));
-const AdminUserEdit = lazy(() => import("@/admin/pages/AdminUserEdit"));
-const AdminUserPassword = lazy(() => import("@/admin/pages/AdminUserPassword"));
-const AdminUserNotify = lazy(() => import("@/admin/pages/AdminUserNotify"));
-const AdminProperties = lazy(() => import("@/admin/pages/AdminProperties"));
-const AdminPropertyDetail = lazy(() => import("@/admin/pages/AdminPropertyDetail"));
-const AdminTenants = lazy(() => import("@/admin/pages/AdminTenants"));
-const AdminPayments = lazy(() => import("@/admin/pages/AdminPayments"));
-const AdminPaymentDetail = lazy(() => import("@/admin/pages/AdminPaymentDetail"));
-const AdminSubscriptions = lazy(() => import("@/admin/pages/AdminSubscriptions"));
-const AdminSubscriptionPlanForm = lazy(() => import("@/admin/pages/AdminSubscriptionPlanForm"));
-const AdminSubscriptionOverride = lazy(() => import("@/admin/pages/AdminSubscriptionOverride"));
-const AdminReports = lazy(() => import("@/admin/pages/AdminReports"));
-const AdminSupport = lazy(() => import("@/admin/pages/AdminSupport"));
-const AdminSupportLog = lazy(() => import("@/admin/pages/AdminSupportLog"));
-const AdminSupportDetail = lazy(() => import("@/admin/pages/AdminSupportDetail"));
-const AdminBlogs = lazy(() => import("@/admin/pages/AdminBlogs"));
-const AdminProjects = lazy(() => import("@/admin/pages/AdminProjects"));
-const AdminSettings = lazy(() => import("@/admin/pages/AdminSettings"));
-const AdminActivityLogs = lazy(() => import("@/admin/pages/AdminActivityLogs"));
-const AdminSystemHealth = lazy(() => import("@/admin/pages/AdminSystemHealth"));
+import AdminLogin from "@/admin/pages/AdminLogin";
+import AdminLayout from "@/admin/layouts/AdminLayout";
+import AdminDashboard from "@/admin/pages/AdminDashboard";
+import AdminUsers from "@/admin/pages/AdminUsers";
+import AdminUserDetail from "@/admin/pages/AdminUserDetail";
+import AdminUserEdit from "@/admin/pages/AdminUserEdit";
+import AdminUserPassword from "@/admin/pages/AdminUserPassword";
+import AdminUserNotify from "@/admin/pages/AdminUserNotify";
+import AdminProperties from "@/admin/pages/AdminProperties";
+import AdminPropertyDetail from "@/admin/pages/AdminPropertyDetail";
+import AdminTenants from "@/admin/pages/AdminTenants";
+import AdminPayments from "@/admin/pages/AdminPayments";
+import AdminPaymentDetail from "@/admin/pages/AdminPaymentDetail";
+import AdminSubscriptions from "@/admin/pages/AdminSubscriptions";
+import AdminSubscriptionPlanForm from "@/admin/pages/AdminSubscriptionPlanForm";
+import AdminSubscriptionOverride from "@/admin/pages/AdminSubscriptionOverride";
+import AdminReports from "@/admin/pages/AdminReports";
+import AdminSupport from "@/admin/pages/AdminSupport";
+import AdminSupportLog from "@/admin/pages/AdminSupportLog";
+import AdminSupportDetail from "@/admin/pages/AdminSupportDetail";
+import AdminBlogs from "@/admin/pages/AdminBlogs";
+import AdminProjects from "@/admin/pages/AdminProjects";
+import AdminSettings from "@/admin/pages/AdminSettings";
+import AdminActivityLogs from "@/admin/pages/AdminActivityLogs";
+import AdminSystemHealth from "@/admin/pages/AdminSystemHealth";
 
 function AdminRoute({ component: Component }) {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#f4f6fa] dark:bg-slate-950 text-slate-600 gap-3">
-          <Loader2 className="w-7 h-7 animate-spin text-[#00a99d]" />
-          <p className="text-sm font-medium">Loading Msimamizi module...</p>
-        </div>
-      }
-    >
-      <AdminLayout>
-        <ErrorBoundary>
-          <Component />
-        </ErrorBoundary>
-      </AdminLayout>
-    </Suspense>
+    <AdminLayout>
+      <ErrorBoundary>
+        <Component />
+      </ErrorBoundary>
+    </AdminLayout>
   );
 }
 
 function AdminLoginRoute() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen w-full flex items-center justify-center bg-[#f4f6fa] dark:bg-slate-950">
-          <Loader2 className="w-7 h-7 animate-spin text-[#00a99d]" />
-        </div>
-      }
-    >
-      <ErrorBoundary>
-        <AdminLogin />
-      </ErrorBoundary>
-    </Suspense>
+    <ErrorBoundary>
+      <AdminLogin />
+    </ErrorBoundary>
   );
 }
 
@@ -118,7 +101,9 @@ function renderMsimamiziRoutes(prefix = "") {
     <Route key={`${prefix}-user-notify`} path={p("/users/:id/notify")}>{(params) => <AdminRoute component={() => <AdminUserNotify id={params.id} />} />}</Route>,
     <Route key={`${prefix}-user-kyc`} path={p("/users/:id/kyc")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="kyc" />} />}</Route>,
     <Route key={`${prefix}-user-properties`} path={p("/users/:id/properties")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="properties" />} />}</Route>,
+    <Route key={`${prefix}-user-tenant-detail`} path={p("/users/:id/tenants/:tenantId")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="tenants" detailId={params.tenantId} />} />}</Route>,
     <Route key={`${prefix}-user-tenants`} path={p("/users/:id/tenants")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="tenants" />} />}</Route>,
+    <Route key={`${prefix}-user-payment-detail`} path={p("/users/:id/payments/:paymentId")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="payments" detailId={params.paymentId} />} />}</Route>,
     <Route key={`${prefix}-user-payments`} path={p("/users/:id/payments")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="payments" />} />}</Route>,
     <Route key={`${prefix}-user-subscriptions`} path={p("/users/:id/subscriptions")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="subscriptions" />} />}</Route>,
     <Route key={`${prefix}-user-security`} path={p("/users/:id/security")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="security" />} />}</Route>,

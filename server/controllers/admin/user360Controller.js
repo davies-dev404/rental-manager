@@ -144,7 +144,7 @@ async function loadLandlordContext(userId) {
       .sort({ createdAt: -1 })
       .lean(),
     Settings.findOne({ user: user._id })
-      .select('orgName landlordName abbreviatedName orgEmail orgPhone orgAddress taxId mpesaType paybillAccount accountType invoiceTitle')
+      .select('orgName landlordName abbreviatedName orgEmail orgPhone orgAddress taxId mpesaType paybillAccount accountType invoiceTitle integrations')
       .lean()
   ]);
 
@@ -157,7 +157,7 @@ async function loadLandlordContext(userId) {
     accountStatus: user.accountStatus || (user.isVerified ? 'active' : 'pending_verification')
   };
 
-  return {
+    return {
     user: mergedUser,
     refreshTokens,
     scope,
@@ -166,7 +166,18 @@ async function loadLandlordContext(userId) {
     units,
     unitIds,
     tenants,
-    bizSettings
+    bizSettings: bizSettings
+      ? {
+          ...bizSettings,
+          paybillNumber:
+            bizSettings.integrations?.mpesa?.shortcode ||
+            bizSettings.integrations?.mpesa?.businessNumber ||
+            bizSettings.paybillNumber ||
+            '',
+          tillNumber: bizSettings.integrations?.mpesa?.tillNumber || bizSettings.tillNumber || '',
+          accountNumber: bizSettings.paybillAccount || ''
+        }
+      : null
   };
 }
 
@@ -1461,6 +1472,7 @@ exports.getUserPayments = async (req, res) => {
       status = 'all',
       method = 'all',
       propertyId = 'all',
+      transactionType = 'all',
       page = 1,
       limit = 20,
       export: exportFmt = ''
@@ -1512,21 +1524,26 @@ exports.getUserPayments = async (req, res) => {
         ? linkedTx.reconciliationStatus
         : (p.reconciled ? 'reconciled' : (normalizedStatus === 'paid' ? 'reconciled' : 'pending'));
 
+      const rawCat = String(p.category || p.type || 'rent').toLowerCase();
+      const rawRef = String(p.reference || p.invoiceNumber || linkedTx?.accountReference || '');
+      const isSub = ['subscription', 'unit_upgrade', 'subscription_renewal', 'saas_subscription'].includes(rawCat) || rawRef.startsWith('MFSUB-');
+
       unified.push({
         _id: String(p._id),
         source: linkedTx ? 'gateway_linked' : 'workspace',
         gatewayTransactionId: linkedTx ? String(linkedTx._id) : null,
         internalTransactionId: linkedTx?.internalTransactionId || p.invoiceNumber || `PAY-${String(p._id).slice(-6).toUpperCase()}`,
-        reference: p.reference || p.invoiceNumber || linkedTx?.accountReference || '—',
+        reference: rawRef || '—',
         mpesaReference: linkedTx?.providerReference || (/m-?pesa|pesapal|pesaflow|mobile/i.test(p.method || '') ? (p.reference || '') : ''),
         payerName: p.tenantId?.name || linkedTx?.customerName || '—',
         payerEmail: p.tenantId?.email || linkedTx?.customerEmail || '',
         payerPhone: p.tenantId?.phone || linkedTx?.customerPhone || '',
         propertyId: pId,
-        propertyName: prop?.name || 'General / Unassigned',
+        propertyName: prop?.name || (isSub ? 'Platform Subscription' : 'General / Unassigned'),
         unitNumber: p.unitId?.unitNumber || '—',
         method: p.method || linkedTx?.paymentChannel || 'cash',
         category: p.category || p.type || 'rent',
+        transactionGroup: isSub ? 'subscription' : 'rent_collection',
         provider: linkedTx?.provider || 'manual',
         expectedAmount: linkedTx ? Number(linkedTx.amount || 0) : Number(p.amount || 0),
         amount: Number(p.amount || 0),
@@ -1550,21 +1567,26 @@ exports.getUserPayments = async (req, res) => {
       else if (['failed', 'cancelled'].includes(rawStatus)) normalizedStatus = 'failed';
       else if (['reversed', 'refunded'].includes(rawStatus)) normalizedStatus = 'reversed';
 
+      const rawCat = String(tx.paymentCategory || 'rent').toLowerCase();
+      const rawRef = String(tx.accountReference || tx.merchantReference || '');
+      const isSub = ['subscription', 'unit_upgrade', 'subscription_renewal', 'saas_subscription'].includes(rawCat) || rawRef.startsWith('MFSUB-');
+
       unified.push({
         _id: String(tx._id),
         source: 'gateway',
         gatewayTransactionId: String(tx._id),
         internalTransactionId: tx.internalTransactionId,
-        reference: tx.accountReference || tx.merchantReference || '—',
+        reference: rawRef || '—',
         mpesaReference: tx.providerReference || '',
         payerName: tx.tenantId?.name || tx.customerName || user.name,
         payerEmail: tx.tenantId?.email || tx.customerEmail || user.email,
         payerPhone: tx.tenantId?.phone || tx.customerPhone || '',
         propertyId: pId,
-        propertyName: prop?.name || (['subscription', 'unit_upgrade', 'subscription_renewal'].includes(tx.paymentCategory) ? 'Platform Subscription' : 'Unassigned'),
+        propertyName: prop?.name || (isSub ? 'Platform Subscription' : 'Unassigned'),
         unitNumber: tx.unitId?.unitNumber || '—',
         method: tx.paymentChannel || tx.provider || 'hosted_checkout',
         category: tx.paymentCategory || 'rent',
+        transactionGroup: isSub ? 'subscription' : 'rent_collection',
         provider: tx.provider || 'pesapal',
         expectedAmount: Number(tx.amount || 0),
         amount: Number(tx.amountPaid > 0 ? tx.amountPaid : tx.amount || 0),
@@ -1583,7 +1605,7 @@ exports.getUserPayments = async (req, res) => {
     unified.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
 
     // Date-range filtering applies to analytics & table
-    const inRange = unified.filter((t) => {
+    const allInRange = unified.filter((t) => {
       if (!start && !end) return true;
       const ts = t.date ? new Date(t.date).getTime() : 0;
       if (start && ts < start.getTime()) return false;
@@ -1591,8 +1613,23 @@ exports.getUserPayments = async (req, res) => {
       return true;
     });
 
-    // Overview financial cards (in selected date range)
+    const rentInRange = allInRange.filter((t) => t.transactionGroup === 'rent_collection');
+    const subInRange = allInRange.filter((t) => t.transactionGroup === 'subscription');
+    const inRange =
+      transactionType === 'rent_collection'
+        ? rentInRange
+        : transactionType === 'subscription'
+          ? subInRange
+          : allInRange;
+
+    // Overview financial cards (scoped to selected transaction group cleanly)
     const totalRevenueCollected = inRange
+      .filter((t) => t.normalizedStatus === 'paid')
+      .reduce((sum, t) => sum + t.amount, 0);
+    const rentCollectedTotal = rentInRange
+      .filter((t) => t.normalizedStatus === 'paid')
+      .reduce((sum, t) => sum + t.amount, 0);
+    const subscriptionPaidTotal = subInRange
       .filter((t) => t.normalizedStatus === 'paid')
       .reduce((sum, t) => sum + t.amount, 0);
     const successfulCount = inRange.filter((t) => t.normalizedStatus === 'paid').length;
@@ -1742,6 +1779,10 @@ exports.getUserPayments = async (req, res) => {
     res.json({
       overview: {
         totalRevenueCollected,
+        rentCollectedTotal,
+        subscriptionPaidTotal,
+        rentCount: rentInRange.length,
+        subscriptionCount: subInRange.length,
         expectedRent,
         outstandingRent,
         overdueRent,

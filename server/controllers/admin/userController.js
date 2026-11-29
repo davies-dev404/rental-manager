@@ -181,7 +181,7 @@ exports.getUserDetail = async (req, res) => {
         .limit(25)
         .lean(),
       Settings.findOne({ user: user._id })
-        .select('orgName landlordName abbreviatedName orgEmail orgPhone orgAddress taxId mpesaType paybillAccount accountType invoiceTitle')
+        .select('orgName landlordName abbreviatedName orgEmail orgPhone orgAddress taxId mpesaType paybillAccount accountType invoiceTitle integrations')
         .lean(),
       LandlordSubscription.find({ landlordId: user._id }).sort({ createdAt: -1 }).limit(15).lean(),
       UnitEntitlement.findOne({ landlordId: user._id }).lean(),
@@ -234,7 +234,18 @@ exports.getUserDetail = async (req, res) => {
         kraPin: user.kraPin || bizSettings?.taxId || '',
         accountStatus: user.accountStatus || (user.isVerified ? 'active' : 'pending_verification')
       },
-      businessSettings: bizSettings || null,
+      businessSettings: bizSettings
+        ? {
+            ...bizSettings,
+            paybillNumber:
+              bizSettings.integrations?.mpesa?.shortcode ||
+              bizSettings.integrations?.mpesa?.businessNumber ||
+              bizSettings.paybillNumber ||
+              '',
+            tillNumber: bizSettings.integrations?.mpesa?.tillNumber || bizSettings.tillNumber || '',
+            accountNumber: bizSettings.paybillAccount || ''
+          }
+        : null,
       summary: {
         propertyCount: properties.length,
         unitCount: units.length,

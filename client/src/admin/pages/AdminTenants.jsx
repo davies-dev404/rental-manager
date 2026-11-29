@@ -8,7 +8,7 @@ import StatCard from "../components/StatCard";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Search, Users, UserCheck, History, Building2, ShieldCheck } from "lucide-react";
+import { Search, Users, UserCheck, History, Building2, ShieldCheck, Eye } from "lucide-react";
 
 export default function AdminTenants() {
   const [, setLocation] = useLocation();
@@ -88,11 +88,18 @@ export default function AdminTenants() {
     },
     {
       key: "actions",
-      label: "Property Page",
+      label: "Action",
       align: "right",
       render: (r) => (
-        <Button size="sm" variant="outline" onClick={() => setLocation(adminHref(`/properties/${r._id}`))} className="h-7 px-2.5 text-[11px] cursor-pointer">
-          View Property
+        <Button
+          size="icon"
+          variant="outline"
+          onClick={() => setLocation(adminHref(`/properties/${r._id}`))}
+          title="View Property Summary"
+          aria-label={`View ${r.propertyName}`}
+          className="h-8 w-8 p-0 cursor-pointer rounded-lg text-[#0d2240] dark:text-[#00d4c8] hover:bg-[#00a99d]/10 hover:text-[#00a99d]"
+        >
+          <Eye className="w-4 h-4" />
         </Button>
       )
     }

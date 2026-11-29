@@ -12,13 +12,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter
-} from "@/components/ui/dialog";
-import {
   ResponsiveContainer,
   PieChart,
   Pie,
@@ -34,7 +27,7 @@ import {
 import {
   Search,
   Download,
-  ExternalLink,
+  Eye,
   CheckCircle2,
   Ban,
   Edit3,
@@ -184,25 +177,32 @@ export default function PropertiesTab({ userId, globalSearch = "", onNavigateToT
     { key: "createdAt", label: "Registered", render: (r) => <span className="text-[#738197]">{formatDate(r.createdAt)}</span> },
     {
       key: "actions",
-      label: "Actions",
+      label: "Action",
       align: "right",
       render: (r) => (
         <div className="flex items-center justify-end gap-1">
-          <Button size="sm" variant="outline" onClick={() => setLocation(adminHref(`/properties/${r._id}`))} className="h-7 px-2 text-[11px] cursor-pointer" title="View Property & Units">
-            <ExternalLink className="w-3 h-3" />
+          <Button
+            size="icon"
+            variant="outline"
+            onClick={() => setLocation(adminHref(`/properties/${r._id}`))}
+            className="h-8 w-8 p-0 rounded-lg cursor-pointer text-[#0d2240] dark:text-[#00d4c8] hover:bg-[#00a99d]/10 hover:text-[#00a99d]"
+            title="View Property & Units"
+            aria-label={`View ${r.name}`}
+          >
+            <Eye className="w-4 h-4" />
           </Button>
           <Button
-            size="sm"
+            size="icon"
             variant="outline"
             onClick={() => setEditProp({ _id: r._id, name: r.name, location: r.location, type: r.type || "Apartment" })}
-            className="h-7 px-2 text-[11px] cursor-pointer"
+            className="h-8 w-8 p-0 rounded-lg cursor-pointer"
             title="Edit Property"
           >
-            <Edit3 className="w-3 h-3" />
+            <Edit3 className="w-3.5 h-3.5" />
           </Button>
           {r.verificationStatus !== "verified" && (
             <Button
-              size="sm"
+              size="icon"
               variant="outline"
               onClick={() =>
                 setConfirmState({
@@ -212,14 +212,14 @@ export default function PropertiesTab({ userId, globalSearch = "", onNavigateToT
                   onConfirm: () => managePropMutation.mutateAsync({ propertyId: r._id, payload: { action: "verify" } })
                 })
               }
-              className="h-7 px-2 text-[11px] text-[#16A36A] border-[#16A36A]/30 cursor-pointer"
+              className="h-8 w-8 p-0 rounded-lg text-[#16A36A] border-[#16A36A]/30 cursor-pointer"
               title="Verify Property"
             >
-              <CheckCircle2 className="w-3 h-3" />
+              <CheckCircle2 className="w-3.5 h-3.5" />
             </Button>
           )}
           <Button
-            size="sm"
+            size="icon"
             variant="outline"
             onClick={() =>
               setConfirmState({
@@ -238,10 +238,10 @@ export default function PropertiesTab({ userId, globalSearch = "", onNavigateToT
                   })
               })
             }
-            className={`h-7 px-2 text-[11px] cursor-pointer ${r.status === "suspended" ? "text-[#16A36A]" : "text-[#DC4545]"}`}
+            className={`h-8 w-8 p-0 rounded-lg cursor-pointer ${r.status === "suspended" ? "text-[#16A36A]" : "text-[#DC4545]"}`}
             title={r.status === "suspended" ? "Activate Property" : "Suspend Property"}
           >
-            <Ban className="w-3 h-3" />
+            <Ban className="w-3.5 h-3.5" />
           </Button>
         </div>
       )
@@ -364,6 +364,45 @@ export default function PropertiesTab({ userId, globalSearch = "", onNavigateToT
         </div>
       </Card>
 
+      {/* Inline Edit Property Panel (Zero Popups) */}
+      {editProp && (
+        <Card className="p-4 border-[#00a99d]/40 bg-slate-50 dark:bg-slate-900 rounded-xl shadow-xs">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-xs font-bold text-[#152238] dark:text-white">Edit Property Details: {editProp.name}</h4>
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              managePropMutation.mutate({
+                propertyId: editProp._id,
+                payload: { name: editProp.name, location: editProp.location, type: editProp.type }
+              });
+            }}
+            className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end text-xs"
+          >
+            <div className="space-y-1">
+              <Label className="text-xs">Property Name</Label>
+              <Input value={editProp.name} onChange={(e) => setEditProp({ ...editProp, name: e.target.value })} required className="h-8 text-xs bg-white dark:bg-slate-800" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Location</Label>
+              <Input value={editProp.location} onChange={(e) => setEditProp({ ...editProp, location: e.target.value })} required className="h-8 text-xs bg-white dark:bg-slate-800" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Property Type</Label>
+              <Input value={editProp.type} onChange={(e) => setEditProp({ ...editProp, type: e.target.value })} className="h-8 text-xs bg-white dark:bg-slate-800" />
+            </div>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditProp(null)} className="h-8 text-xs cursor-pointer">Cancel</Button>
+              <Button type="submit" size="sm" disabled={managePropMutation.isPending} className="h-8 bg-[#102B4C] text-white text-xs cursor-pointer">
+                {managePropMutation.isPending && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
+                Save
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
       {/* Properties Table */}
       <DataTable
         columns={columns}
@@ -373,47 +412,6 @@ export default function PropertiesTab({ userId, globalSearch = "", onNavigateToT
         pagination={data?.pagination}
         onPageChange={setPage}
       />
-
-      {/* Edit Property Modal */}
-      <Dialog open={Boolean(editProp)} onOpenChange={(o) => !o && setEditProp(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-[#152238]">Edit Property Details</DialogTitle>
-          </DialogHeader>
-          {editProp && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                managePropMutation.mutate({
-                  propertyId: editProp._id,
-                  payload: { name: editProp.name, location: editProp.location, type: editProp.type }
-                });
-              }}
-              className="space-y-3 text-xs"
-            >
-              <div className="space-y-1">
-                <Label className="text-xs">Property Name</Label>
-                <Input value={editProp.name} onChange={(e) => setEditProp({ ...editProp, name: e.target.value })} required className="h-8 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Location</Label>
-                <Input value={editProp.location} onChange={(e) => setEditProp({ ...editProp, location: e.target.value })} required className="h-8 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Property Type</Label>
-                <Input value={editProp.type} onChange={(e) => setEditProp({ ...editProp, type: e.target.value })} className="h-8 text-xs" />
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" size="sm" onClick={() => setEditProp(null)} className="text-xs cursor-pointer">Cancel</Button>
-                <Button type="submit" size="sm" disabled={managePropMutation.isPending} className="bg-[#102B4C] text-white text-xs cursor-pointer">
-                  {managePropMutation.isPending && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
-                  Save Changes
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
 
       <ConfirmDialog
         open={Boolean(confirmState)}

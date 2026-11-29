@@ -9,14 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter
-} from "@/components/ui/dialog";
-import {
   Award,
   CheckCircle2,
   Calendar,
@@ -311,22 +303,21 @@ export default function SubscriptionsTab({ userId }) {
         </Card>
       </div>
 
-      {/* Change Plan / Extend Modal */}
-      <Dialog open={Boolean(modalMode)} onOpenChange={(o) => !o && setModalMode(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-[#152238]">
+      {/* Inline Subscription Adjustment Panel (Zero Popups) */}
+      {modalMode && (
+        <Card className="p-4 border-[#00a99d]/40 bg-slate-50 dark:bg-slate-900 rounded-xl shadow-xs space-y-3">
+          <div>
+            <h4 className="text-sm font-bold text-[#152238] dark:text-white">
               {modalMode === "change_plan"
                 ? "Upgrade or Downgrade Plan"
                 : modalMode === "extend_trial"
                   ? "Extend Trial Period"
                   : "Extend Subscription"}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-[#738197]">
+            </h4>
+            <p className="text-xs text-[#738197]">
               Changes take effect immediately and are recorded in the immutable subscription audit log.
-            </DialogDescription>
-          </DialogHeader>
-
+            </p>
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -348,7 +339,7 @@ export default function SubscriptionsTab({ userId }) {
                 });
               }
             }}
-            className="space-y-3 text-xs"
+            className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end text-xs"
           >
             {modalMode === "change_plan" ? (
               <>
@@ -390,7 +381,7 @@ export default function SubscriptionsTab({ userId }) {
                   value={extendDays}
                   onChange={(e) => setExtendDays(e.target.value)}
                   required
-                  className="h-8 text-xs"
+                  className="h-8 text-xs bg-white dark:bg-slate-800"
                 />
               </div>
             )}
@@ -400,24 +391,24 @@ export default function SubscriptionsTab({ userId }) {
               <Input
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="Reason for this subscription adjustment..."
+                placeholder="Reason for adjustment..."
                 required
-                className="h-8 text-xs"
+                className="h-8 text-xs bg-white dark:bg-slate-800"
               />
             </div>
 
-            <DialogFooter>
-              <Button type="button" variant="outline" size="sm" onClick={() => setModalMode(null)} className="text-xs cursor-pointer">
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setModalMode(null)} className="h-8 text-xs cursor-pointer">
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={manageMutation.isPending} className="bg-[#102B4C] text-white text-xs cursor-pointer">
+              <Button type="submit" size="sm" disabled={manageMutation.isPending} className="h-8 bg-[#102B4C] text-white text-xs cursor-pointer">
                 {manageMutation.isPending && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
-                Apply Change
+                Apply
               </Button>
-            </DialogFooter>
+            </div>
           </form>
-        </DialogContent>
-      </Dialog>
+        </Card>
+      )}
 
       <ConfirmDialog
         open={Boolean(confirmState)}
