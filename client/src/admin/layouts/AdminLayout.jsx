@@ -24,9 +24,13 @@ export default function AdminLayout({ children }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#f4f6fa] dark:bg-slate-950 text-slate-600 dark:text-slate-300 gap-3">
-        <Loader2 className="w-7 h-7 animate-spin text-[#00a99d]" />
-        <p className="text-sm font-medium">Verifying Super Admin session...</p>
+      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#f6f8fb] dark:bg-[#080d16] text-slate-600 dark:text-slate-300 gap-3">
+        <div className="w-12 h-12 rounded-2xl bg-[#0d2240]/5 dark:bg-[#00a99d]/10 border border-[#00a99d]/20 flex items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-[#00a99d]" />
+        </div>
+        <p className="text-xs font-semibold tracking-wide uppercase text-slate-500">
+          Initializing Msimamizi 360° Control...
+        </p>
       </div>
     );
   }
@@ -37,9 +41,9 @@ export default function AdminLayout({ children }) {
 
   if (!isSuperAdmin) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-[#f4f6fa] dark:bg-slate-950 p-4">
-        <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm p-8 text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center mx-auto">
+      <div className="min-h-screen w-full flex items-center justify-center bg-[#f6f8fb] dark:bg-[#080d16] p-4">
+        <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-lg p-8 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center mx-auto">
             <ShieldAlert className="w-6 h-6" />
           </div>
           <h1 className="text-lg font-bold text-slate-900 dark:text-white">Access Denied</h1>
@@ -48,7 +52,7 @@ export default function AdminLayout({ children }) {
           </p>
           <Button
             onClick={logout}
-            className="bg-[#0d2240] hover:bg-[#132d4a] text-white text-xs cursor-pointer"
+            className="bg-[#0d2240] hover:bg-[#132d4a] text-white text-xs cursor-pointer rounded-xl"
           >
             Sign Out &amp; Switch Account
           </Button>
@@ -66,28 +70,28 @@ export default function AdminLayout({ children }) {
   };
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#f4f6fa] dark:bg-slate-950 flex font-sans">
+    <div className="h-screen w-screen overflow-hidden bg-[#f6f8fb] dark:bg-[#080d16] flex font-sans antialiased">
       {/* Mobile Sidebar */}
       <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
-        <SheetContent side="left" className="p-0 w-60 border-r-0">
-          <AdminSidebar onClose={() => setIsMobileOpen(false)} />
+        <SheetContent side="left" className="p-0 w-64 border-r-0 bg-[#08172b]">
+          <AdminSidebar user={user} onClose={() => setIsMobileOpen(false)} />
         </SheetContent>
       </Sheet>
 
-      {/* Desktop Fixed Sidebar */}
+      {/* Desktop Rail Sidebar */}
       <aside
         className={cn(
-          "hidden md:block shrink-0 h-screen select-none transition-all duration-300 ease-in-out bg-[#0a1e35]",
-          isDesktopCollapsed ? "w-16" : "w-60"
+          "hidden md:block shrink-0 h-screen select-none transition-all duration-300 ease-out bg-[#08172b]",
+          isDesktopCollapsed ? "w-[68px]" : "w-64"
         )}
       >
         <div className="w-full h-full overflow-hidden">
-          <AdminSidebar isCollapsed={isDesktopCollapsed} />
+          <AdminSidebar user={user} isCollapsed={isDesktopCollapsed} />
         </div>
       </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
+      {/* Main Workspace Canvas */}
+      <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden relative">
         <AdminNavbar
           user={user}
           isDesktopCollapsed={isDesktopCollapsed}
@@ -97,13 +101,14 @@ export default function AdminLayout({ children }) {
 
         <main
           ref={mainRef}
-          className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-7 bg-[#f4f6fa] dark:bg-slate-950 flex flex-col justify-between"
+          className="flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6 lg:px-8 bg-gradient-to-b from-[#f6f8fb] via-[#f6f8fb] to-[#eef2f7] dark:from-[#080d16] dark:to-[#0b1220] flex flex-col justify-between"
         >
-          <div className="flex-1 max-w-7xl w-full mx-auto">
+          <div className="flex-1 max-w-[1440px] w-full mx-auto">
             {children}
           </div>
-          <footer className="mt-8 pt-4 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500">
-            © {new Date().getFullYear()} MakaziFlow Super Admin Control. All rights reserved.
+          <footer className="mt-10 pt-4 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 max-w-[1440px] w-full mx-auto">
+            <span>© {new Date().getFullYear()} AfriNexTech · Msimamizi SaaS 360° Control Centre</span>
+            <span className="font-mono text-[10.5px] text-slate-400">msimamizi.afrinextech.co.ke</span>
           </footer>
         </main>
       </div>
