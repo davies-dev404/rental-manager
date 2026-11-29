@@ -139,7 +139,86 @@ async function run() {
   const refreshedUser = await User.findById(userA._id);
   assert.strictEqual((refreshedUser.refreshTokens || []).length, 0, 'Reuse theft detection must wipe active refresh tokens');
 
-  console.log('✅ PASS: Cross-landlord isolation, expired JWT rejection & refresh token rotation/theft detection verified');
+  // 5. MakaziFlow single-device session replacement + 5-hour inactivity auto-logout
+  const otpDevA = '112233';
+  await User.updateOne(
+    { _id: userA._id },
+    { $set: { otp: crypto.createHash('sha256').update(otpDevA).digest('hex'), otpExpires: new Date(Date.now() + 5 * 60 * 1000) } }
+  );
+  const devARes = await fetch(`${baseUrl}/api/auth/verify-login-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'landlord1@sec.test', otp: otpDevA })
+  });
+  assert.strictEqual(devARes.status, 200);
+  const devABody = await devARes.json();
+  assert.ok(devABody.token && devABody.refreshToken);
+
+  const devACheck = await fetch(`${baseUrl}/api/auth/session-check`, {
+    headers: { Authorization: `Bearer ${devABody.token}` }
+  });
+  assert.strictEqual(devACheck.status, 200);
+
+  // Device B signs into the same account
+  const otpDevB = '445566';
+  await User.updateOne(
+    { _id: userA._id },
+    { $set: { otp: crypto.createHash('sha256').update(otpDevB).digest('hex'), otpExpires: new Date(Date.now() + 5 * 60 * 1000) } }
+  );
+  const devBRes = await fetch(`${baseUrl}/api/auth/verify-login-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'landlord1@sec.test', otp: otpDevB })
+  });
+  assert.strictEqual(devBRes.status, 200);
+  const devBBody = await devBRes.json();
+  assert.ok(devBBody.token && devBBody.refreshToken);
+
+  // Device A must be immediately logged out everywhere
+  const devAApiAfterB = await fetch(`${baseUrl}/api/properties`, {
+    headers: { Authorization: `Bearer ${devABody.token}` }
+  });
+  assert.strictEqual(devAApiAfterB.status, 401);
+  const devAApiErr = await devAApiAfterB.json();
+  assert.strictEqual(devAApiErr.code, 'SESSION_REPLACED_BY_NEW_DEVICE');
+
+  const devARefreshAfterB = await fetch(`${baseUrl}/api/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken: devABody.refreshToken })
+  });
+  assert.strictEqual(devARefreshAfterB.status, 401);
+  const devARefreshErr = await devARefreshAfterB.json();
+  assert.strictEqual(devARefreshErr.code, 'SESSION_REPLACED_BY_NEW_DEVICE');
+
+  // Device B must still be active
+  const devBApi = await fetch(`${baseUrl}/api/properties`, {
+    headers: { Authorization: `Bearer ${devBBody.token}` }
+  });
+  assert.strictEqual(devBApi.status, 200);
+
+  // Simulate > 5 hours of inactivity on MakaziFlow
+  await User.updateOne(
+    { _id: userA._id },
+    { $set: { lastActiveAt: new Date(Date.now() - (5 * 60 * 60 * 1000 + 60 * 1000)) } }
+  );
+  const devBIdleApi = await fetch(`${baseUrl}/api/properties`, {
+    headers: { Authorization: `Bearer ${devBBody.token}` }
+  });
+  assert.strictEqual(devBIdleApi.status, 401);
+  const devBIdleErr = await devBIdleApi.json();
+  assert.strictEqual(devBIdleErr.code, 'WORKSPACE_IDLE_TIMEOUT');
+
+  const devBIdleRefresh = await fetch(`${baseUrl}/api/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken: devBBody.refreshToken })
+  });
+  assert.strictEqual(devBIdleRefresh.status, 401);
+  const devBIdleRefreshErr = await devBIdleRefresh.json();
+  assert.strictEqual(devBIdleRefreshErr.code, 'WORKSPACE_IDLE_TIMEOUT');
+
+  console.log('✅ PASS: Cross-landlord isolation, expired JWT rejection, refresh rotation/theft detection & single-device/idle logout verified');
 }
 
 run()

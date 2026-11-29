@@ -50,7 +50,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ActionModals } from "@/components/dashboard/Modals";
 import { GlobalSearchBar } from "./GlobalSearchBar";
 import MaintenanceBanner from "@/components/MaintenanceBanner";
-import { api } from "@/lib/api";
+import { api, API_URL, getAuthHeaders } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
 
 function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
@@ -494,6 +494,78 @@ export default function AppLayout({ children }) {
       mainRef.current.scrollTo({ top: 0, behavior: "instant" });
     }
   }, [location]);
+
+  // Enforce 5-hour inactivity auto-logout and passive single-device session verification
+  useEffect(() => {
+    if (!user) return;
+    const IDLE_TIMEOUT_MS = 5 * 60 * 60 * 1000;
+    const PING_THROTTLE_MS = 5 * 60 * 1000;
+    const CHECK_INTERVAL_MS = 45 * 1000;
+    let lastInteractionAt = Date.now();
+    let lastPingSentAt = Date.now();
+    let idleTimerId = null;
+
+    const handleIdleLogout = () => {
+      sessionStorage.setItem(
+        "makaziflow_auth_notice",
+        "Your MakaziFlow session expired due to 5 hours of inactivity. Please sign in again."
+      );
+      logout();
+    };
+
+    const scheduleIdleTimer = () => {
+      if (idleTimerId) clearTimeout(idleTimerId);
+      idleTimerId = setTimeout(handleIdleLogout, IDLE_TIMEOUT_MS);
+    };
+
+    const onUserActivity = () => {
+      const now = Date.now();
+      lastInteractionAt = now;
+      scheduleIdleTimer();
+      if (now - lastPingSentAt >= PING_THROTTLE_MS) {
+        lastPingSentAt = now;
+        fetch(`${API_URL}/auth/ping`, {
+          method: "POST",
+          headers: getAuthHeaders(),
+          credentials: "include",
+        }).catch(() => {});
+      }
+    };
+
+    const checkSessionValidity = async () => {
+      if (Date.now() - lastInteractionAt >= IDLE_TIMEOUT_MS) {
+        handleIdleLogout();
+        return;
+      }
+      try {
+        const res = await fetch(`${API_URL}/auth/session-check`, {
+          method: "GET",
+          headers: getAuthHeaders(),
+          credentials: "include",
+        });
+        if (res.status === 401) {
+          const body = await res.json().catch(() => null);
+          if (body?.message) {
+            sessionStorage.setItem("makaziflow_auth_notice", body.message);
+          }
+          logout();
+        }
+      } catch {}
+    };
+
+    const events = ["mousemove", "mousedown", "keydown", "scroll", "touchstart", "click"];
+    events.forEach((ev) => window.addEventListener(ev, onUserActivity, { passive: true }));
+    window.addEventListener("focus", checkSessionValidity);
+    const intervalId = setInterval(checkSessionValidity, CHECK_INTERVAL_MS);
+    scheduleIdleTimer();
+
+    return () => {
+      if (idleTimerId) clearTimeout(idleTimerId);
+      clearInterval(intervalId);
+      events.forEach((ev) => window.removeEventListener(ev, onUserActivity));
+      window.removeEventListener("focus", checkSessionValidity);
+    };
+  }, [user?._id, logout]);
 
   // Determine page title and icon for top bar
   const getHeaderInfo = () => {

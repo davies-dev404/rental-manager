@@ -58,6 +58,7 @@ const userSchema = new mongoose.Schema({
   suspendedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   lastLoginAt: { type: Date },
   lastActiveAt: { type: Date },
+  workspaceActiveSessionId: { type: String, default: '' },
   adminActiveSessionId: { type: String, default: '' },
   adminLastActiveAt: { type: Date },
   loginCount: { type: Number, default: 0 },

@@ -56,8 +56,8 @@ const protect = async (req, res, next) => {
         return res.status(401).json({ message: 'Password recently changed. Please sign in again.' });
       }
 
-      // Enforce single-device session + 5-hour inactivity auto-logout for Msimamizi sessions
-      const isMsimamiziSession = decoded.portal === 'msimamizi' || (isAdminRoute && Boolean(user.adminActiveSessionId));
+      // Enforce single-device session + 5-hour inactivity auto-logout per portal
+      const isMsimamiziSession = decoded.portal === 'msimamizi' || (!decoded.portal && isAdminRoute && Boolean(user.adminActiveSessionId));
       if (isMsimamiziSession) {
         if (user.adminActiveSessionId && decoded.sid !== user.adminActiveSessionId) {
           const isProd = process.env.NODE_ENV === 'production';
@@ -91,6 +91,42 @@ const protect = async (req, res, next) => {
         const throttleMs = Math.min(60000, Math.floor(idleTimeoutMs / 3));
         if (!isPassiveCheck && (!lastActiveMs || Date.now() - lastActiveMs >= throttleMs)) {
           User.updateOne({ _id: user._id }, { $set: { adminLastActiveAt: new Date() } }).catch(() => {});
+        }
+      } else {
+        const isWorkspaceSession = decoded.portal === 'makaziflow' || (!isAdminRoute && Boolean(user.workspaceActiveSessionId));
+        if (isWorkspaceSession) {
+          if (user.workspaceActiveSessionId && decoded.sid !== user.workspaceActiveSessionId) {
+            const isProd = process.env.NODE_ENV === 'production';
+            res.clearCookie('jwt', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+            res.clearCookie('refreshToken', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+            return res.status(401).json({
+              code: 'SESSION_REPLACED_BY_NEW_DEVICE',
+              message: 'Your MakaziFlow account was signed in on another device. This session has been logged out.'
+            });
+          }
+
+          const idleTimeoutMs = Math.max(50, Number(process.env.MAKAZIFLOW_IDLE_TIMEOUT_MS || (5 * 60 * 60 * 1000)));
+          const lastActiveMs = user.lastActiveAt ? new Date(user.lastActiveAt).getTime() : 0;
+          if (lastActiveMs && Date.now() - lastActiveMs > idleTimeoutMs) {
+            await User.updateOne(
+              { _id: user._id },
+              { $set: { workspaceActiveSessionId: '', refreshTokens: [], refreshToken: '' } }
+            ).catch(() => {});
+            const isProd = process.env.NODE_ENV === 'production';
+            res.clearCookie('jwt', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+            res.clearCookie('refreshToken', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+            return res.status(401).json({
+              code: 'WORKSPACE_IDLE_TIMEOUT',
+              message: 'Your MakaziFlow session expired due to 5 hours of inactivity. Please sign in again.'
+            });
+          }
+
+          const urlPath = req.originalUrl || '';
+          const isPassiveCheck = urlPath.includes('/support/stream') || urlPath.includes('/auth/session-check');
+          const throttleMs = Math.min(60000, Math.floor(idleTimeoutMs / 3));
+          if (!isPassiveCheck && (!lastActiveMs || Date.now() - lastActiveMs >= throttleMs)) {
+            User.updateOne({ _id: user._id }, { $set: { lastActiveAt: new Date() } }).catch(() => {});
+          }
         }
       }
 

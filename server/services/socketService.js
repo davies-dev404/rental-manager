@@ -32,7 +32,7 @@ function initSocketServer(httpServer, corsOptions = {}) {
 
       const decoded = jwt.verify(authToken, getJwtSecret());
       const user = await User.findById(decoded.id).select(
-        'name email role isSuperAdmin accountStatus tokenVersion passwordChangedAt organizationOwner tenantId adminActiveSessionId adminLastActiveAt'
+        'name email role isSuperAdmin accountStatus tokenVersion passwordChangedAt organizationOwner tenantId adminActiveSessionId adminLastActiveAt workspaceActiveSessionId lastActiveAt'
       );
 
       if (!user) return next(new Error('User not found'));
@@ -46,6 +46,9 @@ function initSocketServer(httpServer, corsOptions = {}) {
         return next(new Error('Password recently changed'));
       }
       if (decoded.portal === 'msimamizi' && user.adminActiveSessionId && decoded.sid !== user.adminActiveSessionId) {
+        return next(new Error('Signed in on another device'));
+      }
+      if (decoded.portal === 'makaziflow' && user.workspaceActiveSessionId && decoded.sid !== user.workspaceActiveSessionId) {
         return next(new Error('Signed in on another device'));
       }
 

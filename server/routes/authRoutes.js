@@ -19,16 +19,25 @@ const { validatePassword } = require('../utils/passwordPolicy');
 
 const hashOtp = (value) => crypto.createHash('sha256').update(String(value || '').trim()).digest('hex');
 
-// 1. Persistent Auth: 7-day access token + 30-day refresh token + httpOnly secure cookies (with tokenVersion binding)
-const generateToken = (id, tokenVersion = 0) => {
-  return jwt.sign({ id, tv: Number(tokenVersion || 0) }, getJwtSecret(), {
-    expiresIn: '7d',
+const WORKSPACE_IDLE_TIMEOUT_MS = 5 * 60 * 60 * 1000; // 5 hours of inactivity auto-logout
+const WORKSPACE_MAX_SESSION_MS = 6 * 60 * 60 * 1000;  // 6 hours max token/cookie TTL
+
+// 1. Single-Device Session Auth: 6h access token + 6h refresh token + httpOnly cookies (with tokenVersion + sessionId binding)
+const generateToken = (id, tokenVersion = 0, sessionId = '') => {
+  const payload = sessionId
+    ? { id, tv: Number(tokenVersion || 0), sid: sessionId, portal: 'makaziflow' }
+    : { id, tv: Number(tokenVersion || 0), portal: 'makaziflow' };
+  return jwt.sign(payload, getJwtSecret(), {
+    expiresIn: '6h',
   });
 };
 
-const generateRefreshToken = (id, tokenVersion = 0) => {
-  return jwt.sign({ id, tv: Number(tokenVersion || 0), kind: 'refresh', jti: crypto.randomUUID() }, getJwtSecret(), {
-    expiresIn: '30d',
+const generateRefreshToken = (id, tokenVersion = 0, sessionId = '') => {
+  const payload = sessionId
+    ? { id, tv: Number(tokenVersion || 0), sid: sessionId, portal: 'makaziflow', kind: 'refresh', jti: crypto.randomUUID() }
+    : { id, tv: Number(tokenVersion || 0), portal: 'makaziflow', kind: 'refresh', jti: crypto.randomUUID() };
+  return jwt.sign(payload, getJwtSecret(), {
+    expiresIn: '6h',
   });
 };
 
@@ -39,7 +48,7 @@ const setAuthCookies = (res, token, refreshToken) => {
       httpOnly: true,
       secure: isProd,
       sameSite: isProd ? 'none' : 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+      maxAge: WORKSPACE_MAX_SESSION_MS
     });
   }
   if (refreshToken) {
@@ -47,7 +56,7 @@ const setAuthCookies = (res, token, refreshToken) => {
       httpOnly: true,
       secure: isProd,
       sameSite: isProd ? 'none' : 'lax',
-      maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+      maxAge: WORKSPACE_MAX_SESSION_MS
     });
   }
 };
@@ -433,23 +442,22 @@ router.post('/verify-login-otp', authOtpLimiter, async (req, res) => {
     user.accountStatus = 'active';
     user.lastLoginAt = new Date();
 
-    // 1. Multi-Device Sessions: access token + Multi-device refresh tokens bound to tokenVersion
+    // Single-device MakaziFlow session: invalidate any prior active device session on login
     const tv = user.tokenVersion || 0;
-    const accessToken = generateToken(user._id, tv);
-    const refreshToken = generateRefreshToken(user._id, tv);
+    const sessionId = crypto.randomBytes(16).toString('hex');
+    user.workspaceActiveSessionId = sessionId;
+    user.lastActiveAt = new Date();
+
+    const accessToken = generateToken(user._id, tv, sessionId);
+    const refreshToken = generateRefreshToken(user._id, tv, sessionId);
     const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
 
     const nowMs = Date.now();
-    user.refreshTokens = (Array.isArray(user.refreshTokens) ? user.refreshTokens : [])
-      .filter(t => !t.expiresAt || new Date(t.expiresAt).getTime() > nowMs);
-    user.refreshTokens.push({
+    user.refreshTokens = [{
       tokenHash,
       createdAt: new Date(),
-      expiresAt: new Date(nowMs + 30 * 24 * 60 * 60 * 1000)
-    });
-    if (user.refreshTokens.length > 10) {
-      user.refreshTokens.shift();
-    }
+      expiresAt: new Date(nowMs + WORKSPACE_MAX_SESSION_MS)
+    }];
     user.refreshToken = tokenHash;
     await user.save();
 
@@ -489,7 +497,8 @@ router.post('/verify-login-otp', authOtpLimiter, async (req, res) => {
       onboardingRole: user.onboardingRole || 'landlord',
       unitsCount: user.unitsCount || 0,
       subscriptionTier: user.subscriptionTier || 'starter',
-      isDemoMode: Boolean(user.isDemoMode)
+      isDemoMode: Boolean(user.isDemoMode),
+      sessionTimeoutMs: Math.max(50, Number(process.env.MAKAZIFLOW_IDLE_TIMEOUT_MS || WORKSPACE_IDLE_TIMEOUT_MS))
     });
   } catch (error) {
     console.error('Verify login OTP error:', error.message);
@@ -525,8 +534,9 @@ router.post('/refresh', authOtpLimiter, async (req, res) => {
       return res.status(403).json({ message: 'Session has been revoked. Please sign in again.' });
     }
 
-    // Msimamizi strict single-device + 5-hour idle guard on refresh
-    if (decoded.portal === 'msimamizi' || (decoded.sid && user.adminActiveSessionId)) {
+    // Single-device + 5-hour idle guard on refresh (kept separate per portal)
+    const isMsimamizi = decoded.portal === 'msimamizi' || (!decoded.portal && Boolean(decoded.sid && user.adminActiveSessionId));
+    if (isMsimamizi) {
       if (!user.adminActiveSessionId || decoded.sid !== user.adminActiveSessionId) {
         const isProd = process.env.NODE_ENV === 'production';
         res.clearCookie('msimamizi_jwt', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
@@ -551,6 +561,34 @@ router.post('/refresh', authOtpLimiter, async (req, res) => {
           message: 'Msimamizi session expired due to 5 hours of inactivity. Please sign in again.'
         });
       }
+    } else if (decoded.portal === 'makaziflow' || Boolean(user.workspaceActiveSessionId)) {
+      if (user.workspaceActiveSessionId && decoded.sid !== user.workspaceActiveSessionId) {
+        clearAuthCookies(res);
+        return res.status(401).json({
+          code: 'SESSION_REPLACED_BY_NEW_DEVICE',
+          message: 'Your MakaziFlow account was signed in on another device. This session has been logged out.'
+        });
+      }
+      const idleTimeoutMs = Math.max(50, Number(process.env.MAKAZIFLOW_IDLE_TIMEOUT_MS || WORKSPACE_IDLE_TIMEOUT_MS));
+      const lastActiveMs = user.lastActiveAt ? new Date(user.lastActiveAt).getTime() : 0;
+      if (lastActiveMs && Date.now() - lastActiveMs > idleTimeoutMs) {
+        await User.updateOne(
+          { _id: user._id },
+          { $set: { workspaceActiveSessionId: '', refreshTokens: [], refreshToken: '' } }
+        ).catch(() => {});
+        clearAuthCookies(res);
+        return res.status(401).json({
+          code: 'WORKSPACE_IDLE_TIMEOUT',
+          message: 'Your MakaziFlow session expired due to 5 hours of inactivity. Please sign in again.'
+        });
+      }
+      if (!user.workspaceActiveSessionId) {
+        clearAuthCookies(res);
+        return res.status(401).json({
+          code: 'SESSION_REPLACED_BY_NEW_DEVICE',
+          message: 'Your MakaziFlow session has ended. Please sign in again.'
+        });
+      }
     }
 
     const incomingHashed = crypto.createHash('sha256').update(incomingToken).digest('hex');
@@ -570,32 +608,28 @@ router.post('/refresh', authOtpLimiter, async (req, res) => {
       return res.status(403).json({ message: 'Session expired on this device. Please sign in again.' });
     }
 
-    // Rotate this specific session token while keeping other device sessions intact (except single-device Msimamizi)
+    // Rotate token while preserving single-device session ID for its portal
     const tv = user.tokenVersion || 0;
-    const isMsimamizi = decoded.portal === 'msimamizi';
+    const workspaceSid = decoded.sid || user.workspaceActiveSessionId || '';
     const newAccessToken = isMsimamizi
       ? jwt.sign({ id: user._id, tv, sid: decoded.sid, portal: 'msimamizi' }, getJwtSecret(), { expiresIn: '6h' })
-      : generateToken(user._id, tv);
+      : generateToken(user._id, tv, workspaceSid);
     const newRefreshToken = isMsimamizi
       ? jwt.sign({ id: user._id, tv, sid: decoded.sid, portal: 'msimamizi', kind: 'refresh', jti: crypto.randomUUID() }, getJwtSecret(), { expiresIn: '6h' })
-      : generateRefreshToken(user._id, tv);
+      : generateRefreshToken(user._id, tv, workspaceSid);
     const newHashed = crypto.createHash('sha256').update(newRefreshToken).digest('hex');
-
-    user.refreshTokens = (Array.isArray(user.refreshTokens) ? user.refreshTokens : [])
-      .filter(t => !t.expiresAt || new Date(t.expiresAt).getTime() > nowMs);
 
     const newEntry = {
       tokenHash: newHashed,
       createdAt: new Date(),
-      expiresAt: new Date(nowMs + (isMsimamizi ? 6 * 60 * 60 * 1000 : 30 * 24 * 60 * 60 * 1000))
+      expiresAt: new Date(nowMs + (isMsimamizi ? 6 * 60 * 60 * 1000 : WORKSPACE_MAX_SESSION_MS))
     };
     if (isMsimamizi) {
       user.refreshTokens = [newEntry];
       user.adminLastActiveAt = new Date();
-    } else if (tokenIndex !== -1 && tokenIndex < user.refreshTokens.length) {
-      user.refreshTokens[tokenIndex] = newEntry;
     } else {
-      user.refreshTokens.push(newEntry);
+      user.refreshTokens = [newEntry];
+      user.lastActiveAt = new Date();
     }
     user.refreshToken = newHashed;
     await user.save();
@@ -641,6 +675,7 @@ router.post('/logout', async (req, res) => {
         if (user.refreshToken === incomingHashed || user.refreshToken === incomingToken) {
           user.refreshToken = undefined;
         }
+        user.workspaceActiveSessionId = '';
         await user.save();
       }
     }
@@ -648,6 +683,31 @@ router.post('/logout', async (req, res) => {
 
   clearAuthCookies(res);
   res.json({ message: 'Logged out successfully, cookies cleared.' });
+});
+
+// @desc    Passive MakaziFlow session check (verifies single-device & 5h idle validity without extending idle timer)
+// @route   GET /api/auth/session-check
+// @access  Private
+router.get('/session-check', protect, (req, res) => {
+  const idleTimeoutMs = Math.max(50, Number(process.env.MAKAZIFLOW_IDLE_TIMEOUT_MS || WORKSPACE_IDLE_TIMEOUT_MS));
+  res.json({
+    valid: true,
+    expiresInIdleMs: idleTimeoutMs,
+    lastActiveAt: req.user.lastActiveAt || new Date()
+  });
+});
+
+// @desc    Active MakaziFlow activity heartbeat (extends 5-hour idle timer on explicit user interaction)
+// @route   POST /api/auth/ping
+// @access  Private
+router.post('/ping', protect, async (req, res) => {
+  try {
+    const now = new Date();
+    await User.updateOne({ _id: req.user._id }, { $set: { lastActiveAt: now } });
+    res.json({ ok: true, lastActiveAt: now });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to record activity' });
+  }
 });
 
 router.post('/register', authOtpLimiter, async (req, res) => {
@@ -779,15 +839,16 @@ router.post('/verify-email', authOtpLimiter, async (req, res) => {
         user.isVerified = true;
         user.accountStatus = 'active';
         user.lastLoginAt = new Date();
+        user.lastActiveAt = new Date();
         user.otp = undefined;
         user.otpExpires = undefined;
         const tv = user.tokenVersion || 0;
-        const accessToken = generateToken(user._id, tv);
-        const refreshToken = generateRefreshToken(user._id, tv);
+        const sessionId = crypto.randomBytes(16).toString('hex');
+        user.workspaceActiveSessionId = sessionId;
+        const accessToken = generateToken(user._id, tv, sessionId);
+        const refreshToken = generateRefreshToken(user._id, tv, sessionId);
         const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
-        if (!Array.isArray(user.refreshTokens)) user.refreshTokens = [];
-        user.refreshTokens.push({ tokenHash, createdAt: new Date(), expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) });
-        if (user.refreshTokens.length > 10) user.refreshTokens.shift();
+        user.refreshTokens = [{ tokenHash, createdAt: new Date(), expiresAt: new Date(Date.now() + WORKSPACE_MAX_SESSION_MS) }];
         user.refreshToken = tokenHash;
         await user.save();
 

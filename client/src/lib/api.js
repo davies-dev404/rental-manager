@@ -70,9 +70,14 @@ export async function smartFetch(url, options = {}) {
     let res = await fetch(targetUrl, options);
     if (res.status === 401 && !isAuthEndpoint && typeof window !== 'undefined') {
       const errBody = await res.clone().json().catch(() => null);
-      if (errBody?.code === 'SESSION_REPLACED_BY_NEW_DEVICE' || errBody?.code === 'ADMIN_IDLE_TIMEOUT') {
+      if (
+        errBody?.code === 'SESSION_REPLACED_BY_NEW_DEVICE' ||
+        errBody?.code === 'ADMIN_IDLE_TIMEOUT' ||
+        errBody?.code === 'WORKSPACE_IDLE_TIMEOUT'
+      ) {
         if (errBody.message) {
           sessionStorage.setItem("msimamizi_auth_notice", errBody.message);
+          sessionStorage.setItem("makaziflow_auth_notice", errBody.message);
         }
         localStorage.removeItem("rental_user");
         window.dispatchEvent(new Event("auth:logout"));
@@ -119,8 +124,14 @@ export async function parseApiResponse(response, defaultErrorMsg = 'Request fail
 
   if (!response.ok) {
     if (response.status === 401 && typeof window !== 'undefined') {
-      if ((data?.code === 'SESSION_REPLACED_BY_NEW_DEVICE' || data?.code === 'ADMIN_IDLE_TIMEOUT') && data?.message) {
+      if (
+        (data?.code === 'SESSION_REPLACED_BY_NEW_DEVICE' ||
+          data?.code === 'ADMIN_IDLE_TIMEOUT' ||
+          data?.code === 'WORKSPACE_IDLE_TIMEOUT') &&
+        data?.message
+      ) {
         sessionStorage.setItem("msimamizi_auth_notice", data.message);
+        sessionStorage.setItem("makaziflow_auth_notice", data.message);
       }
       localStorage.removeItem("rental_user");
       window.dispatchEvent(new Event("auth:logout"));

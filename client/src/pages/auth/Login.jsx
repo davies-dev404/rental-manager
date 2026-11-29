@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Loader2, Eye, EyeOff, ShieldCheck, ArrowLeft, RefreshCw, KeyRound, CheckCircle2 } from "lucide-react";
+import { Loader2, Eye, EyeOff, ShieldCheck, ArrowLeft, RefreshCw, KeyRound, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
 import {
@@ -93,6 +93,14 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [sessionNotice, setSessionNotice] = useState(() => {
+    if (typeof window !== "undefined") {
+      const msg = sessionStorage.getItem("makaziflow_auth_notice") || "";
+      if (msg) sessionStorage.removeItem("makaziflow_auth_notice");
+      return msg;
+    }
+    return "";
+  });
 
   // OTP Verification state
   const [isOtpStep, setIsOtpStep] = useState(false);
@@ -730,6 +738,14 @@ export default function LoginPage() {
               Tenant
             </button>
           </div>
+
+          {/* Session Replaced / Idle Timeout Banner */}
+          {sessionNotice && (
+            <div className="w-full mb-4 px-3.5 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2 shadow-2xs">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <span>{sessionNotice}</span>
+            </div>
+          )}
 
           {/* Login Form */}
           <form onSubmit={handleSignIn} className="w-full space-y-3.5">
