@@ -535,5 +535,74 @@ export const adminService = {
       body: JSON.stringify({ notes })
     });
     return parseApiResponse(res, "Failed to resolve dead letter job");
+  },
+
+  // CMS: Blogs & Portfolio Projects (afrinextech.co.ke)
+  getBlogs: async (params = {}) => {
+    const res = await smartFetch(`${API_URL}/admin/blogs${buildQueryString(params)}`, {
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to load blog posts");
+  },
+  createBlog: async (payload) => {
+    const res = await smartFetch(`${API_URL}/admin/blogs`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to create blog post");
+  },
+  updateBlog: async (id, payload) => {
+    const res = await smartFetch(`${API_URL}/admin/blogs/${id}`, {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to update blog post");
+  },
+  deleteBlog: async (id) => {
+    const res = await smartFetch(`${API_URL}/admin/blogs/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to delete blog post");
+  },
+
+  getProjects: async (params = {}) => {
+    const res = await smartFetch(`${API_URL}/admin/projects${buildQueryString(params)}`, {
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to load portfolio projects");
+  },
+  createProject: async (payload) => {
+    const res = await smartFetch(`${API_URL}/admin/projects`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to create portfolio project");
+  },
+  updateProject: async (id, payload) => {
+    const res = await smartFetch(`${API_URL}/admin/projects/${id}`, {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to update portfolio project");
+  },
+  deleteProject: async (id) => {
+    const res = await smartFetch(`${API_URL}/admin/projects/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to delete portfolio project");
   }
 };

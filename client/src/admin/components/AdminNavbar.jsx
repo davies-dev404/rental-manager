@@ -17,6 +17,8 @@ import {
   Building2,
   CreditCard,
   LifeBuoy,
+  BookOpen,
+  Briefcase,
   X
 } from "lucide-react";
 
@@ -238,7 +240,7 @@ export default function AdminNavbar({
             {(searchResults.tickets || []).length > 0 && (
               <div>
                 <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <LifeBuoy className="w-3 h-3 text-[#00a99d]" /> Support Tickets
+                  <LifeBuoy className="w-3 h-3 text-[#00a99d]" /> Support &amp; Contacts
                 </p>
                 {searchResults.tickets.map((tk) => (
                   <button
@@ -258,10 +260,54 @@ export default function AdminNavbar({
                 ))}
               </div>
             )}
+            {(searchResults.blogs || []).length > 0 && (
+              <div>
+                <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <BookOpen className="w-3 h-3 text-[#00a99d]" /> Blog Articles
+                </p>
+                {searchResults.blogs.map((b) => (
+                  <button
+                    key={b._id}
+                    type="button"
+                    onClick={() => {
+                      setSearchOpen(false);
+                      setLocation(adminHref("/blogs"));
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex justify-between items-center cursor-pointer"
+                  >
+                    <span className="font-semibold truncate text-slate-900 dark:text-white">{b.title}</span>
+                    <span className="text-[10.5px] text-slate-500 uppercase ml-2 shrink-0">{b.status}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {(searchResults.projects || []).length > 0 && (
+              <div>
+                <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <Briefcase className="w-3 h-3 text-[#00a99d]" /> Projects Portfolio
+                </p>
+                {searchResults.projects.map((pr) => (
+                  <button
+                    key={pr._id}
+                    type="button"
+                    onClick={() => {
+                      setSearchOpen(false);
+                      setLocation(adminHref("/projects"));
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex justify-between items-center cursor-pointer"
+                  >
+                    <span className="font-semibold truncate text-slate-900 dark:text-white">{pr.title}</span>
+                    <span className="text-[10.5px] text-[#00a99d] uppercase ml-2 shrink-0">{pr.status}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             {!searchResults.users?.length &&
               !searchResults.properties?.length &&
               !searchResults.transactions?.length &&
-              !searchResults.tickets?.length && (
+              !searchResults.tickets?.length &&
+              !searchResults.blogs?.length &&
+              !searchResults.projects?.length && (
                 <p className="text-center text-slate-400 py-4">No matching platform records.</p>
               )}
           </div>

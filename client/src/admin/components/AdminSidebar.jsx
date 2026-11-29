@@ -15,7 +15,9 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
-  Activity
+  Activity,
+  BookOpen,
+  Briefcase
 } from "lucide-react";
 
 export const ADMIN_NAV_GROUPS = [
@@ -43,9 +45,16 @@ export const ADMIN_NAV_GROUPS = [
     ]
   },
   {
-    group: "Operations & Trust",
+    group: "AfriNexTech Website",
     items: [
-      { id: "support", label: "Support Hub", path: "/support", icon: LifeBuoy },
+      { id: "support", label: "Contacts & Support", path: "/support", icon: LifeBuoy },
+      { id: "blogs", label: "Blogs & Articles", path: "/blogs", icon: BookOpen },
+      { id: "projects", label: "Projects Portfolio", path: "/projects", icon: Briefcase }
+    ]
+  },
+  {
+    group: "Platform & Trust",
+    items: [
       { id: "settings", label: "Platform Settings", path: "/settings", icon: Settings },
       { id: "activity", label: "Security & Audit Logs", path: "/activity", icon: ShieldAlert }
     ]

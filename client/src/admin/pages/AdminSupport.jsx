@@ -75,6 +75,11 @@ export default function AdminSupport() {
           <Badge variant="outline" className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
             {t.platformLabel || t.platform || "MakaziFlow"}
           </Badge>
+          {t.source === "afrinextech_platform" && (
+            <Badge variant="outline" className="text-[10px] bg-blue-50 text-blue-700 border-blue-200">
+              afrinextech.co.ke
+            </Badge>
+          )}
           <Badge variant="outline" className="text-[10px] capitalize">{t.category.replace(/_/g, " ")}</Badge>
           <Badge
             variant="outline"
@@ -173,7 +178,7 @@ export default function AdminSupport() {
           ))}
         </div>
         <span className="text-[10.5px] font-mono text-slate-400">
-          Sync API: POST /api/public/afrinextech/support
+          Website Contact API: POST /api/public/afrinextech/contact
         </span>
       </div>
 

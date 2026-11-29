@@ -813,7 +813,98 @@ async function runTests() {
 
     console.log('✅ PASS 8: User 360° metrics, Financial reconciliation/callbacks/eTIMS retry, MRR/ARR & trial extension, Global search, and Excel export verified');
 
-    console.log('\n🎉 ALL 8 SUPER ADMIN INTEGRATION TEST SUITES PASSED!');
+    // 9. AfriNexTech Main Website Contacts Intake/Reply + Blogs CMS + Portfolio Projects CRUD & Public APIs
+    const afriContactRes = await fetch(`${baseUrl}/api/public/afrinextech/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Mercy Wanjala',
+        email: 'mercy@nairobiholdings.co.ke',
+        company: 'Nairobi Holdings Ltd',
+        subject: 'Custom Enterprise Portal Quote',
+        message: 'We want AfriNexTech to build our property & ERP integration.'
+      })
+    });
+    assert.strictEqual(afriContactRes.status, 201);
+    const afriContact = await afriContactRes.json();
+    assert.strictEqual(afriContact.ticket.platform, 'afrinextech');
+    assert.strictEqual(afriContact.ticket.source, 'afrinextech_platform');
+
+    const afriReplyRes = await fetch(`${baseUrl}/api/admin/support/${afriContact.ticket._id}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ responseMessage: 'Thanks Mercy! Our solutions team is reviewing your scope.', status: 'in_progress' })
+    });
+    assert.strictEqual(afriReplyRes.status, 200);
+    const afriReply = await afriReplyRes.json();
+    assert.ok(afriReply.emailDelivery && 'status' in afriReply.emailDelivery);
+    assert.strictEqual(afriReply.ticket.responses.length, 1);
+
+    // Blog CMS Create -> Update -> Public Read -> Views Increment -> Delete
+    const draftBlogRes = await fetch(`${baseUrl}/api/admin/blogs`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Digital Rent Collection Best Practices in Kenya',
+        category: 'PropTech',
+        tags: 'mpesa, etims, rent',
+        platform: 'afrinextech',
+        status: 'draft',
+        content: 'Automating property management in Kenya requires M-Pesa C2B reconciliation and KRA eTIMS compliance.'
+      })
+    });
+    assert.strictEqual(draftBlogRes.status, 201);
+    const createdBlog = await draftBlogRes.json();
+    assert.strictEqual(createdBlog.post.status, 'draft');
+
+    // Draft must NOT be exposed publicly
+    const pubBlogsBefore = await (await fetch(`${baseUrl}/api/public/blogs`)).json();
+    assert.ok(!pubBlogsBefore.posts.some((p) => p._id === createdBlog.post._id), 'Draft blogs must stay hidden from public endpoint');
+
+    const publishBlogRes = await fetch(`${baseUrl}/api/admin/blogs/${createdBlog.post._id}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'published', featured: true })
+    });
+    assert.strictEqual(publishBlogRes.status, 200);
+
+    const pubBlogsAfter = await (await fetch(`${baseUrl}/api/public/blogs`)).json();
+    assert.ok(pubBlogsAfter.posts.some((p) => p.slug === createdBlog.post.slug), 'Published blog must appear on public API');
+    const singleBlog = await (await fetch(`${baseUrl}/api/public/blogs/${createdBlog.post.slug}`)).json();
+    assert.strictEqual(singleBlog.post.viewsCount, 1);
+
+    // Portfolio Projects Create -> Update -> Public Read -> Delete
+    const projCreateRes = await fetch(`${baseUrl}/api/admin/projects`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'MakaziFlow Enterprise',
+        tagline: 'Automated Rental SaaS & eTIMS Tax Hub',
+        category: 'SaaS Platform',
+        status: 'live',
+        isPublished: true,
+        featured: true,
+        techStack: 'React, Node.js, MongoDB, Redis',
+        metricsHighlight: '99.9% Uptime',
+        description: 'Full multi-tenant Kenyan rental automation suite built by AfriNexTech.'
+      })
+    });
+    assert.strictEqual(projCreateRes.status, 201);
+    const createdProj = await projCreateRes.json();
+
+    const pubProjects = await (await fetch(`${baseUrl}/api/public/projects`)).json();
+    assert.ok(pubProjects.projects.some((p) => p.slug === createdProj.project.slug), 'Published project must sync to public endpoint');
+
+    const cmsSearchRes = await (await fetch(`${baseUrl}/api/admin/search?q=MakaziFlow`, { headers: { Authorization: `Bearer ${superToken}` } })).json();
+    assert.ok(Array.isArray(cmsSearchRes.blogs) && Array.isArray(cmsSearchRes.projects) && cmsSearchRes.projects.length >= 1);
+
+    // Delete Blog & Project cleanly
+    assert.strictEqual((await fetch(`${baseUrl}/api/admin/blogs/${createdBlog.post._id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${superToken}` } })).status, 200);
+    assert.strictEqual((await fetch(`${baseUrl}/api/admin/projects/${createdProj.project._id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${superToken}` } })).status, 200);
+
+    console.log('✅ PASS 9: AfriNexTech contacts intake/reply, Blogs CMS CRUD + public API, and Portfolio Projects CRUD + public API verified');
+
+    console.log('\n🎉 ALL 9 SUPER ADMIN INTEGRATION TEST SUITES PASSED!');
   } finally {
     await mongoose.connection.dropDatabase().catch(() => {});
     await mongoose.disconnect().catch(() => {});

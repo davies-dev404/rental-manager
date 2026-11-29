@@ -8,6 +8,8 @@ const User = require('../../models/User');
 const Property = require('../../models/Property');
 const SupportTicket = require('../../models/SupportTicket');
 const Invoice = require('../../models/Invoice');
+const BlogPost = require('../../models/BlogPost');
+const PortfolioProject = require('../../models/PortfolioProject');
 const AdminLog = require('../../models/AdminLog');
 const FeatureFlag = require('../../models/FeatureFlag');
 const EtimsService = require('../../services/tax/EtimsService');
@@ -242,12 +244,12 @@ exports.globalSearch = async (req, res) => {
   try {
     const q = String(req.query.q || '').trim();
     if (q.length < 2) {
-      return res.json({ users: [], properties: [], transactions: [], invoices: [], tickets: [] });
+      return res.json({ users: [], properties: [], transactions: [], invoices: [], tickets: [], blogs: [], projects: [] });
     }
     const rx = new RegExp(escapeRegExp(q), 'i');
     const scope = await getDemoExclusionScope();
 
-    const [users, properties, transactions, invoices, tickets] = await Promise.all([
+    const [users, properties, transactions, invoices, tickets, blogs, projects] = await Promise.all([
       User.find({
         ...scope.userExcludeFilter,
         role: { $ne: 'superadmin' },
@@ -283,10 +285,22 @@ exports.globalSearch = async (req, res) => {
       })
         .select('ticketNumber subject email status priority')
         .limit(5)
+        .lean(),
+      BlogPost.find({
+        $or: [{ title: rx }, { slug: rx }, { category: rx }, { tags: rx }]
+      })
+        .select('title slug status category')
+        .limit(5)
+        .lean(),
+      PortfolioProject.find({
+        $or: [{ title: rx }, { slug: rx }, { tagline: rx }, { category: rx }]
+      })
+        .select('title slug status category isPublished')
+        .limit(5)
         .lean()
     ]);
 
-    res.json({ users, properties, transactions, invoices, tickets });
+    res.json({ users, properties, transactions, invoices, tickets, blogs, projects });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Global search failed' });
   }

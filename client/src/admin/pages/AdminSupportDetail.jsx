@@ -55,6 +55,15 @@ export default function AdminSupportDetail({ id }) {
       if (res?.ticket) {
         queryClient.setQueryData(["admin-support-detail", String(id)], res.ticket);
       }
+      if (res?.emailDelivery?.status === "sent") {
+        toast({ title: "Reply Sent & Emailed", description: `Response delivered to ${res.emailDelivery.to}.` });
+      } else if (res?.emailDelivery?.status === "failed") {
+        toast({
+          variant: "destructive",
+          title: "Saved Live (Email Warning)",
+          description: `Reply saved to conversation, but email failed: ${res.emailDelivery.error}`
+        });
+      }
       setReplyText("");
       queryClient.invalidateQueries({ queryKey: ["admin-support"] });
       queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });

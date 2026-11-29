@@ -9,6 +9,7 @@ const PlatformSetting = require('../models/PlatformSetting');
 const sendEmail = require('../utils/sendEmail');
 const { getLiveMaintenanceStatus } = require('../services/maintenanceService');
 const { publishSupportEvent } = require('../services/supportRealtimeService');
+const cmsController = require('../controllers/admin/cmsController');
 
 const router = express.Router();
 
