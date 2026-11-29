@@ -119,16 +119,18 @@ export default function AdminUsers() {
     },
     {
       key: "actions",
-      label: "Manage",
+      label: "Action",
       align: "right",
       render: (u) => (
         <Button
-          size="sm"
+          size="icon"
           variant="outline"
           onClick={() => setLocation(adminHref(`/users/${u._id}`))}
-          className="h-7 px-2.5 text-[11px] cursor-pointer rounded-lg"
+          title="View Landlord 360° Profile"
+          aria-label={`View ${u.name}`}
+          className="h-8 w-8 p-0 cursor-pointer rounded-lg text-[#0d2240] dark:text-[#00d4c8] hover:bg-[#00a99d]/10 hover:text-[#00a99d]"
         >
-          <Eye className="w-3 h-3 mr-1" /> View Profile
+          <Eye className="w-4 h-4" />
         </Button>
       )
     }

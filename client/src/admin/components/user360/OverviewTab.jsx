@@ -408,12 +408,14 @@ export default function OverviewTab({ userDetail, globalSearch = "", onSelectTab
                 </strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#738197]">KRA PIN</span>
-                <strong className="text-[#152238] dark:text-slate-200">{u.kraPin || "Not provided"}</strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#738197]">Address</span>
-                <strong className="text-[#152238] dark:text-slate-200 truncate max-w-[170px]">{u.address || "Not provided"}</strong>
+                <span className="text-[#738197]">Company / KYC</span>
+                <button
+                  type="button"
+                  onClick={() => onSelectTab?.("kyc")}
+                  className="font-semibold text-[#00B8B0] hover:underline cursor-pointer"
+                >
+                  Open User Details &amp; KYC
+                </button>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#738197]">SaaS Payments Paid</span>
@@ -427,15 +429,6 @@ export default function OverviewTab({ userDetail, globalSearch = "", onSelectTab
                   {summary.supportTicketCount || 0} ticket(s) · {summary.accountActivityCount || 0} events (30d)
                 </strong>
               </div>
-              {userDetail?.businessSettings && (
-                <div className="flex justify-between">
-                  <span className="text-[#738197]">M-Pesa Mode</span>
-                  <strong className="text-[#152238] dark:text-slate-200">
-                    {userDetail.businessSettings.mpesaType || "Paybill"}{" "}
-                    {userDetail.businessSettings.paybillAccount ? `(${userDetail.businessSettings.paybillAccount})` : ""}
-                  </strong>
-                </div>
-              )}
             </CardContent>
           </div>
           <div className="px-6 pb-4">

@@ -8,29 +8,33 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   LayoutDashboard,
+  UserCheck,
   Building2,
   Users,
   CreditCard,
   Award,
   ShieldCheck,
   LifeBuoy,
+  SlidersHorizontal,
   ArrowLeft,
   RefreshCw
 } from "lucide-react";
 
 import User360Header from "../components/user360/User360Header";
 import OverviewTab from "../components/user360/OverviewTab";
+import KycTab from "../components/user360/KycTab";
 import PropertiesTab from "../components/user360/PropertiesTab";
 import TenantsTab from "../components/user360/TenantsTab";
 import PaymentsTab from "../components/user360/PaymentsTab";
 import SubscriptionsTab from "../components/user360/SubscriptionsTab";
 import SecurityAuditTab from "../components/user360/SecurityAuditTab";
 import SupportTab from "../components/user360/SupportTab";
+import ControlsTab from "../components/user360/ControlsTab";
 
 function User360Skeleton() {
   return (
-    <div className="space-y-5 animate-pulse">
-      <div className="h-28 rounded-xl bg-white border border-[#E1E7EF]" />
+    <div className="space-y-4 animate-pulse">
+      <div className="h-16 rounded-xl bg-white border border-[#E1E7EF]" />
       <div className="h-11 rounded-xl bg-white border border-[#E1E7EF]" />
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {Array.from({ length: 10 }).map((_, i) => (
@@ -42,13 +46,13 @@ function User360Skeleton() {
   );
 }
 
-export default function AdminUserDetail({ id }) {
+export default function AdminUserDetail({ id, section = "overview" }) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const [activeTab, setActiveTab] = useState("overview");
   const [globalSearch, setGlobalSearch] = useState("");
+  const activeSection = section || "overview";
 
   const {
     data: userDetail,
@@ -70,15 +74,6 @@ export default function AdminUserDetail({ id }) {
     queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
   };
 
-  const editProfileMutation = useMutation({
-    mutationFn: (payload) => adminService.updateUserProfile(id, payload),
-    onSuccess: () => {
-      toast({ title: "Profile Updated", description: "User details updated and recorded in audit log." });
-      invalidateUser();
-    },
-    onError: (err) => toast({ variant: "destructive", title: "Update Failed", description: err.message })
-  });
-
   const statusMutation = useMutation({
     mutationFn: (payload) => adminService.updateUserStatus(id, payload),
     onSuccess: (res) => {
@@ -98,21 +93,6 @@ export default function AdminUserDetail({ id }) {
       invalidateUser();
     },
     onError: (err) => toast({ variant: "destructive", title: "Action Failed", description: err.message })
-  });
-
-  const notifyMutation = useMutation({
-    mutationFn: (payload) => adminService.sendUserNotification(id, payload),
-    onSuccess: (res) => {
-      toast({
-        title: "Notification Sent",
-        description:
-          res?.emailStatus === "failed"
-            ? `In-app notification saved, email failed: ${res.emailError}`
-            : "Notification dispatched and recorded in audit log."
-      });
-      invalidateUser();
-    },
-    onError: (err) => toast({ variant: "destructive", title: "Notification Failed", description: err.message })
   });
 
   const handleExport = async (format) => {
@@ -160,49 +140,46 @@ export default function AdminUserDetail({ id }) {
 
   const summary = userDetail.summary || {};
 
-  const tabs = [
-    { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "properties", label: "Properties", icon: Building2, count: summary.propertyCount },
-    { id: "tenants", label: "Tenants", icon: Users, count: summary.tenantCount },
-    { id: "payments", label: "Payments", icon: CreditCard, count: summary.totalPaymentRecords },
-    { id: "subscriptions", label: "Subscriptions", icon: Award },
-    { id: "security", label: "Security & Audit", icon: ShieldCheck, count: userDetail.securityAlerts?.length || 0 },
-    { id: "support", label: "Support", icon: LifeBuoy, count: summary.supportTicketCount }
+  const navItems = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard, path: `/users/${id}` },
+    { id: "kyc", label: "KYC & Details", icon: UserCheck, path: `/users/${id}/kyc` },
+    { id: "properties", label: "Properties", icon: Building2, count: summary.propertyCount, path: `/users/${id}/properties` },
+    { id: "tenants", label: "Tenants", icon: Users, count: summary.tenantCount, path: `/users/${id}/tenants` },
+    { id: "payments", label: "Payments", icon: CreditCard, count: summary.totalPaymentRecords, path: `/users/${id}/payments` },
+    { id: "subscriptions", label: "Subscriptions", icon: Award, path: `/users/${id}/subscriptions` },
+    { id: "security", label: "Security & Audit", icon: ShieldCheck, count: userDetail.securityAlerts?.length || 0, path: `/users/${id}/security` },
+    { id: "support", label: "Support", icon: LifeBuoy, count: summary.supportTicketCount, path: `/users/${id}/support` },
+    { id: "controls", label: "Controls", icon: SlidersHorizontal, path: `/users/${id}/controls` }
   ];
 
-  const isMutating =
-    editProfileMutation.isPending ||
-    statusMutation.isPending ||
-    accountActionMutation.isPending ||
-    notifyMutation.isPending;
+  const navigateToSection = (targetId) => {
+    const found = navItems.find((item) => item.id === targetId);
+    setLocation(adminHref(found ? found.path : `/users/${id}`));
+  };
+
+  const isMutating = statusMutation.isPending || accountActionMutation.isPending;
 
   return (
     <div className="space-y-4">
-      {/* Persistent User 360° Profile Header */}
+      {/* Compact Horizontal Landlord Bar */}
       <User360Header
         user={u}
-        engagement={userDetail.engagement}
+        activeSection={activeSection}
         globalSearch={globalSearch}
         onGlobalSearchChange={setGlobalSearch}
-        onEditProfile={(payload) => editProfileMutation.mutateAsync(payload)}
-        onUpdateStatus={(payload) => statusMutation.mutateAsync(payload)}
-        onAccountAction={(payload) => accountActionMutation.mutateAsync(payload)}
-        onSendNotification={(payload) => notifyMutation.mutateAsync(payload)}
-        onExportData={handleExport}
-        isMutating={isMutating}
       />
 
-      {/* Responsive 7-Tab Navigation Bar */}
+      {/* Horizontal Route-Based Navigation Strip (Every section opens on its own page) */}
       <div className="bg-white dark:bg-slate-900 border border-[#E1E7EF] dark:border-slate-800 rounded-xl shadow-xs p-1.5 overflow-x-auto">
-        <nav className="flex items-center gap-1 min-w-max" aria-label="User 360 Tabs">
-          {tabs.map((tab) => {
+        <nav className="flex items-center gap-1 min-w-max" aria-label="Landlord 360 Navigation">
+          {navItems.map((tab) => {
             const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
+            const isActive = activeSection === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => setLocation(adminHref(tab.path))}
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                   isActive
                     ? "bg-[#102B4C] text-white shadow-2xs"
@@ -213,7 +190,7 @@ export default function AdminUserDetail({ id }) {
                 <span>{tab.label}</span>
                 {typeof tab.count === "number" && tab.count > 0 && (
                   <span
-                    className={`ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                    className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                       isActive ? "bg-white/15 text-white" : "bg-[#F4F6FA] text-[#152238]"
                     }`}
                   >
@@ -226,18 +203,34 @@ export default function AdminUserDetail({ id }) {
         </nav>
       </div>
 
-      {/* Active Tab Content */}
-      {activeTab === "overview" && (
-        <OverviewTab userDetail={userDetail} globalSearch={globalSearch} onSelectTab={setActiveTab} />
+      {/* Dedicated Route Page Content */}
+      {activeSection === "overview" && (
+        <OverviewTab userDetail={userDetail} globalSearch={globalSearch} onSelectTab={navigateToSection} />
       )}
-      {activeTab === "properties" && (
-        <PropertiesTab userId={id} globalSearch={globalSearch} onNavigateToTab={setActiveTab} />
+      {activeSection === "kyc" && (
+        <KycTab
+          userDetail={userDetail}
+          onAccountAction={(payload) => accountActionMutation.mutateAsync(payload)}
+          isMutating={isMutating}
+        />
       )}
-      {activeTab === "tenants" && <TenantsTab userId={id} globalSearch={globalSearch} />}
-      {activeTab === "payments" && <PaymentsTab userId={id} globalSearch={globalSearch} />}
-      {activeTab === "subscriptions" && <SubscriptionsTab userId={id} />}
-      {activeTab === "security" && <SecurityAuditTab userId={id} />}
-      {activeTab === "support" && <SupportTab userId={id} userEmail={u.email} />}
+      {activeSection === "properties" && (
+        <PropertiesTab userId={id} globalSearch={globalSearch} onNavigateToTab={navigateToSection} />
+      )}
+      {activeSection === "tenants" && <TenantsTab userId={id} globalSearch={globalSearch} />}
+      {activeSection === "payments" && <PaymentsTab userId={id} globalSearch={globalSearch} />}
+      {activeSection === "subscriptions" && <SubscriptionsTab userId={id} />}
+      {activeSection === "security" && <SecurityAuditTab userId={id} />}
+      {activeSection === "support" && <SupportTab userId={id} userEmail={u.email} />}
+      {activeSection === "controls" && (
+        <ControlsTab
+          user={u}
+          onUpdateStatus={(payload) => statusMutation.mutateAsync(payload)}
+          onAccountAction={(payload) => accountActionMutation.mutateAsync(payload)}
+          onExportData={handleExport}
+          isMutating={isMutating}
+        />
+      )}
     </div>
   );
 }
