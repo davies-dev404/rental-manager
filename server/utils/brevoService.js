@@ -126,6 +126,7 @@ async function sendTransactionalEmail({
   toName,
   subject,
   htmlContent,
+  textContent,
   senderName,
   senderEmail,
   replyToEmail,
@@ -152,6 +153,7 @@ async function sendTransactionalEmail({
     to: [recipientObj],
     subject,
     htmlContent,
+    ...(textContent ? { textContent } : {}),
     replyTo: { name: fromName, email: replyTo }
   };
 

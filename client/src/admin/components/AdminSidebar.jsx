@@ -129,9 +129,6 @@ export default function AdminSidebar({ user, onClose, isCollapsed = false }) {
         <Link href={adminHref("/")} onClick={onClose} className="cursor-pointer flex items-center gap-2.5 min-w-0">
           <DwelloLogo className="justify-start scale-90 origin-left" />
         </Link>
-        <span className="text-[9.5px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#059669]/20 text-emerald-300 border border-[#10B981]/35 shrink-0">
-          SaaS 360°
-        </span>
       </div>
 
       {/* Categorized Navigation */}

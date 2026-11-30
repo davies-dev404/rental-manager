@@ -129,7 +129,7 @@ export default function AdminNavbar({
                 Landlords &amp; Users
               </button>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="truncate font-bold text-[#0B2228] dark:text-white">Subscriber 360°</span>
+              <span className="truncate font-bold text-[#0B2228] dark:text-white">Landlord Profile</span>
             </nav>
           ) : isPropDetail ? (
             <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 truncate">

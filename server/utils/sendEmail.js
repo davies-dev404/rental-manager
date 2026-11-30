@@ -85,6 +85,7 @@ const sendEmail = async (options) => {
         toName: resolvedToName || undefined,
         subject: options.subject,
         htmlContent: options.message || options.html,
+        textContent: options.textContent || undefined,
         senderName: orgName,
         senderEmail: orgEmail,
         replyToEmail,

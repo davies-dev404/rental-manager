@@ -1,4 +1,5 @@
 const { validateSecurityConfig } = require('../middleware/securityMiddleware');
+const { getRedisUrl } = require('./redisClient');
 const logger = require('../utils/logger');
 
 function isValidUrlOptional(val) {
@@ -35,7 +36,7 @@ function validateEnvironment() {
   );
 
   if (isProd && process.env.NODE_ENV !== 'test') {
-    if (!(process.env.REDIS_URL || '').trim()) {
+    if (!getRedisUrl()) {
       logger.warn('REDIS_URL not configured; running with graceful in-memory/MongoDB fallbacks.');
     }
     if (!(process.env.SENTRY_DSN || '').trim()) {
@@ -47,11 +48,12 @@ function validateEnvironment() {
 }
 
 function getRuntimeCapabilities() {
+  const redisConfigured = Boolean(getRedisUrl());
   return {
     env: process.env.NODE_ENV || 'development',
     port: Number(process.env.PORT || 5000),
-    redisConfigured: Boolean((process.env.REDIS_URL || '').trim()),
-    bullmqWorkersEnabled: process.env.ENABLE_BULLMQ_WORKERS === 'true' && Boolean((process.env.REDIS_URL || '').trim()),
+    redisConfigured,
+    bullmqWorkersEnabled: process.env.ENABLE_BULLMQ_WORKERS === 'true' && redisConfigured,
     sentryConfigured: Boolean((process.env.SENTRY_DSN || '').trim()),
     socketIoEnabled: process.env.ENABLE_SOCKET_IO !== 'false',
     prometheusEnabled: process.env.PROMETHEUS_ENABLED !== 'false',

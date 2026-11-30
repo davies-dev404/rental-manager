@@ -78,15 +78,11 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Executive SaaS 360 Hero Command Strip */}
-      <div className="relative overflow-hidden rounded-2xl bg-linear-to-r from-[#08172b] via-[#0d2240] to-[#113159] text-white p-5 sm:p-6 shadow-md border border-white/10">
-        <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-[#00a99d]/15 blur-3xl pointer-events-none" />
+      {/* Executive Hero Command Strip */}
+      <div className="relative overflow-hidden rounded-xl bg-linear-to-r from-[#0B2228] via-[#0F2F37] to-[#133B45] text-white p-5 sm:p-6 shadow-md border border-white/10">
+        <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-[#059669]/20 blur-3xl pointer-events-none" />
         <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#00a99d]/15 border border-[#00a99d]/30 text-[10.5px] font-semibold text-[#00d4c8]">
-              <Sparkles className="w-3 h-3" />
-              SaaS 360° Executive Control Centre
-            </div>
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
               Platform Overview &amp; Multi-Tenant Telemetry
             </h1>
@@ -99,33 +95,33 @@ export default function AdminDashboard() {
             <Button
               size="sm"
               onClick={() => setLocation(adminHref("/users"))}
-              className="bg-[#00a99d] hover:bg-[#008f85] text-white text-xs h-8.5 rounded-xl cursor-pointer shadow-xs"
+              className="bg-[#059669] hover:bg-[#047857] text-white text-xs h-8.5 rounded-lg cursor-pointer shadow-xs"
             >
-              <Users className="w-3.5 h-3.5 mr-1.5" /> User 360°
+              <Users className="w-3.5 h-3.5 mr-1.5" /> Landlords &amp; Users
             </Button>
             <Button
               size="sm"
               variant="outline"
               onClick={() => setLocation(adminHref("/payments?tab=reconciliation"))}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs h-8.5 rounded-xl cursor-pointer"
+              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs h-8.5 rounded-lg cursor-pointer"
             >
-              <Scale className="w-3.5 h-3.5 mr-1.5 text-[#00d4c8]" /> Financial Recon
+              <Scale className="w-3.5 h-3.5 mr-1.5 text-emerald-400" /> Financial Recon
             </Button>
             <Button
               size="sm"
               variant="outline"
               onClick={() => setLocation(adminHref("/subscriptions"))}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs h-8.5 rounded-xl cursor-pointer"
+              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs h-8.5 rounded-lg cursor-pointer"
             >
-              <Layers className="w-3.5 h-3.5 mr-1.5 text-[#00d4c8]" /> Subscriptions
+              <Layers className="w-3.5 h-3.5 mr-1.5 text-emerald-400" /> Subscriptions
             </Button>
             <Button
               size="sm"
               variant="outline"
               onClick={() => setLocation(adminHref("/support"))}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs h-8.5 rounded-xl cursor-pointer"
+              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs h-8.5 rounded-lg cursor-pointer"
             >
-              <LifeBuoy className="w-3.5 h-3.5 mr-1.5 text-[#00d4c8]" /> Support
+              <LifeBuoy className="w-3.5 h-3.5 mr-1.5 text-emerald-400" /> Support
             </Button>
             <Button
               size="sm"
@@ -247,7 +243,6 @@ export default function AdminDashboard() {
         <StatCard
           variant="hero"
           title="Active Landlords & Plans"
-          badge="360°"
           value={isLoading ? "…" : m.activeLandlords || 0}
           subtitle={`${m.activeSubscriptions || 0} active/trial subs · ${m.totalTenants || 0} registered tenants`}
           icon={Award}
@@ -417,7 +412,7 @@ export default function AdminDashboard() {
               <CardTitle className="text-sm font-bold text-[#0d2240] dark:text-white flex items-center gap-2">
                 <Users className="w-4 h-4 text-[#00a99d]" /> New Registrations
               </CardTitle>
-              <CardDescription className="text-[11px]">Click any landlord to open User 360°</CardDescription>
+              <CardDescription className="text-[11px]">Click any landlord to view full profile</CardDescription>
             </div>
             <button
               type="button"

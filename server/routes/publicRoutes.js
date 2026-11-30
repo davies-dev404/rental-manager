@@ -294,7 +294,12 @@ async function handleUnifiedPublicSupport(req, res) {
     // Send Thank-You Auto-Acknowledgement Email to the requester + alert Admin (non-blocking)
     if (process.env.NODE_ENV !== 'test') {
       if (cleanEmail) {
-        const appBaseUrl = (process.env.MSIMAMIZI_URL || process.env.PUBLIC_APP_URL || 'https://msimamizi.afrinextech.co.ke').replace(/\/+$/, '');
+        const appBaseUrl = (
+          process.env.SUPPORT_PORTAL_URL ||
+          process.env.PUBLIC_APP_URL ||
+          process.env.FRONTEND_URL ||
+          'https://makaziflow.afrinextech.co.ke'
+        ).replace(/\/+$/, '');
         const replyPortalUrl = `${appBaseUrl}/support/reply/${encodeURIComponent(ticketNumber)}/${encodeURIComponent(replyToken)}`;
         const inboundDomain = (process.env.BREVO_INBOUND_DOMAIN || process.env.INBOUND_EMAIL_DOMAIN || '').trim();
         const replyToEmail = inboundDomain
@@ -307,15 +312,25 @@ async function handleUnifiedPublicSupport(req, res) {
           fromName: cleanPlatform === 'afrinextech' ? 'AfriNexTech' : 'MakaziFlow by AfriNexTech',
           replyToEmail,
           subject: `Thank you for contacting AfriNexTech [${ticketNumber}]`,
+          textContent: [
+            `Hello ${cleanName},`,
+            '',
+            'Thank you for contacting AfriNexTech.',
+            `We have received your inquiry regarding ${derivedSubject} (Reference: ${ticketNumber}). Our team is reviewing your request and will get back to you shortly.`,
+            '',
+            'View thread or add a follow-up:',
+            replyPortalUrl,
+            '',
+            'AfriNexTech Support · info@afrinextech.co.ke · +254790264792'
+          ].join('\n'),
           message: `
             <div style="font-family:Inter,Arial,sans-serif;color:#152238;line-height:1.6;">
               <p>Hello <strong>${cleanName}</strong>,</p>
               <p>Thank you for contacting <strong>AfriNexTech</strong>.</p>
               <p>We have received your inquiry regarding <strong>${derivedSubject}</strong> (Reference: <strong>${ticketNumber}</strong>) via <strong>${resolvedChannel.replace(/_/g, ' ')}</strong>. Our team is reviewing your request and will get back to you via this registered email address shortly.</p>
-              <div style="margin:16px 0;">
-                <a href="${replyPortalUrl}" style="display:inline-block;padding:9px 16px;background:#0d2240;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;font-size:13px;">
-                  View Thread / Add Follow-up
-                </a>
+              <div style="margin:16px 0;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+                <p style="margin:0 0 6px 0;font-size:12px;font-weight:600;color:#0b2228;">View Thread / Add Follow-up:</p>
+                <p style="margin:0;font-size:12px;word-break:break-all;color:#059669;font-family:monospace;">${replyPortalUrl}</p>
               </div>
               <p style="font-size:12px;color:#64748b;margin-top:16px;">AfriNexTech Support · info@afrinextech.co.ke · +254790264792</p>
             </div>

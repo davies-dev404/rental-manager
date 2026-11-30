@@ -97,7 +97,7 @@ export default function AdminLayout({ children }) {
           <Loader2 className="w-6 h-6 animate-spin text-[#00a99d]" />
         </div>
         <p className="text-xs font-semibold tracking-wide uppercase text-slate-500">
-          Initializing Msimamizi 360° Control...
+          Initializing Msimamizi Control Centre...
         </p>
       </div>
     );
@@ -175,7 +175,7 @@ export default function AdminLayout({ children }) {
             {children}
           </div>
           <footer className="mt-10 pt-4 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 max-w-360 w-full mx-auto">
-            <span>© {new Date().getFullYear()} AfriNexTech · Msimamizi SaaS 360° Control Centre</span>
+            <span>© {new Date().getFullYear()} AfriNexTech · Msimamizi Control Centre</span>
             <span className="font-mono text-[10.5px] text-slate-400">msimamizi.afrinextech.co.ke</span>
           </footer>
         </main>
