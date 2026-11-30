@@ -261,7 +261,7 @@ export default function AdminDashboard() {
         <StatCard title="Registered Users" value={isLoading ? "…" : m.totalUsers || 0} icon={Users} accent="navy" onClick={() => setLocation(adminHref("/users"))} />
         <StatCard title="Active Landlords" value={isLoading ? "…" : m.activeLandlords || 0} icon={UserCheck} accent="teal" onClick={() => setLocation(adminHref("/users"))} />
         <StatCard title="Total Properties" value={isLoading ? "…" : m.totalProperties || 0} icon={Building2} accent="navy" onClick={() => setLocation(adminHref("/properties"))} />
-        <StatCard title="Registered Tenants" value={isLoading ? "…" : m.totalTenants || 0} icon={Home} accent="teal" onClick={() => setLocation(adminHref("/tenants"))} />
+        <StatCard title="Registered Tenants" value={isLoading ? "…" : m.totalTenants || 0} icon={Home} accent="emerald" onClick={() => setLocation(adminHref("/properties?tab=tenants"))} />
         <StatCard title="Total Units" value={isLoading ? "…" : m.totalUnits || 0} icon={Layers} accent="navy" onClick={() => setLocation(adminHref("/properties"))} />
         <StatCard title="Occupied Units" value={isLoading ? "…" : m.occupiedUnits || 0} icon={CheckCircle2} accent="teal" onClick={() => setLocation(adminHref("/properties"))} />
         <StatCard title="Expired Subs" value={isLoading ? "…" : m.expiredSubscriptions || 0} icon={AlertCircle} accent="amber" onClick={() => setLocation(adminHref("/subscriptions"))} />

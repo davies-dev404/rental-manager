@@ -292,6 +292,33 @@ export const adminService = {
     });
     return parseApiResponse(res, "Failed to verify transaction");
   },
+  requeuePayment: async (id, payload = {}) => {
+    const res = await smartFetch(`${API_URL}/admin/payments/${id}/requeue`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to requeue transaction");
+  },
+  updatePayment: async (id, payload) => {
+    const res = await smartFetch(`${API_URL}/admin/payments/${id}`, {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to update payment record");
+  },
+  bulkPaymentAction: async (payload) => {
+    const res = await smartFetch(`${API_URL}/admin/payments/bulk`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to execute bulk reconciliation action");
+  },
   reversePayment: async (id, reason) => {
     const res = await smartFetch(`${API_URL}/admin/payments/${id}/reverse`, {
       method: "POST",
@@ -405,6 +432,15 @@ export const adminService = {
       body: JSON.stringify(payload)
     });
     return parseApiResponse(res, "Failed to update subscription lifecycle");
+  },
+  settleSubscriptionInvoice: async (invoiceId, payload = {}) => {
+    const res = await smartFetch(`${API_URL}/admin/subscriptions/invoices/${invoiceId}/settle`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to settle subscription invoice");
   },
   globalSearch: async (q) => {
     const res = await smartFetch(`${API_URL}/admin/search${buildQueryString({ q })}`, {

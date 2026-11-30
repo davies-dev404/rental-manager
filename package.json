@@ -12,13 +12,13 @@
     "test": "npm --prefix server test"
   },
   "dependencies": {
-    "@sentry/node": "^8.40.0",
+    "@sentry/node": "^11.17.0",
     "axios": "^1.13.2",
     "bcryptjs": "^3.0.3",
     "bullmq": "^5.34.3",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
-    "exceljs": "^4.4.0",
+    "exceljs": "^3.4.0",
     "express": "^5.2.1",
     "express-rate-limit": "^8.2.1",
     "helmet": "^8.1.0",

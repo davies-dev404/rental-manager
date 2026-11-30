@@ -7,7 +7,7 @@ const mongoose = require('mongoose');
 const financialAuditEntrySchema = new mongoose.Schema({
   entryType: {
     type: String,
-    enum: ['rent_payment', 'gateway_settlement', 'subscription_activation', 'reversal', 'refund', 'invoice_created'],
+    enum: ['rent_payment', 'gateway_settlement', 'subscription_activation', 'reversal', 'refund', 'invoice_created', 'manual_adjustment'],
     required: true,
     index: true
   },

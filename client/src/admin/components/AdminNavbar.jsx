@@ -95,16 +95,20 @@ export default function AdminNavbar({
 
   const HeaderIcon = activeItem.icon || ShieldCheck;
   const usersBase = adminHref("/users");
+  const propsBase = adminHref("/properties");
+  const paymentsBase = adminHref("/payments");
   const isUserDetail = location.startsWith(`${usersBase}/`) && location.length > usersBase.length + 1;
+  const isPropDetail = location.startsWith(`${propsBase}/`) && location.length > propsBase.length + 1;
+  const isPayDetail = location.startsWith(`${paymentsBase}/`) && location.length > paymentsBase.length + 1;
 
   return (
-    <header className="h-14 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 md:px-6 flex items-center justify-between gap-3 shrink-0 z-30">
+    <header className="h-14 bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/85 dark:border-slate-800/80 px-4 md:px-6 flex items-center justify-between gap-3 shrink-0 z-30">
       {/* Left: Sidebar Toggle & Breadcrumb */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="p-2 -ml-1.5 text-slate-500 hover:text-[#0d2240] dark:text-slate-400 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+          className="p-2 -ml-1.5 text-slate-500 hover:text-[#0B2228] dark:text-slate-400 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
           title={isDesktopCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
           aria-label="Toggle Admin Sidebar"
         >
@@ -112,7 +116,7 @@ export default function AdminNavbar({
         </button>
 
         <div className="flex items-center gap-2 text-slate-800 dark:text-slate-100 font-semibold text-xs sm:text-sm truncate">
-          <div className="w-7 h-7 rounded-lg bg-[#00a99d]/10 text-[#00a99d] flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 rounded-lg bg-[#059669]/10 text-[#059669] flex items-center justify-center shrink-0">
             <HeaderIcon className="w-3.5 h-3.5" />
           </div>
           {isUserDetail ? (
@@ -120,18 +124,42 @@ export default function AdminNavbar({
               <button
                 type="button"
                 onClick={() => setLocation(usersBase)}
-                className="text-slate-500 hover:text-[#0d2240] dark:hover:text-white transition cursor-pointer"
+                className="text-slate-500 hover:text-[#0B2228] dark:hover:text-white transition cursor-pointer"
               >
-                Landlords
+                Landlords &amp; Users
               </button>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="truncate font-bold text-[#0d2240] dark:text-white">Subscriber 360°</span>
+              <span className="truncate font-bold text-[#0B2228] dark:text-white">Subscriber 360°</span>
+            </nav>
+          ) : isPropDetail ? (
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 truncate">
+              <button
+                type="button"
+                onClick={() => setLocation(propsBase)}
+                className="text-slate-500 hover:text-[#0B2228] dark:hover:text-white transition cursor-pointer"
+              >
+                Properties
+              </button>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="truncate font-bold text-[#0B2228] dark:text-white">Property &amp; Tenants</span>
+            </nav>
+          ) : isPayDetail ? (
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 truncate">
+              <button
+                type="button"
+                onClick={() => setLocation(paymentsBase)}
+                className="text-slate-500 hover:text-[#0B2228] dark:hover:text-white transition cursor-pointer"
+              >
+                Financial Recon
+              </button>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="truncate font-bold text-[#0B2228] dark:text-white">Transaction Detail</span>
             </nav>
           ) : (
             <div className="flex items-center gap-2 truncate">
-              <span className="truncate font-bold text-[#0d2240] dark:text-white">{activeItem.label}</span>
-              <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="truncate font-bold text-[#0B2228] dark:text-white">{activeItem.label}</span>
+              <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-[#059669] dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#059669] animate-pulse" />
                 Live
               </span>
             </div>
@@ -357,9 +385,8 @@ export default function AdminNavbar({
                 >
                   <span className="text-slate-700 dark:text-slate-300 font-medium">{item.label}</span>
                   <span
-                    className={`font-bold px-2 py-0.5 rounded-full text-[10.5px] tabular-nums ${
-                      item.count > 0 ? "bg-rose-100 text-rose-700" : "bg-slate-100 dark:bg-slate-800 text-slate-500"
-                    }`}
+                    className={`font-bold px-2 py-0.5 rounded-full text-[10.5px] tabular-nums ${item.count > 0 ? "bg-rose-100 text-rose-700" : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                      }`}
                   >
                     {item.count}
                   </span>
@@ -369,8 +396,8 @@ export default function AdminNavbar({
           )}
         </div>
 
-        <div className="hidden sm:flex items-center gap-2 pl-2 pr-3 py-1 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-semibold text-[#0d2240] dark:text-[#00d4c8]">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#00a99d]" />
+        <div className="hidden sm:flex items-center gap-2 pl-2 pr-3 py-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/85 dark:border-slate-700/80 text-[11px] font-semibold text-[#0B2228] dark:text-emerald-300">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#059669]" />
           <span className="max-w-35 truncate">{user?.name || "Super Admin"}</span>
         </div>
 

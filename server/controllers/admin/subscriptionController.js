@@ -496,3 +496,63 @@ exports.manageSubscriptionLifecycle = async (req, res) => {
     res.status(400).json({ message: err.message || 'Lifecycle update failed' });
   }
 };
+
+exports.settleSubscriptionInvoice = async (req, res) => {
+  try {
+    const invoice = await Invoice.findById(req.params.id);
+    if (!invoice) return res.status(404).json({ message: 'Subscription invoice not found' });
+    if (invoice.status === 'paid') {
+      return res.json({ success: true, alreadyPaid: true, invoice });
+    }
+
+    const prevState = {
+      status: invoice.status,
+      amountPaid: invoice.amountPaid,
+      balanceDue: invoice.balanceDue
+    };
+    const reference = String(req.body?.reference || '').trim();
+    const note = String(req.body?.note || 'Manually settled by Super Admin from Subscription Control Centre').trim();
+
+    invoice.amountPaid = Number(invoice.totalAmount || invoice.amountPaid || 0);
+    invoice.balanceDue = 0;
+    invoice.status = 'paid';
+    invoice.paidAt = new Date();
+    invoice.notes = [invoice.notes, reference ? `Ref: ${reference}` : '', note].filter(Boolean).join(' · ');
+    invoice.updatedAt = new Date();
+    await invoice.save();
+
+    if (invoice.subscriptionId) {
+      const sub = await LandlordSubscription.findById(invoice.subscriptionId);
+      if (sub && sub.status !== 'active') {
+        sub.status = 'active';
+        if (!sub.expiryDate || new Date(sub.expiryDate) < new Date()) {
+          const daysByCycle = { monthly: 30, quarterly: 90, semi_annual: 180, annual: 365 };
+          const days = daysByCycle[sub.billingCycle] || 30;
+          sub.expiryDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+        }
+        sub.updatedAt = new Date();
+        await sub.save();
+
+        await UnitEntitlement.findOneAndUpdate(
+          { landlordId: sub.landlordId },
+          { $set: { status: 'active', expiresAt: sub.expiryDate, updatedAt: new Date() } }
+        );
+      }
+    }
+
+    await logAdminAction({
+      req,
+      action: 'SUBSCRIPTION_INVOICE_SETTLED',
+      category: 'subscription',
+      targetType: 'Invoice',
+      targetId: String(invoice._id),
+      details: `Marked subscription invoice ${invoice.invoiceNumber} (${invoice.currency || 'KES'} ${Number(invoice.totalAmount || 0).toLocaleString()}) as paid${reference ? ` [Ref: ${reference}]` : ''}`,
+      previousState: prevState,
+      newState: { status: invoice.status, amountPaid: invoice.amountPaid, balanceDue: invoice.balanceDue }
+    });
+
+    res.json({ success: true, invoice });
+  } catch (err) {
+    res.status(400).json({ message: err.message || 'Failed to settle subscription invoice' });
+  }
+};

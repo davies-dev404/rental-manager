@@ -55,7 +55,6 @@ import AdminUserPassword from "@/admin/pages/AdminUserPassword";
 import AdminUserNotify from "@/admin/pages/AdminUserNotify";
 import AdminProperties from "@/admin/pages/AdminProperties";
 import AdminPropertyDetail from "@/admin/pages/AdminPropertyDetail";
-import AdminTenants from "@/admin/pages/AdminTenants";
 import AdminPayments from "@/admin/pages/AdminPayments";
 import AdminPaymentDetail from "@/admin/pages/AdminPaymentDetail";
 import AdminSubscriptions from "@/admin/pages/AdminSubscriptions";
@@ -114,7 +113,7 @@ function renderMsimamiziRoutes(prefix = "") {
     <Route key={`${prefix}-users`} path={p("/users")}>{() => <AdminRoute component={AdminUsers} />}</Route>,
     <Route key={`${prefix}-prop-detail`} path={p("/properties/:id")}>{(params) => <AdminRoute component={() => <AdminPropertyDetail id={params.id} />} />}</Route>,
     <Route key={`${prefix}-props`} path={p("/properties")}>{() => <AdminRoute component={AdminProperties} />}</Route>,
-    <Route key={`${prefix}-tenants`} path={p("/tenants")}>{() => <AdminRoute component={AdminTenants} />}</Route>,
+    <Route key={`${prefix}-tenants`} path={p("/tenants")}>{() => <Redirect to={p("/properties?tab=tenants")} />}</Route>,
     <Route key={`${prefix}-pay-detail`} path={p("/payments/:id")}>{(params) => <AdminRoute component={() => <AdminPaymentDetail id={params.id} />} />}</Route>,
     <Route key={`${prefix}-payments`} path={p("/payments")}>{() => <AdminRoute component={AdminPayments} />}</Route>,
     <Route key={`${prefix}-sub-plan-new`} path={p("/subscriptions/plans/new")}>{() => <AdminRoute component={() => <AdminSubscriptionPlanForm mode="create" />} />}</Route>,
@@ -134,168 +133,168 @@ function renderMsimamiziRoutes(prefix = "") {
 }
 
 function PrivateRoute({ component: Component, ...rest }) {
-    const { user, isLoading } = useAuth();
-    const [location] = useLocation();
+  const { user, isLoading } = useAuth();
+  const [location] = useLocation();
 
-    const isSuperAdmin = Boolean(user?.isSuperAdmin || user?.role === "superadmin");
-    const { data: subState } = useQuery({
-      queryKey: ["my-subscription"],
-      queryFn: api.getMySubscription,
-      enabled: Boolean(user && user.hasCompletedOnboarding !== false && !isSuperAdmin && user.role !== "tenant"),
-      staleTime: 60_000,
-      retry: false
-    });
+  const isSuperAdmin = Boolean(user?.isSuperAdmin || user?.role === "superadmin");
+  const { data: subState } = useQuery({
+    queryKey: ["my-subscription"],
+    queryFn: api.getMySubscription,
+    enabled: Boolean(user && user.hasCompletedOnboarding !== false && !isSuperAdmin && user.role !== "tenant"),
+    staleTime: 60_000,
+    retry: false
+  });
 
-    if (isLoading) {
-      return (
-        <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#f4f6fa] dark:bg-slate-950 text-slate-600 dark:text-slate-300 gap-3">
-          <Loader2 className="w-7 h-7 animate-spin text-[#2546e8]" />
-          <p className="text-sm font-medium">Loading workspace...</p>
-        </div>
-      );
-    }
-
-    if (!user) {
-        return <Redirect to="/login" />;
-    }
-
-    // Block full user interface until onboarding questions are answered
-    if (user.hasCompletedOnboarding === false) {
-      return (
-        <ErrorBoundary>
-          <OnboardingWizard
-            onComplete={() => {
-              queryClient.invalidateQueries();
-            }}
-          />
-        </ErrorBoundary>
-      );
-    }
-
-    // Lock system after 14-day trial / subscription expires until paid in Billing
-    if (subState?.isLocked && !location.startsWith("/billing")) {
-      return <Redirect to="/billing" />;
-    }
-    
+  if (isLoading) {
     return (
-      <AppLayout>
-        <ErrorBoundary>
-          <Component />
-        </ErrorBoundary>
-      </AppLayout>
+      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#f4f6fa] dark:bg-slate-950 text-slate-600 dark:text-slate-300 gap-3">
+        <Loader2 className="w-7 h-7 animate-spin text-[#2546e8]" />
+        <p className="text-sm font-medium">Loading workspace...</p>
+      </div>
     );
+  }
+
+  if (!user) {
+    return <Redirect to="/login" />;
+  }
+
+  // Block full user interface until onboarding questions are answered
+  if (user.hasCompletedOnboarding === false) {
+    return (
+      <ErrorBoundary>
+        <OnboardingWizard
+          onComplete={() => {
+            queryClient.invalidateQueries();
+          }}
+        />
+      </ErrorBoundary>
+    );
+  }
+
+  // Lock system after 14-day trial / subscription expires until paid in Billing
+  if (subState?.isLocked && !location.startsWith("/billing")) {
+    return <Redirect to="/billing" />;
+  }
+
+  return (
+    <AppLayout>
+      <ErrorBoundary>
+        <Component />
+      </ErrorBoundary>
+    </AppLayout>
+  );
 }
 function Router() {
-    if (isMsimamiziHost()) {
-      return (
-        <Switch>
-          <Route path="/support/reply/:ticketNumber/:replyToken" component={PublicSupportReply} />
-          {renderMsimamiziRoutes("")}
-          <Route>{() => <Redirect to="/" />}</Route>
-        </Switch>
-      );
-    }
+  if (isMsimamiziHost()) {
+    return (
+      <Switch>
+        <Route path="/support/reply/:ticketNumber/:replyToken" component={PublicSupportReply} />
+        {renderMsimamiziRoutes("")}
+        <Route>{() => <Redirect to="/" />}</Route>
+      </Switch>
+    );
+  }
 
-    return (<Switch>
-      {/* Local dev mount for standalone msimamizi testing */}
-      {isLocalDevHost() && renderMsimamiziRoutes("/msimamizi")}
+  return (<Switch>
+    {/* Local dev mount for standalone msimamizi testing */}
+    {isLocalDevHost() && renderMsimamiziRoutes("/msimamizi")}
 
-      {/* Public Marketing, Support Thread & Auth Pages */}
-      <Route path="/support/reply/:ticketNumber/:replyToken" component={PublicSupportReply} />
-      <Route path="/" component={LandingPage}/>
-      <Route path="/home" component={LandingPage}/>
-      <Route path="/features" component={FeaturesPage}/>
-      <Route path="/pricing" component={PricingPage}/>
-      <Route path="/faqs" component={FaqsPage}/>
-      <Route path="/landlord" component={LandlordPage}/>
-      <Route path="/property-managers" component={PropertyManagersPage}/>
-      <Route path="/login" component={LoginPage}/>
-      <Route path="/signup" component={LoginPage}/>
-      <Route path="/register" component={LoginPage}/>
-      
-      {/* Protected Routes */}
-      <Route path="/dashboard">
-        {() => <PrivateRoute component={Dashboard}/>}
-      </Route>
-      <Route path="/financials/invoices">
-        {() => <PrivateRoute component={InvoicesPage}/>}
-      </Route>
-      <Route path="/financials/payments">
-        {() => <PrivateRoute component={PaymentsPage}/>}
-      </Route>
-      <Route path="/financials/expenses">
-        {() => <PrivateRoute component={ExpensesPage}/>}
-      </Route>
-      <Route path="/properties">
-        {() => <PrivateRoute component={PropertiesPage}/>}
-      </Route>
-      <Route path="/units">
-        {() => <PrivateRoute component={UnitsPage}/>}
-      </Route>
-      <Route path="/utilities">
-        {() => <PrivateRoute component={UtilitiesPage}/>}
-      </Route>
-      <Route path="/property-grouping">
-        {() => <PrivateRoute component={PropertyGroupingPage}/>}
-      </Route>
-      <Route path="/maintenance">
-        {() => <PrivateRoute component={MaintenancePage}/>}
-      </Route>
-      <Route path="/tenants">
-        {() => <PrivateRoute component={TenantsPage}/>}
-      </Route>
-      <Route path="/payments">
-        {() => <PrivateRoute component={PaymentsPageLegacy}/>}
-      </Route>
-      <Route path="/expenses">
-        {() => <PrivateRoute component={ExpensesPageLegacy}/>}
-      </Route>
-      <Route path="/settings">
-        {() => <PrivateRoute component={SettingsPage}/>}
-      </Route>
-      <Route path="/reminders">
-        {() => <PrivateRoute component={RemindersPage}/>}
-      </Route>
-      <Route path="/activity-logs">
-        {() => <PrivateRoute component={ActivityLogsPage}/>}
-      </Route>
-      <Route path="/reports">
-        {() => <PrivateRoute component={StatementsPage}/>}
-      </Route>
-      <Route path="/reports/statements">
-        {() => <PrivateRoute component={StatementsPage}/>}
-      </Route>
-      <Route path="/reports/insights">
-        {() => <PrivateRoute component={InsightsPage}/>}
-      </Route>
-      <Route path="/activity-logs">
-        {() => <PrivateRoute component={ActivityLogsPage}/>}
-      </Route>
-      <Route path="/documents">
-        {() => <PrivateRoute component={DocumentsPage}/>}
-      </Route>
-      <Route path="/privacy" component={PrivacyPolicy}/>
-      <Route path="/terms" component={TermsOfService}/>
-      <Route path="/support">
-        {() => <PrivateRoute component={Support}/>}
-      </Route>
-      <Route path="/billing">
-        {() => <PrivateRoute component={BillingDashboardPage}/>}
-      </Route>
+    {/* Public Marketing, Support Thread & Auth Pages */}
+    <Route path="/support/reply/:ticketNumber/:replyToken" component={PublicSupportReply} />
+    <Route path="/" component={LandingPage} />
+    <Route path="/home" component={LandingPage} />
+    <Route path="/features" component={FeaturesPage} />
+    <Route path="/pricing" component={PricingPage} />
+    <Route path="/faqs" component={FaqsPage} />
+    <Route path="/landlord" component={LandlordPage} />
+    <Route path="/property-managers" component={PropertyManagersPage} />
+    <Route path="/login" component={LoginPage} />
+    <Route path="/signup" component={LoginPage} />
+    <Route path="/register" component={LoginPage} />
 
-      <Route component={NotFound}/>
-    </Switch>);
+    {/* Protected Routes */}
+    <Route path="/dashboard">
+      {() => <PrivateRoute component={Dashboard} />}
+    </Route>
+    <Route path="/financials/invoices">
+      {() => <PrivateRoute component={InvoicesPage} />}
+    </Route>
+    <Route path="/financials/payments">
+      {() => <PrivateRoute component={PaymentsPage} />}
+    </Route>
+    <Route path="/financials/expenses">
+      {() => <PrivateRoute component={ExpensesPage} />}
+    </Route>
+    <Route path="/properties">
+      {() => <PrivateRoute component={PropertiesPage} />}
+    </Route>
+    <Route path="/units">
+      {() => <PrivateRoute component={UnitsPage} />}
+    </Route>
+    <Route path="/utilities">
+      {() => <PrivateRoute component={UtilitiesPage} />}
+    </Route>
+    <Route path="/property-grouping">
+      {() => <PrivateRoute component={PropertyGroupingPage} />}
+    </Route>
+    <Route path="/maintenance">
+      {() => <PrivateRoute component={MaintenancePage} />}
+    </Route>
+    <Route path="/tenants">
+      {() => <PrivateRoute component={TenantsPage} />}
+    </Route>
+    <Route path="/payments">
+      {() => <PrivateRoute component={PaymentsPageLegacy} />}
+    </Route>
+    <Route path="/expenses">
+      {() => <PrivateRoute component={ExpensesPageLegacy} />}
+    </Route>
+    <Route path="/settings">
+      {() => <PrivateRoute component={SettingsPage} />}
+    </Route>
+    <Route path="/reminders">
+      {() => <PrivateRoute component={RemindersPage} />}
+    </Route>
+    <Route path="/activity-logs">
+      {() => <PrivateRoute component={ActivityLogsPage} />}
+    </Route>
+    <Route path="/reports">
+      {() => <PrivateRoute component={StatementsPage} />}
+    </Route>
+    <Route path="/reports/statements">
+      {() => <PrivateRoute component={StatementsPage} />}
+    </Route>
+    <Route path="/reports/insights">
+      {() => <PrivateRoute component={InsightsPage} />}
+    </Route>
+    <Route path="/activity-logs">
+      {() => <PrivateRoute component={ActivityLogsPage} />}
+    </Route>
+    <Route path="/documents">
+      {() => <PrivateRoute component={DocumentsPage} />}
+    </Route>
+    <Route path="/privacy" component={PrivacyPolicy} />
+    <Route path="/terms" component={TermsOfService} />
+    <Route path="/support">
+      {() => <PrivateRoute component={Support} />}
+    </Route>
+    <Route path="/billing">
+      {() => <PrivateRoute component={BillingDashboardPage} />}
+    </Route>
+
+    <Route component={NotFound} />
+  </Switch>);
 }
 function App() {
-    return (<ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <AuthProvider>
-            <Router />
-            <Toaster />
-          </AuthProvider>
-        </TooltipProvider>
-      </QueryClientProvider>
-    </ErrorBoundary>);
+  return (<ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <AuthProvider>
+          <Router />
+          <Toaster />
+        </AuthProvider>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ErrorBoundary>);
 }
 export default App;

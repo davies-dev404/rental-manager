@@ -6,6 +6,8 @@ const PaymentCallback = require('../../models/PaymentCallback');
 const PaymentAllocation = require('../../models/PaymentAllocation');
 const PaymentReceipt = require('../../models/PaymentReceipt');
 const Invoice = require('../../models/Invoice');
+const User = require('../../models/User');
+const FinancialAuditEntry = require('../../models/FinancialAuditEntry');
 const PaymentService = require('../../services/payments/PaymentService');
 const { escapeRegExp, isValidObjectId } = require('../../middleware/securityMiddleware');
 const { logAdminAction } = require('../../utils/auditLogger');
@@ -23,8 +25,18 @@ function buildPaymentFilter(query = {}) {
   }
   if (provider && provider !== 'all') filter.provider = String(provider);
   if (channel && channel !== 'all') filter.paymentChannel = String(channel);
-  if (status && status !== 'all') filter.status = String(status);
-  if (reconciliationStatus && reconciliationStatus !== 'all') filter.reconciliationStatus = String(reconciliationStatus);
+  if (status && status !== 'all') {
+    if (status === 'reversed') filter.status = { $in: ['reversed', 'refunded'] };
+    else if (status === 'failed') filter.status = { $in: ['failed', 'cancelled'] };
+    else filter.status = String(status);
+  }
+  if (reconciliationStatus && reconciliationStatus !== 'all') {
+    if (reconciliationStatus === 'unreconciled') {
+      filter.reconciliationStatus = { $in: ['pending', 'unmatched', 'amount_mismatch'] };
+    } else {
+      filter.reconciliationStatus = String(reconciliationStatus);
+    }
+  }
   if (category === 'saas') {
     filter.paymentCategory = { $in: ['subscription', 'unit_upgrade', 'subscription_renewal'] };
   } else if (category === 'rental') {
@@ -151,16 +163,17 @@ exports.listPayments = async (req, res) => {
         .select('-metadata')
         .populate('landlordId', 'name email phone')
         .populate('subscriptionId', 'planCode planName billingCycle')
+        .populate('invoiceId', 'invoiceNumber status totalAmount amountPaid balanceDue')
         .sort({ createdAt: -1 })
         .limit(300)
         .lean(),
       includeWorkspacePayments
         ? Payment.find(ledgerFilter)
-            .populate('user', 'name email phone')
-            .populate('unitId', 'unitNumber propertyId')
-            .sort({ date: -1, createdAt: -1 })
-            .limit(300)
-            .lean()
+          .populate('user', 'name email phone')
+          .populate('unitId', 'unitNumber propertyId')
+          .sort({ date: -1, createdAt: -1 })
+          .limit(300)
+          .lean()
         : Promise.resolve([]),
       PaymentTransaction.aggregate([
         { $match: filter },
@@ -174,15 +187,15 @@ exports.listPayments = async (req, res) => {
       ]),
       includeWorkspacePayments
         ? Payment.aggregate([
-            { $match: ledgerFilter },
-            {
-              $group: {
-                _id: '$status',
-                count: { $sum: 1 },
-                volume: { $sum: '$amount' }
-              }
+          { $match: ledgerFilter },
+          {
+            $group: {
+              _id: '$status',
+              count: { $sum: 1 },
+              volume: { $sum: '$amount' }
             }
-          ])
+          }
+        ])
         : Promise.resolve([])
     ]);
 
@@ -379,11 +392,11 @@ exports.getPaymentDetail = async (req, res) => {
 
     const receipt = rawReceipt
       ? {
-          ...rawReceipt,
-          tenantId: undefined,
-          recipientName: isSub ? rawReceipt.recipientName : 'Tenant Protected (ODPP)',
-          recipientEmail: isSub ? rawReceipt.recipientEmail : ''
-        }
+        ...rawReceipt,
+        tenantId: undefined,
+        recipientName: isSub ? rawReceipt.recipientName : 'Tenant Protected (ODPP)',
+        recipientEmail: isSub ? rawReceipt.recipientEmail : ''
+      }
       : null;
 
     res.json({ transaction: sanitizedTxn, invoice, callbacks, allocations, receipt });
@@ -433,6 +446,373 @@ exports.reversePayment = async (req, res) => {
     res.json({ success: true, transaction: txn });
   } catch (err) {
     res.status(400).json({ message: err.message || 'Failed to reverse payment' });
+  }
+};
+
+exports.requeuePayment = async (req, res) => {
+  try {
+    const txn = await PaymentTransaction.findById(req.params.id);
+    if (!txn) return res.status(404).json({ message: 'Transaction not found' });
+
+    const note = String(req.body?.reason || req.body?.note || 'Manual webhook/ledger requeue triggered by Super Admin').trim();
+    const prevState = { status: txn.status, reconciliationStatus: txn.reconciliationStatus };
+
+    let gatewayCheck = null;
+    let replayedCallbacks = 0;
+
+    // Attempt gateway verification if applicable
+    if (!['mpesa_c2b', 'manual'].includes(txn.provider) && txn.status !== 'paid') {
+      try {
+        gatewayCheck = await PaymentService.verifyTransactionStatus(txn._id);
+      } catch (verifyErr) {
+        gatewayCheck = { error: verifyErr.message };
+      }
+    }
+
+    // Re-flag any failed or unmatched callbacks tied to this transaction or accountReference for reprocessing
+    const cbUpdate = await PaymentCallback.updateMany(
+      {
+        $or: [
+          { transactionId: txn._id },
+          ...(txn.accountReference ? [{ accountReference: txn.accountReference }] : []),
+          ...(txn.providerReference ? [{ providerReference: txn.providerReference }] : [])
+        ],
+        processingStatus: { $in: ['unmatched', 'failed_status', 'amount_mismatch'] }
+      },
+      {
+        $set: {
+          processingStatus: 'received',
+          processingMessage: `Requeued for reconciliation by Super Admin: ${note}`,
+          updatedAt: new Date()
+        }
+      }
+    );
+    replayedCallbacks = cbUpdate.modifiedCount || 0;
+
+    // Reload fresh copy and append requeue metadata
+    const freshTxn = await PaymentTransaction.findById(txn._id);
+    if (freshTxn) {
+      if (freshTxn.status === 'failed' || freshTxn.status === 'unmatched') {
+        freshTxn.status = 'processing';
+        freshTxn.reconciliationStatus = 'pending';
+      } else if (freshTxn.reconciliationStatus === 'unmatched' || freshTxn.reconciliationStatus === 'amount_mismatch') {
+        freshTxn.reconciliationStatus = 'pending';
+      }
+      const meta = (freshTxn.metadata && typeof freshTxn.metadata === 'object') ? { ...freshTxn.metadata } : {};
+      const history = Array.isArray(meta.requeueHistory) ? meta.requeueHistory : [];
+      history.push({
+        at: new Date().toISOString(),
+        actorId: String(req.user._id),
+        note,
+        replayedCallbacks,
+        gatewayResult: gatewayCheck?.transaction?.status || gatewayCheck?.error || 'queued'
+      });
+      meta.requeueHistory = history.slice(-20);
+      freshTxn.metadata = meta;
+      freshTxn.updatedAt = new Date();
+      await freshTxn.save();
+    }
+
+    await logAdminAction({
+      req,
+      action: 'PAYMENT_REQUEUED',
+      category: 'payment',
+      targetType: 'PaymentTransaction',
+      targetId: String(txn._id),
+      details: `Requeued transaction ${txn.internalTransactionId} (${txn.provider}) for webhook/ledger sync (${replayedCallbacks} callback(s) re-triggered). ${note}`,
+      previousState: prevState,
+      newState: {
+        status: freshTxn?.status || txn.status,
+        reconciliationStatus: freshTxn?.reconciliationStatus || txn.reconciliationStatus,
+        replayedCallbacks
+      }
+    });
+
+    res.json({
+      success: true,
+      transaction: freshTxn || txn,
+      replayedCallbacks,
+      gatewayCheck: gatewayCheck?.error ? { warning: gatewayCheck.error } : { status: freshTxn?.status || txn.status },
+      message: `Transaction ${txn.internalTransactionId} requeued (${replayedCallbacks} callback(s) re-triggered).`
+    });
+  } catch (err) {
+    res.status(400).json({ message: err.message || 'Failed to requeue payment transaction' });
+  }
+};
+
+exports.updatePayment = async (req, res) => {
+  try {
+    const txn = await PaymentTransaction.findById(req.params.id);
+    if (!txn) return res.status(404).json({ message: 'Transaction not found' });
+
+    const {
+      providerReference,
+      accountReference,
+      paymentMethodDetail,
+      amountPaid,
+      status,
+      reconciliationStatus,
+      landlordId,
+      invoiceNumber,
+      invoiceId,
+      notes = '',
+      reason = ''
+    } = req.body || {};
+
+    const prevState = {
+      providerReference: txn.providerReference,
+      accountReference: txn.accountReference,
+      amountPaid: txn.amountPaid,
+      status: txn.status,
+      reconciliationStatus: txn.reconciliationStatus,
+      landlordId: txn.landlordId ? String(txn.landlordId) : null,
+      invoiceId: txn.invoiceId ? String(txn.invoiceId) : null
+    };
+
+    if (providerReference !== undefined) {
+      const cleanRef = String(providerReference).trim();
+      txn.providerReference = cleanRef || undefined;
+    }
+    if (accountReference !== undefined && String(accountReference).trim()) {
+      txn.accountReference = String(accountReference).trim();
+    }
+    if (paymentMethodDetail !== undefined) {
+      txn.paymentMethodDetail = String(paymentMethodDetail).trim();
+    }
+    if (amountPaid !== undefined && amountPaid !== '') {
+      const numericPaid = Number(amountPaid);
+      if (!Number.isNaN(numericPaid) && numericPaid >= 0) {
+        txn.amountPaid = numericPaid;
+      }
+    }
+
+    // Optional landlord reassignment
+    if (landlordId && isValidObjectId(String(landlordId))) {
+      const landlordDoc = await User.findById(landlordId).select('_id name email').lean();
+      if (!landlordDoc) return res.status(404).json({ message: 'Target landlord not found' });
+      txn.landlordId = landlordDoc._id;
+    }
+
+    // Optional invoice reassignment by ID or invoiceNumber
+    let linkedInvoice = null;
+    if (invoiceId && isValidObjectId(String(invoiceId))) {
+      linkedInvoice = await Invoice.findById(invoiceId);
+      if (!linkedInvoice) return res.status(404).json({ message: 'Target invoice not found' });
+      txn.invoiceId = linkedInvoice._id;
+    } else if (invoiceNumber && String(invoiceNumber).trim()) {
+      linkedInvoice = await Invoice.findOne({ invoiceNumber: String(invoiceNumber).trim() });
+      if (!linkedInvoice) return res.status(404).json({ message: `Invoice "${invoiceNumber}" not found` });
+      txn.invoiceId = linkedInvoice._id;
+    } else if (txn.invoiceId) {
+      linkedInvoice = await Invoice.findById(txn.invoiceId);
+    }
+
+    // Map friendly override statuses (Settled, Partial, Disputed) to schema enums
+    const statusMap = {
+      settled: 'paid',
+      paid: 'paid',
+      partial: 'processing',
+      processing: 'processing',
+      disputed: 'unmatched',
+      unmatched: 'unmatched',
+      pending: 'pending',
+      failed: 'failed',
+      reversed: 'reversed',
+      refunded: 'refunded',
+      cancelled: 'cancelled'
+    };
+
+    let overrideLabel = '';
+    if (status && String(status).trim()) {
+      const key = String(status).trim().toLowerCase();
+      overrideLabel = key;
+      if (!statusMap[key]) {
+        return res.status(400).json({ message: `Unsupported status override: ${status}` });
+      }
+      txn.status = statusMap[key];
+      if (key === 'settled' || key === 'paid') {
+        txn.paidAt = txn.paidAt || new Date();
+        txn.verifiedAt = new Date();
+        txn.reconciledAt = new Date();
+        if (!txn.amountPaid || txn.amountPaid <= 0) txn.amountPaid = txn.amount;
+        if (!reconciliationStatus) txn.reconciliationStatus = 'reconciled';
+      } else if (key === 'partial') {
+        if (!reconciliationStatus) txn.reconciliationStatus = 'amount_mismatch';
+      } else if (key === 'disputed' || key === 'unmatched') {
+        if (!reconciliationStatus) txn.reconciliationStatus = 'unmatched';
+      } else if (key === 'reversed' || key === 'refunded') {
+        txn.reversedAt = txn.reversedAt || new Date();
+        if (!reconciliationStatus) txn.reconciliationStatus = 'reversed';
+      }
+    }
+
+    const allowedRecon = ['pending', 'reconciled', 'unmatched', 'amount_mismatch', 'reversed'];
+    if (reconciliationStatus && allowedRecon.includes(String(reconciliationStatus))) {
+      txn.reconciliationStatus = String(reconciliationStatus);
+      if (txn.reconciliationStatus === 'reconciled') {
+        txn.reconciledAt = new Date();
+      }
+    }
+
+    const auditNote = String(notes || reason || '').trim();
+    const meta = (txn.metadata && typeof txn.metadata === 'object') ? { ...txn.metadata } : {};
+    if (overrideLabel === 'partial' || overrideLabel === 'disputed') {
+      meta.manualStatusLabel = overrideLabel;
+    } else if (status) {
+      delete meta.manualStatusLabel;
+    }
+    const updatesLog = Array.isArray(meta.manualUpdates) ? meta.manualUpdates : [];
+    updatesLog.push({
+      at: new Date().toISOString(),
+      actorId: String(req.user._id),
+      note: auditNote || 'Manual payment metadata/status update',
+      overrideLabel: overrideLabel || txn.status
+    });
+    meta.manualUpdates = updatesLog.slice(-20);
+    txn.metadata = meta;
+    txn.updatedAt = new Date();
+    await txn.save();
+
+    // Sync linked invoice if payment was manually settled or marked partial
+    if (linkedInvoice && ['settled', 'paid', 'partial'].includes(overrideLabel)) {
+      const paidVal = Number(txn.amountPaid || txn.amount || 0);
+      if (overrideLabel === 'settled' || overrideLabel === 'paid') {
+        linkedInvoice.amountPaid = Math.max(Number(linkedInvoice.amountPaid || 0), paidVal, Number(linkedInvoice.totalAmount || 0));
+        linkedInvoice.balanceDue = 0;
+        linkedInvoice.status = 'paid';
+        linkedInvoice.paidAt = linkedInvoice.paidAt || new Date();
+      } else if (overrideLabel === 'partial') {
+        linkedInvoice.amountPaid = Math.min(Number(linkedInvoice.totalAmount || paidVal), paidVal);
+        linkedInvoice.balanceDue = Math.max(0, Number(linkedInvoice.totalAmount || 0) - linkedInvoice.amountPaid);
+        linkedInvoice.status = linkedInvoice.balanceDue > 0 ? 'partial' : 'paid';
+      }
+      linkedInvoice.updatedAt = new Date();
+      await linkedInvoice.save();
+    }
+
+    await FinancialAuditEntry.create({
+      entryType: 'manual_adjustment',
+      landlordId: txn.landlordId,
+      invoiceId: txn.invoiceId || undefined,
+      transactionId: txn._id,
+      amount: Number(txn.amountPaid || txn.amount || 0),
+      currency: txn.currency || 'KES',
+      direction: 'credit',
+      reference: txn.providerReference || txn.internalTransactionId,
+      previousStatus: prevState.status,
+      newStatus: txn.status,
+      actorId: req.user._id,
+      reason: auditNote || 'Super Admin manual payment metadata/status update'
+    });
+
+    await logAdminAction({
+      req,
+      action: 'PAYMENT_UPDATED',
+      category: 'payment',
+      targetType: 'PaymentTransaction',
+      targetId: String(txn._id),
+      details: `Manually updated transaction ${txn.internalTransactionId} (ref=${txn.providerReference || '—'}, status=${txn.status}, recon=${txn.reconciliationStatus})${auditNote ? `: ${auditNote}` : ''}`,
+      previousState: prevState,
+      newState: {
+        providerReference: txn.providerReference,
+        accountReference: txn.accountReference,
+        amountPaid: txn.amountPaid,
+        status: txn.status,
+        reconciliationStatus: txn.reconciliationStatus
+      }
+    });
+
+    res.json({ success: true, transaction: txn });
+  } catch (err) {
+    res.status(400).json({ message: err.message || 'Failed to update payment record' });
+  }
+};
+
+exports.bulkPaymentAction = async (req, res) => {
+  try {
+    const { action = '', transactionIds = [], reason = '' } = req.body || {};
+    if (!Array.isArray(transactionIds) || transactionIds.length === 0) {
+      return res.status(400).json({ message: 'Select at least one gateway transaction for bulk action.' });
+    }
+    const validIds = transactionIds
+      .map((id) => String(id))
+      .filter((id) => !id.startsWith('pay_') && isValidObjectId(id))
+      .slice(0, 50);
+
+    if (validIds.length === 0) {
+      return res.status(400).json({ message: 'No eligible gateway transactions selected.' });
+    }
+
+    if (action === 'reverse' && String(reason).trim().length < 4) {
+      return res.status(400).json({ message: 'An explicit audit reason (min 4 chars) is required for bulk reversals.' });
+    }
+
+    let succeeded = 0;
+    const errors = [];
+
+    for (const id of validIds) {
+      try {
+        if (action === 'reverse') {
+          await PaymentService.handleReversal({
+            transactionId: id,
+            reason: String(reason).trim(),
+            actorId: req.user._id
+          });
+          succeeded += 1;
+        } else if (action === 'requeue') {
+          const txn = await PaymentTransaction.findById(id);
+          if (txn) {
+            if (['failed', 'unmatched'].includes(txn.status)) txn.status = 'processing';
+            if (['unmatched', 'amount_mismatch'].includes(txn.reconciliationStatus)) txn.reconciliationStatus = 'pending';
+            txn.updatedAt = new Date();
+            await txn.save();
+            await PaymentCallback.updateMany(
+              { transactionId: txn._id, processingStatus: { $in: ['unmatched', 'failed_status', 'amount_mismatch'] } },
+              { $set: { processingStatus: 'received', processingMessage: `Bulk requeued: ${reason || 'Admin bulk action'}`, updatedAt: new Date() } }
+            );
+            succeeded += 1;
+          }
+        } else if (action === 'mark_reconciled') {
+          const txn = await PaymentTransaction.findById(id);
+          if (txn) {
+            txn.reconciliationStatus = 'reconciled';
+            txn.reconciledAt = new Date();
+            if (txn.status === 'pending' || txn.status === 'processing' || txn.status === 'unmatched') {
+              txn.status = 'paid';
+              txn.paidAt = txn.paidAt || new Date();
+              if (!txn.amountPaid || txn.amountPaid <= 0) txn.amountPaid = txn.amount;
+            }
+            txn.updatedAt = new Date();
+            await txn.save();
+            succeeded += 1;
+          }
+        } else {
+          return res.status(400).json({ message: `Unsupported bulk action: ${action}` });
+        }
+      } catch (itemErr) {
+        errors.push({ id, message: itemErr.message });
+      }
+    }
+
+    await logAdminAction({
+      req,
+      action: `PAYMENT_BULK_${String(action).toUpperCase()}`,
+      category: 'payment',
+      targetType: 'PaymentTransaction',
+      details: `Executed bulk "${action}" on ${succeeded}/${validIds.length} transaction(s)${reason ? `: ${reason}` : ''}`,
+      newState: { action, requested: validIds.length, succeeded, failed: errors.length }
+    });
+
+    res.json({
+      success: true,
+      action,
+      requested: validIds.length,
+      succeeded,
+      failed: errors.length,
+      errors
+    });
+  } catch (err) {
+    res.status(400).json({ message: err.message || 'Bulk payment action failed' });
   }
 };
 
