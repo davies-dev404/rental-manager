@@ -74,7 +74,7 @@ function evaluateMaintenanceState(doc, nowInput = new Date()) {
     endAt: hasValidEnd ? endDate.toISOString() : null,
     timezone: doc?.timezone || 'Africa/Nairobi',
     platformName: doc?.platformName || 'MakaziFlow',
-    supportEmail: doc?.supportEmail || 'info@afrinextech.co.ke',
+    supportEmail: doc?.supportEmail || 'support@makaziflow.co.ke',
     supportPhone: doc?.supportPhone || '0790264792'
   };
 }

@@ -17,5 +17,5 @@ Disallow: /documents/*
 Disallow: /reports
 Disallow: /reports/*
 
-Sitemap: https://makaziflow.afrinextech.co.ke/sitemap.xml
+Sitemap: https://makaziflow.co.ke/sitemap.xml
 

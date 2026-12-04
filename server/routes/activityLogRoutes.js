@@ -3,6 +3,7 @@ const router = express.Router();
 const ActivityLog = require('../models/ActivityLog');
 const { protect } = require('../middleware/authMiddleware');
 const { pickAllowed } = require('../middleware/securityMiddleware');
+const { getDemoFilter, isDemoUser } = require('../utils/demoFilter');
 
 // Get account-specific logs for current logged-in user
 router.get('/', protect, async (req, res) => {
@@ -21,6 +22,7 @@ router.get('/', protect, async (req, res) => {
       ? currentUserEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       : null;
     const query = {
+      ...getDemoFilter(req.user),
       $or: [
         ...(currentUserId ? [{ userId: currentUserId }] : []),
         ...(escapedEmail ? [{ userEmail: new RegExp(`^${escapedEmail}$`, 'i') }] : [])
@@ -40,6 +42,7 @@ router.get('/', protect, async (req, res) => {
           description: `Account-specific audit tracking enabled for ${currentUserName || currentUserEmail || 'account'}. Property updates, payments, and system changes are tracked here.`,
           type: 'auth',
           status: 'success',
+          isDemo: isDemoUser(req.user),
           timestamp: new Date()
         }
       ];
@@ -71,6 +74,7 @@ router.post('/', protect, async (req, res) => {
       description,
       type: type || 'general',
       status: status || 'success',
+      isDemo: isDemoUser(req.user),
       timestamp: new Date()
     });
     res.status(201).json(log);

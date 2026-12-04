@@ -10,6 +10,7 @@ const { idempotencyMiddleware } = require('../middleware/idempotencyMiddleware')
 const { resolveLandlordId } = require('../middleware/subscriptionMiddleware');
 const { reserveUnitSlot, releaseUnitSlot } = require('../services/subscriptionService');
 const logActivity = require('../utils/logActivity');
+const { getDemoFilter, isDemoUser } = require('../utils/demoFilter');
 
 const ALLOWED_UNIT_FIELDS = [
   'propertyId',
@@ -31,12 +32,15 @@ router.get('/', protect, async (req, res) => {
   try {
     const { propertyId } = req.query;
     const Property = require('../models/Property');
+    const demoFilter = getDemoFilter(req.user);
     const userProperties = await Property.find({ 
-      $or: [{ user: req.user.id }, { caretakerId: req.user.id }] 
+      $or: [{ user: req.user.id }, { caretakerId: req.user.id }],
+      ...demoFilter
     }).select('_id');
     const propIds = userProperties.map(p => p._id);
 
     let query = {
+      ...demoFilter,
       $or: [
         { user: req.user.id },
         { propertyId: { $in: propIds } }
@@ -44,7 +48,7 @@ router.get('/', protect, async (req, res) => {
     };
     if (propertyId && propertyId !== '[object Object]' && propertyId.trim() !== '') {
       if (mongoose.Types.ObjectId.isValid(propertyId)) {
-        query = { propertyId, $or: query.$or };
+        query = { propertyId, ...demoFilter, $or: query.$or };
       }
     }
     const units = await Unit.find(query).populate('propertyId', 'name location');
@@ -60,12 +64,15 @@ router.get('/', protect, async (req, res) => {
 router.post('/', protect, admin, idempotencyMiddleware('unit_create'), async (req, res) => {
   let slotReserved = false;
   let landlordId = req.user._id || req.user.id;
+  const inDemoMode = isDemoUser(req.user);
   try {
     landlordId = await resolveLandlordId(req);
 
-    // 1. Atomic concurrency-safe check & reservation against purchased unit limit
-    await reserveUnitSlot(landlordId);
-    slotReserved = true;
+    // 1. Atomic concurrency-safe check & reservation against purchased unit limit (Live mode only)
+    if (!inDemoMode) {
+      await reserveUnitSlot(landlordId);
+      slotReserved = true;
+    }
 
     const payload = pickAllowed(req.body, ALLOWED_UNIT_FIELDS);
     const tenantIdToAssign = req.body?.tenantId;
@@ -96,7 +103,7 @@ router.post('/', protect, admin, idempotencyMiddleware('unit_create'), async (re
       payload.status = 'occupied';
     }
 
-    const unit = await Unit.create({ ...payload, user: landlordId });
+    const unit = await Unit.create({ ...payload, user: landlordId, isDemo: inDemoMode });
 
     // If a verified owned tenant was chosen during creation, link them
     if (validTenantToAssign) {
@@ -207,7 +214,9 @@ router.delete('/:id', protect, admin, validateObjectId('id'), async (req, res) =
     await Tenant.updateMany({ unitId: unit._id, user: req.user.id }, { $unset: { unitId: "" } });
 
     await unit.deleteOne();
-    await releaseUnitSlot(unit.user || req.user.id);
+    if (!unit.isDemo) {
+      await releaseUnitSlot(unit.user || req.user.id);
+    }
     await logActivity(req.user, 'Delete Unit', `Deleted unit "${uNum}"`, 'unit', 'warning');
     res.json({ message: 'Unit removed' });
   } catch (error) {

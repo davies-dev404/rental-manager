@@ -8,6 +8,7 @@ const logActivity = require('../utils/logActivity');
 const { protect } = require('../middleware/authMiddleware');
 const { validateObjectId, pickAllowed, isValidObjectId } = require('../middleware/securityMiddleware');
 const { idempotencyMiddleware } = require('../middleware/idempotencyMiddleware');
+const { getDemoFilter, isDemoUser } = require('../utils/demoFilter');
 
 const ALLOWED_TENANT_FIELDS = [
   'name', 'email', 'phone', 'nationalId', 'unitId', 'propertyId', 'rentAmount',
@@ -22,7 +23,8 @@ router.get('/', protect, async (req, res) => {
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
 
-    let tenantQuery = Tenant.find({ user: req.user.id }).populate({
+    const demoFilter = getDemoFilter(req.user);
+    let tenantQuery = Tenant.find({ user: req.user.id, ...demoFilter }).populate({
       path: 'unitId',
       select: 'unitNumber rentAmount propertyId',
       populate: {
@@ -46,6 +48,7 @@ router.get('/', protect, async (req, res) => {
     const payments = tenantIds.length > 0
       ? await Payment.find({
           user: req.user.id,
+          ...demoFilter,
           tenantId: { $in: tenantIds },
           date: { $gte: startOfMonth, $lte: endOfMonth }
         }).select('tenantId amount rentAmount utilityAmount status').lean()
@@ -181,7 +184,7 @@ router.post('/', protect, idempotencyMiddleware('tenant_register'), async (req, 
       payload.depositType = payload.deposits?.[0]?.type || 'Rent Deposit';
     }
 
-    const tenant = await Tenant.create({ ...payload, user: req.user.id });
+    const tenant = await Tenant.create({ ...payload, user: req.user.id, isDemo: isDemoUser(req.user) });
 
     // If unit assigned (already verified ownership above), update unit status to occupied
     if (tenant.unitId) {

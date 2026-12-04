@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 
-const BASE_URL = "https://makaziflow.afrinextech.co.ke";
+const BASE_URL = "https://makaziflow.co.ke";
 const DEFAULT_TITLE = "MakaziFlow - Property Management Software in Busia & Kenya";
-const DEFAULT_DESC = "MakaziFlow is rental property management software built in Busia, Kenya. Automate M-Pesa & Pesaflow rent collection, digital leases, utility billing, and financial reporting. Contact: info@afrinextech.co.ke | 0790264792.";
+const DEFAULT_DESC = "MakaziFlow is rental property management software built in Busia, Kenya by AfriNexTech. Automate M-Pesa & Pesaflow rent collection, digital leases, utility billing, and financial reporting. Contact: info@makaziflow.co.ke | support@makaziflow.co.ke | 0790264792.";
 const DEFAULT_KEYWORDS = "MakaziFlow, property management software Kenya, rental management Busia, rental management Kenya, Pesaflow M-Pesa rent collection, landlord software Kenya, tenant billing system, property managers Kenya, AfrinexTech";
 const DEFAULT_OG_IMAGE = `${BASE_URL}/opengraph.jpg`;
 
@@ -116,9 +116,9 @@ export default function SEO({
         {
           "@type": "Organization",
           "@id": "https://afrinextech.co.ke/#organization",
-          "name": "MakaziFlow by AfrinexTech",
-          "url": BASE_URL,
-          "email": "info@afrinextech.co.ke",
+          "name": "AfriNexTech",
+          "url": "https://afrinextech.co.ke",
+          "email": "info@makaziflow.co.ke",
           "telephone": "+254790264792",
           "address": {
             "@type": "PostalAddress",
@@ -129,7 +129,7 @@ export default function SEO({
           "contactPoint": {
             "@type": "ContactPoint",
             "telephone": "+254790264792",
-            "email": "info@afrinextech.co.ke",
+            "email": "support@makaziflow.co.ke",
             "contactType": "customer support",
             "areaServed": "KE"
           }

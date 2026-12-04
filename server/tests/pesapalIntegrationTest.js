@@ -17,7 +17,7 @@ process.env.PESAPAL_SANDBOX_CONSUMER_SECRET = 'sandbox_consumer_secret_001';
 process.env.PESAPAL_PRODUCTION_CONSUMER_KEY = 'prod_consumer_key_001';
 process.env.PESAPAL_PRODUCTION_CONSUMER_SECRET = 'prod_consumer_secret_001';
 process.env.PESAPAL_IPN_URL = 'https://rental-manager-1-7jmg.onrender.com/api/v2/payments/webhooks/pesapal';
-process.env.PESAPAL_CALLBACK_URL = 'https://makaziflow.afrinextech.co.ke/billing';
+process.env.PESAPAL_CALLBACK_URL = 'https://makaziflow.co.ke/billing';
 
 const assert = require('assert');
 const http = require('http');

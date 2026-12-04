@@ -16,13 +16,15 @@ const logActivity = require('../utils/logActivity');
 const { getCorporateReminderEmailBody, getEmailTemplate } = require('../utils/emailTemplates');
 const { getUserBusinessProfile } = require('../utils/getUserBusinessProfile');
 const { createAndSendEmailCampaign } = require('../utils/brevoService');
+const { getDemoFilter, isDemoUser } = require('../utils/demoFilter');
 
 // Get all project communications unified for the landlord (Reminders + Project Emails/SMS + Receipts)
 router.get('/', protect, async (req, res) => {
   try {
     const userId = req.user._id || req.user.id;
+    const demoFilter = getDemoFilter(req.user);
     const [reminders, commLogs, emailedReceipts] = await Promise.all([
-      Reminder.find({ user: userId })
+      Reminder.find({ user: userId, ...demoFilter })
         .populate({
           path: 'tenantId',
           select: 'name email phone unitId',
@@ -382,7 +384,8 @@ router.post('/', protect, async (req, res) => {
         },
         description,
         status: finalStatus,
-        user: req.user.id
+        user: req.user.id,
+        isDemo: isDemoUser(req.user)
       });
 
       await logActivity(
@@ -516,7 +519,8 @@ router.post('/', protect, async (req, res) => {
         },
         description,
         status: remStatus,
-        user: req.user.id
+        user: req.user.id,
+        isDemo: isDemoUser(req.user)
       });
       createdReminders.push(rem);
     }

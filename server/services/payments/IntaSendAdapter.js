@@ -244,7 +244,7 @@ class IntaSendAdapter extends PaymentAdapter {
 
     const normalizedPhone = this.normalizeKenyanPhone(customerPhone);
     const { first_name, last_name } = this.splitCustomerName(customerName);
-    const email = (customerEmail || '').trim() || `${accountReference.toLowerCase()}@makaziflow.afrinextech.co.ke`;
+    const email = (customerEmail || '').trim() || `${accountReference.toLowerCase()}@makaziflow.co.ke`;
 
     // 1. Direct M-Pesa STK Push if explicitly selected and phone number provided
     if (paymentChannel === 'mpesa_stk') {

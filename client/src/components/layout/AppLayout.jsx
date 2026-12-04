@@ -77,13 +77,13 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
         await api.seedDemoMode();
         toast({
           title: "Demo Mode Activated 🚀",
-          description: "Sample Kenyan properties and tenants loaded into your workspace."
+          description: "Sample Kenyan properties & tenants loaded. Your live data remains safely preserved."
         });
       } else {
         await api.clearDemoMode();
         toast({
           title: "Live Mode Active 🎉",
-          description: "Sample data cleared. Ready for your real properties."
+          description: "Sample demo data cleared. Your real properties and records are restored."
         });
       }
       setIsDemoMode(next);
@@ -735,7 +735,7 @@ export default function AppLayout({ children }) {
               <button
                 type="button"
                 onClick={async () => {
-                  if (!window.confirm("Switch to Live Mode? This will clear the sample demo properties and tenants so you can start managing your real properties.")) return;
+                  if (!window.confirm("Exit Demo Mode and return to your Live workspace? Only sample demo data will be cleared; your real properties, tenants, and payments remain safe.")) return;
                   try {
                     await api.clearDemoMode();
                     localStorage.setItem("dwello_demo_mode", "false");
@@ -754,7 +754,7 @@ export default function AppLayout({ children }) {
                 className="bg-white text-teal-800 hover:bg-slate-100 font-bold px-3 py-1 rounded text-[11px] shadow-xs transition cursor-pointer flex items-center gap-1.5"
               >
                 <Zap className="w-3 h-3 text-teal-600" />
-                <span>Switch to Live Mode (Clear Data)</span>
+                <span>Exit Demo Mode (Return to Live)</span>
               </button>
             </div>
           </div>
@@ -766,7 +766,11 @@ export default function AppLayout({ children }) {
             {children}
           </div>
           <footer className="mt-8 pt-4 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
-            © {new Date().getFullYear()} MakaziFlow. All rights reserved.
+            © {new Date().getFullYear()} MakaziFlow. All rights reserved. A product of{" "}
+            <a href="https://afrinextech.co.ke" target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200">
+              AfriNexTech
+            </a>
+            .
           </footer>
         </main>
       </div>

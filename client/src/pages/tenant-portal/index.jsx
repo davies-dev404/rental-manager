@@ -481,7 +481,7 @@ export default function TenantPortalPage() {
                 </p>
               )}
               <div className="pt-3 border-t text-[11px] text-slate-500">
-                Support Desk: 0790264792 · info@afrinextech.co.ke
+                Support Desk: 0790264792 · support@makaziflow.co.ke
               </div>
             </CardContent>
           </Card>

@@ -360,7 +360,7 @@ export default function LandingPage() {
     },
     {
       q: "Do you provide support and onboarding?",
-      a: "Yes, our Busia-based support team serves landlords across Kenya via email (info@afrinextech.co.ke), WhatsApp, and phone (0790264792) from 8:00 AM to 7:00 PM (EAT). We also offer live online and on-site onboarding."
+      a: "Yes, our Busia-based support team serves landlords across Kenya via email (support@makaziflow.co.ke), WhatsApp, and phone (0790264792) from 8:00 AM to 7:00 PM (EAT). We also offer live online and on-site onboarding."
     },
     {
       q: "Can I get a free trial before paying?",
@@ -373,7 +373,7 @@ export default function LandingPage() {
       <SEO
         title="MakaziFlow - Property Management Software in Busia & Kenya"
         canonicalPath="/"
-        description="MakaziFlow is rental property management software built in Busia, Kenya. Automate M-Pesa & Pesaflow rent collection, invoicing, Kenyan PDF leases, and financial reporting. Contact: info@afrinextech.co.ke | 0790264792."
+        description="MakaziFlow is rental property management software built in Busia, Kenya by AfriNexTech. Automate M-Pesa & Pesaflow rent collection, invoicing, Kenyan PDF leases, and financial reporting. Contact: info@makaziflow.co.ke | support@makaziflow.co.ke | 0790264792."
         aggregateRating={
           googleReviews.userRatingCount > 0 && googleReviews.rating
             ? { ratingValue: googleReviews.rating, reviewCount: googleReviews.userRatingCount }
@@ -477,7 +477,7 @@ export default function LandingPage() {
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
                   </div>
                   <div className="mx-auto rounded-md bg-white px-4 py-0.5 text-[11px] font-medium text-slate-500 border border-slate-200/60 shadow-2xs">
-                    app.makaziflow.afrinextech.co.ke
+                    app.makaziflow.co.ke
                   </div>
                 </div>
                 <img
@@ -1079,7 +1079,7 @@ export default function LandingPage() {
               </a>
             ) : (
               <a
-                href="mailto:info@afrinextech.co.ke?subject=MakaziFlow%20Feedback"
+                href="mailto:info@makaziflow.co.ke?subject=MakaziFlow%20Feedback"
                 className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-50 hover:bg-slate-100 px-4 py-2 text-xs font-bold text-slate-800 transition shrink-0"
               >
                 <Mail className="w-3.5 h-3.5 text-[#2546e8]" />
@@ -1241,15 +1241,15 @@ export default function LandingPage() {
             </div>
 
             <a
-              href="mailto:info@afrinextech.co.ke"
+              href="mailto:support@makaziflow.co.ke"
               className="rounded-2xl border border-slate-200 bg-white p-4 flex items-center gap-3 shadow-2xs hover:border-[#2546e8]/50 transition"
             >
               <div className="h-10 w-10 rounded-xl bg-[#eef1ff] text-[#2546e8] flex items-center justify-center shrink-0">
                 <Mail className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Email</p>
-                <p className="text-sm font-bold text-slate-900 truncate">info@afrinextech.co.ke</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Email &amp; Support</p>
+                <p className="text-sm font-bold text-slate-900 truncate">support@makaziflow.co.ke</p>
               </div>
             </a>
 

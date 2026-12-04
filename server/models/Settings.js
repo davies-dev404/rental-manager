@@ -63,13 +63,13 @@ const settingsSchema = new mongoose.Schema({
               port: { type: Number, default: 587 },
               user: { type: String, default: '' },
               pass: { type: String, default: '' },
-              fromEmail: { type: String, default: 'info@afrinextech.co.ke' }
+              fromEmail: { type: String, default: 'info@makaziflow.co.ke' }
           },
           brevo: {
               apiKey: { type: String, default: '' },
               smtpUser: { type: String, default: '' },
               smtpKey: { type: String, default: '' },
-              senderEmail: { type: String, default: 'info@afrinextech.co.ke' }
+              senderEmail: { type: String, default: 'info@makaziflow.co.ke' }
           }
       },
       sms: {

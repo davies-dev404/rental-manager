@@ -23,6 +23,7 @@ const {
 
 const { sendPaymentReceipt, getPropertyNameForPayment } = require('../utils/sendPaymentReceipt');
 const { getUserBusinessProfile } = require('../utils/getUserBusinessProfile');
+const { getDemoFilter, isDemoUser } = require('../utils/demoFilter');
 const sendReceiptEmail = sendPaymentReceipt;
 
 // @desc    Get all payments
@@ -34,7 +35,7 @@ router.get('/', protect, async (req, res) => {
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
 
-    let q = Payment.find({ user: req.user.id })
+    let q = Payment.find({ user: req.user.id, ...getDemoFilter(req.user) })
       .populate('tenantId', 'name email phone')
       .populate({
         path: 'unitId',
@@ -238,7 +239,8 @@ router.post('/', protect, idempotencyMiddleware('manual_payment'), async (req, r
         reference: reference || req.body.transactionId || undefined,
         notes: req.body.notes || req.body.description || undefined,
         paidAt: isUnpaid ? undefined : new Date(),
-        user: req.user.id
+        user: req.user.id,
+        isDemo: isDemoUser(req.user)
     });
 
     const breakdownText = [

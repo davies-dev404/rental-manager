@@ -192,7 +192,7 @@ async function seedDemoDataForUser(user) {
   await Payment.insertMany(paymentRecords);
 
   // ─── 5. EXPENSES ─────────────────────────────────────────────────────────
-  await Expense.insertMany([
+  const expenseItems = [
     // Current month
     { title: 'Security Guards (Day & Night)',        category: 'Security',     amount: 28000, user: userId, propertyId: propKilimani._id, description: 'Monthly security guard patrol invoice — KK Security Services', date: d(0, 2) },
     { title: 'Bulk Water Utility Bill',              category: 'Utilities',    amount: 14500, user: userId, propertyId: propKilimani._id, description: 'Nairobi City Water & Sewerage Company — Main Account Meter',  date: d(0, 6) },
@@ -223,10 +223,11 @@ async function seedDemoDataForUser(user) {
     { title: 'Security Guards',                      category: 'Security',     amount: 28000, user: userId, propertyId: propKilimani._id, description: 'Monthly security guard patrol invoice',                        date: d(-4, 2) },
     { title: 'Annual Fire Safety Inspection',        category: 'Compliance',   amount: 18000, user: userId, propertyId: propKilimani._id, description: 'Nairobi County fire extinguisher servicing and compliance cert', date: d(-5, 15) },
     { title: 'Security Guards',                      category: 'Security',     amount: 28000, user: userId, propertyId: propKilimani._id, description: 'Monthly security guard patrol invoice',                        date: d(-5, 2) },
-  ]);
+  ];
+  await Expense.insertMany(expenseItems.map((e) => ({ ...e, isDemo: true })));
 
   // ─── 6. REMINDERS ────────────────────────────────────────────────────────
-  await Reminder.insertMany([
+  const reminderItems = [
     { title: 'Monthly Rent SMS Blast',                  type: 'rent_due',    method: 'sms',      frequency: '3days',  dueDate: d(1, 1),  recipientName: 'All Active Tenants',        description: 'Automated SMS notification for monthly rent billing cycle',                          status: 'pending', user: userId },
     { title: 'Lease Renewal — Brian Kiprop (B201)',     type: 'lease_expiry',method: 'email',    frequency: '30days', dueDate: d(4, 1),  recipientName: 'Brian Kiprop',              description: 'Lease for 3BR Penthouse B201 expires in 4 months. Initiate renewal discussions.', status: 'pending', user: userId },
     { title: 'Lease Renewal — James Otieno (P301)',     type: 'lease_expiry',method: 'email',    frequency: '30days', dueDate: d(4, 1),  recipientName: 'James Otieno',             description: 'Penthouse 301 lease renewal — high-value tenant, offer 5% increment.',          status: 'pending', user: userId },
@@ -235,7 +236,8 @@ async function seedDemoDataForUser(user) {
     { title: 'Lift Maintenance — Kilimani Heights',     type: 'maintenance', method: 'email',    frequency: '7days',  dueDate: d(3, 1),  recipientName: 'Schindler Kenya Ltd',       description: 'Book next quarterly preventive maintenance for the two passenger lifts',          status: 'pending', user: userId },
     { title: 'Faith Wanjiku — Partial Balance (A102)',  type: 'rent_due',    method: 'sms',      frequency: '1day',   dueDate: d(0, 20), recipientName: 'Faith Wanjiku',             description: 'Unit A102 — outstanding balance of KES 15,000 from partial payment this month', status: 'pending', user: userId },
     { title: 'Pool Chemical Restock — Karen Villas',    type: 'maintenance', method: 'email',    frequency: '7days',  dueDate: d(1, 10), recipientName: 'Karen Villas Caretaker',    description: 'Order chlorine and pH balancer for the two villa pools',                        status: 'pending', user: userId },
-  ]);
+  ];
+  await Reminder.insertMany(reminderItems.map((r) => ({ ...r, isDemo: true })));
 
   // ─── 7. ACTIVITY LOGS ────────────────────────────────────────────────────
   const logs = [
@@ -264,25 +266,94 @@ async function seedDemoDataForUser(user) {
     description: e.description,
     type: e.type,
     status: e.status,
+    isDemo: true,
     timestamp: new Date(Date.now() - e.daysAgo * 86400000)
   })));
 
   return { success: true, propertiesCount: 5, unitsCount: 22, tenantsCount: 16, paymentsCount: paymentRecords.length + 5, expensesCount: 26, remindersCount: 8 };
 }
 
+const DEMO_SAMPLE_PROPERTY_TUPLES = [
+  { name: 'Kilimani Heights Apartments', location: 'Argwings Kodhek Rd, Kilimani, Nairobi' },
+  { name: 'Westlands Executive Suites', location: 'Muthithi Rd, Westlands, Nairobi' },
+  { name: 'Roysambu Garden Court', location: 'Off Thika Superhighway, Roysambu, Nairobi' },
+  { name: 'Karen Ridge Villas', location: 'Karen Road, Karen, Nairobi' },
+  { name: 'Thika Road Mansions', location: 'Eastern Bypass, Ruiru, Kiambu' }
+];
+
 /**
- * Clears all demo data for a user when switching to live mode or resetting.
+ * Clears ONLY demo-flagged (and legacy seeded demo) data for a user when switching back to live mode.
+ * Real live portfolio records (isDemo: { $ne: true }) are NEVER touched or deleted.
  */
 async function clearDemoDataForUser(user, logAction = true) {
   const userId = user._id || user.id;
 
+  const demoProps = await Property.find({
+    user: userId,
+    $or: [
+      { isDemo: true },
+      ...DEMO_SAMPLE_PROPERTY_TUPLES.map((t) => ({ name: t.name, location: t.location }))
+    ]
+  }).select('_id').lean();
+  const demoPropIds = demoProps.map((p) => p._id);
+
+  const demoUnits = await Unit.find({
+    user: userId,
+    $or: [
+      { isDemo: true },
+      ...(demoPropIds.length ? [{ propertyId: { $in: demoPropIds } }] : [])
+    ]
+  }).select('_id').lean();
+  const demoUnitIds = demoUnits.map((u) => u._id);
+
+  const demoTenants = await Tenant.find({
+    user: userId,
+    $or: [
+      { isDemo: true },
+      ...(demoUnitIds.length ? [{ unitId: { $in: demoUnitIds } }] : [])
+    ]
+  }).select('_id').lean();
+  const demoTenantIds = demoTenants.map((t) => t._id);
+
   await Promise.all([
-    Property.deleteMany({ user: userId }),
-    Unit.deleteMany({ user: userId }),
-    Tenant.deleteMany({ user: userId }),
-    Payment.deleteMany({ user: userId }),
-    Expense.deleteMany({ user: userId }),
-    Reminder.deleteMany({ user: userId })
+    Property.deleteMany({
+      user: userId,
+      $or: [
+        { isDemo: true },
+        ...(demoPropIds.length ? [{ _id: { $in: demoPropIds } }] : [])
+      ]
+    }),
+    Unit.deleteMany({
+      user: userId,
+      $or: [
+        { isDemo: true },
+        ...(demoUnitIds.length ? [{ _id: { $in: demoUnitIds } }] : [])
+      ]
+    }),
+    Tenant.deleteMany({
+      user: userId,
+      $or: [
+        { isDemo: true },
+        ...(demoTenantIds.length ? [{ _id: { $in: demoTenantIds } }] : [])
+      ]
+    }),
+    Payment.deleteMany({
+      user: userId,
+      $or: [
+        { isDemo: true },
+        ...(demoUnitIds.length ? [{ unitId: { $in: demoUnitIds } }] : []),
+        ...(demoTenantIds.length ? [{ tenantId: { $in: demoTenantIds } }] : [])
+      ]
+    }),
+    Expense.deleteMany({
+      user: userId,
+      $or: [
+        { isDemo: true },
+        ...(demoPropIds.length ? [{ propertyId: { $in: demoPropIds } }] : [])
+      ]
+    }),
+    Reminder.deleteMany({ user: userId, isDemo: true }),
+    ActivityLog.deleteMany({ userId, isDemo: true })
   ]);
 
   if (logAction) {
@@ -291,9 +362,10 @@ async function clearDemoDataForUser(user, logAction = true) {
       userId: userId,
       userEmail: user.email,
       action: 'Demo Data Cleared',
-      description: 'All sample properties, units, tenants, and transactions removed to switch to a clean Live workspace.',
+      description: 'Sample demo properties, units, tenants, and transactions cleared. Live workspace records preserved.',
       type: 'system',
       status: 'info',
+      isDemo: false,
       timestamp: new Date()
     });
   }

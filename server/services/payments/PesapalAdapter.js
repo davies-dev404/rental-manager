@@ -323,7 +323,7 @@ class PesapalAdapter extends PaymentAdapter {
     const merchantRef = this.sanitizeMerchantReference(accountReference || internalTransactionId);
     const normalizedPhone = this.normalizeKenyanPhone(customerPhone);
     const { first_name, last_name } = this.splitCustomerName(customerName);
-    const email = (customerEmail || '').trim() || `${merchantRef.toLowerCase()}@makaziflow.afrinextech.co.ke`;
+    const email = (customerEmail || '').trim() || `${merchantRef.toLowerCase()}@makaziflow.co.ke`;
 
     try {
       const [token, notificationId] = await Promise.all([

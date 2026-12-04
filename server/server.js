@@ -45,6 +45,10 @@ const ALLOWED_CORS_ORIGINS = new Set([
   'http://127.0.0.1:5173',
   'https://rental-manager-gold.vercel.app',
   'https://rental-manager-1-7jmg.onrender.com',
+  'https://makaziflow.co.ke',
+  'https://www.makaziflow.co.ke',
+  'https://app.makaziflow.co.ke',
+  'https://msimamizi.makaziflow.co.ke',
   'https://afrinextech.co.ke',
   'https://www.afrinextech.co.ke',
   'https://makaziflow.afrinextech.co.ke',
@@ -67,6 +71,8 @@ const corsOptions = {
       const isTrustedHost =
         ALLOWED_CORS_ORIGINS.has(origin) ||
         host.endsWith('.vercel.app') ||
+        host === 'makaziflow.co.ke' ||
+        host.endsWith('.makaziflow.co.ke') ||
         host === 'afrinextech.co.ke' ||
         host.endsWith('.afrinextech.co.ke') ||
         host.endsWith('.onrender.com');
@@ -141,6 +147,10 @@ app.use(
           "https://*.dnstest.challenges.cloudflare.com",
           "https://dnstest.dev",
           "https://static.cloudflareinsights.com",
+          "https://makaziflow.co.ke",
+          "https://www.makaziflow.co.ke",
+          "https://app.makaziflow.co.ke",
+          "https://msimamizi.makaziflow.co.ke",
           "https://makaziflow.afrinextech.co.ke",
           "https://msimamizi.afrinextech.co.ke",
           "https://afrinextech.co.ke",

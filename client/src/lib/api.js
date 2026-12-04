@@ -10,7 +10,7 @@ const getApiUrl = () => {
     if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost')) {
       return '/api';
     }
-    // On live production domain (makaziflow.afrinextech.co.ke, msimamizi.afrinextech.co.ke),
+    // On live production domain (makaziflow.co.ke, makaziflow.afrinextech.co.ke, msimamizi.afrinextech.co.ke),
     // connect directly to the live Render backend.
     return RENDER_PROD_API;
   }

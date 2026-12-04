@@ -43,6 +43,7 @@ const reminderSchema = new mongoose.Schema({
     default: 'pending'
   },
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  isDemo: { type: Boolean, default: false, index: true },
   createdAt: {
     type: Date,
     default: Date.now

@@ -668,7 +668,7 @@ export default function BillingDashboardPage() {
             </Button>
             <div className="text-[11px] text-slate-300 space-y-1 pt-2 border-t border-white/10">
               <p>Billing Support Desk:</p>
-              <p className="font-semibold text-white">Tel: 0790264792 | info@afrinextech.co.ke</p>
+              <p className="font-semibold text-white">Tel: 0790264792 | support@makaziflow.co.ke</p>
             </div>
             <div className="pt-3 border-t border-white/10 text-center">
               {mySubData?.gatewayProvider === "intasend" ? (

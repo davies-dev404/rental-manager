@@ -192,8 +192,10 @@ exports.updateTicket = async (req, res) => {
       if (shouldEmailUser) {
         try {
           const isAfri = ticket.platform === 'afrinextech' || ticket.source === 'afrinextech_platform';
-          const brandName = isAfri ? 'AfriNexTech' : 'AfriNexTech / MakaziFlow';
-          const appBaseUrl = (process.env.MSIMAMIZI_URL || process.env.PUBLIC_APP_URL || 'https://msimamizi.afrinextech.co.ke').replace(/\/+$/, '');
+          const brandName = isAfri ? 'AfriNexTech' : 'MakaziFlow by AfriNexTech';
+          const supportContactEmail = isAfri ? 'info@afrinextech.co.ke' : 'support@makaziflow.co.ke';
+          const defaultSiteUrl = isAfri ? 'https://msimamizi.afrinextech.co.ke' : 'https://makaziflow.co.ke';
+          const appBaseUrl = (process.env.MSIMAMIZI_URL || process.env.PUBLIC_APP_URL || defaultSiteUrl).replace(/\/+$/, '');
           const replyPortalUrl = `${appBaseUrl}/support/reply/${encodeURIComponent(ticket.ticketNumber)}/${encodeURIComponent(ticket.replyToken)}`;
           const inboundDomain = (process.env.BREVO_INBOUND_DOMAIN || process.env.INBOUND_EMAIL_DOMAIN || '').trim();
           const replyToEmail = inboundDomain
@@ -222,7 +224,7 @@ exports.updateTicket = async (req, res) => {
                 <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
                 <p style="font-size:12px;color:#64748b;">
                   Reference: <strong>${ticket.ticketNumber}</strong> · Channel: <strong>${resolvedChannel.replace(/_/g, ' ')}</strong> · Status: <strong>${ticket.status}</strong><br/>
-                  ${brandName} Support · info@afrinextech.co.ke · +254790264792
+                  ${brandName} Support · ${supportContactEmail} · +254790264792
                 </p>
               </div>
             `
@@ -485,7 +487,9 @@ exports.logContactInteraction = async (req, res) => {
       && process.env.NODE_ENV !== 'test'
     ) {
       try {
-        const brandName = normalizedPlatform === 'afrinextech' ? 'AfriNexTech' : 'AfriNexTech / MakaziFlow';
+        const isAfriLog = normalizedPlatform === 'afrinextech';
+        const brandName = isAfriLog ? 'AfriNexTech' : 'MakaziFlow by AfriNexTech';
+        const supportContactEmail = isAfriLog ? 'info@afrinextech.co.ke' : 'support@makaziflow.co.ke';
         await sendEmail({
           email: cleanEmail,
           toName: cleanName,
@@ -499,7 +503,7 @@ exports.logContactInteraction = async (req, res) => {
               <blockquote style="margin:12px 0;padding:10px 14px;border-left:3px solid #00a99d;background:#f8fafc;">${cleanMsg.replace(/\n/g, '<br/>')}</blockquote>
               <p>Our team is attending to your request and will keep you updated.</p>
               <p style="font-size:12px;color:#64748b;">
-                ${brandName} Support · info@afrinextech.co.ke · +254790264792
+                ${brandName} Support · ${supportContactEmail} · +254790264792
               </p>
             </div>
           `

@@ -5,6 +5,7 @@ const Property = require('../models/Property');
 const { protect, admin } = require('../middleware/authMiddleware');
 const { validateObjectId, pickAllowed, isValidObjectId } = require('../middleware/securityMiddleware');
 const logActivity = require('../utils/logActivity');
+const { getDemoFilter, isDemoUser } = require('../utils/demoFilter');
 
 const ALLOWED_EXPENSE_FIELDS = [
     'title', 'description', 'amount', 'category', 'date', 'propertyId', 'unitId', 'vendor', 'notes', 'receiptNumber'
@@ -13,7 +14,7 @@ const ALLOWED_EXPENSE_FIELDS = [
 // Get All Expenses
 router.get('/', protect, async (req, res) => {
     try {
-        const expenses = await Expense.find({ user: req.user.id })
+        const expenses = await Expense.find({ user: req.user.id, ...getDemoFilter(req.user) })
           .populate('propertyId', 'name')
           .sort({ date: -1 });
         res.json(expenses);
@@ -36,7 +37,8 @@ router.post('/', protect, admin, async (req, res) => {
             title,
             description: String(picked.description || title).trim(),
             amount: numericAmount,
-            user: req.user.id
+            user: req.user.id,
+            isDemo: isDemoUser(req.user)
         };
         if (!payload.propertyId) {
             delete payload.propertyId;

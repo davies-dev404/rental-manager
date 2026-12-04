@@ -83,7 +83,7 @@ export default function PublicSupportReply() {
         ) : isError ? (
           <Card className="p-8 text-center space-y-2 border-rose-200 bg-white">
             <p className="text-sm font-semibold text-rose-600">{error?.message || "Invalid conversation link."}</p>
-            <p className="text-xs text-slate-500">Contact info@afrinextech.co.ke or +254790264792 if you need assistance.</p>
+            <p className="text-xs text-slate-500">Contact support@makaziflow.co.ke, info@makaziflow.co.ke, or +254790264792 if you need assistance.</p>
           </Card>
         ) : (
           <Card className="bg-white border-slate-200 rounded-2xl shadow-xs overflow-hidden">

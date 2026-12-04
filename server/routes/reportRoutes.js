@@ -6,21 +6,22 @@ const Unit = require('../models/Unit');
 const Expense = require('../models/Expense');
 const logActivity = require('../utils/logActivity');
 const { protect, admin } = require('../middleware/authMiddleware');
+const { getDemoFilter } = require('../utils/demoFilter');
 
 // Get All Reports Data
 router.get('/', protect, async (req, res) => {
     try {
         const { range } = req.query; // '30days', '3months', '6months', '1year'
+        const demoFilter = getDemoFilter(req.user);
         
         // 1. Revenue Data (Last 6 months by default for specific charts, or filtered)
-        const revenueData = await getRevenueData(req.user.id);
+        const revenueData = await getRevenueData(req.user.id, demoFilter);
         
         // 2. Tenant Data (Status distribution)
-        // 2. Tenant Data (Status distribution)
-        const totalUnits = await Unit.countDocuments({ user: req.user.id });
-        const occupied = await Unit.countDocuments({ status: 'occupied', user: req.user.id });
-        const vacant = await Unit.countDocuments({ status: 'vacant', user: req.user.id });
-        const maintenance = await Unit.countDocuments({ status: 'maintenance', user: req.user.id });
+        const totalUnits = await Unit.countDocuments({ user: req.user.id, ...demoFilter });
+        const occupied = await Unit.countDocuments({ status: 'occupied', user: req.user.id, ...demoFilter });
+        const vacant = await Unit.countDocuments({ status: 'vacant', user: req.user.id, ...demoFilter });
+        const maintenance = await Unit.countDocuments({ status: 'maintenance', user: req.user.id, ...demoFilter });
         
         const tenantData = [
             { name: "Occupied", value: occupied, fill: "#10b981" }, // emerald-500
@@ -33,7 +34,7 @@ router.get('/', protect, async (req, res) => {
         }
 
         // 3. Expenses Data
-        const expenseData = await getExpenseData(req.user.id);
+        const expenseData = await getExpenseData(req.user.id, demoFilter);
 
         res.json({
             revenueData,
@@ -46,7 +47,7 @@ router.get('/', protect, async (req, res) => {
     }
 });
 
-async function getRevenueData(userId) {
+async function getRevenueData(userId, demoFilter = { isDemo: { $ne: true } }) {
     const months = 6;
     const data = [];
     
@@ -64,18 +65,15 @@ async function getRevenueData(userId) {
         // Collected
         const payments = await Payment.find({
             user: userId,
+            ...demoFilter,
             date: { $gte: d, $lt: nextMonth },
             status: { $in: ['paid', 'partial', 'Completed'] }
         });
         const collected = payments.reduce((sum, p) => sum + p.amount, 0);
         
         // Expected (Sum of rent of tenants active during this specific month)
-        // We filter currently active tenants to valid dates.
-        // NOTE: This misses tenants who were active then but are now 'past'.
-        // To be 100% accurate, we would need a snapshot or history table.
-        // But this fix handles the "current tenant shown as overlapping past months" issue.
         const Tenant = require('../models/Tenant');
-        const activeTenants = await Tenant.find({ status: 'active', user: userId }).populate('unitId');
+        const activeTenants = await Tenant.find({ status: 'active', user: userId, ...demoFilter }).populate('unitId');
         
         const validTenantsForMonth = activeTenants.filter(t => {
             const startDate = t.leaseStart || t.createdAt;
@@ -108,7 +106,7 @@ async function getRevenueData(userId) {
     return data;
 }
 
-async function getExpenseData(userId) {
+async function getExpenseData(userId, demoFilter = { isDemo: { $ne: true } }) {
     // Group expenses by month (last 6 months)
     const months = 6;
     const data = [];
@@ -124,6 +122,7 @@ async function getExpenseData(userId) {
         
         const expenses = await Expense.find({
             user: userId,
+            ...demoFilter,
             date: { $gte: d, $lt: nextMonth }
         });
         
@@ -164,9 +163,9 @@ router.get('/kra-tax-report', protect, async (req, res) => {
         // Fetch valid payments for Rent
         const payments = await Payment.find({
             user: req.user.id,
+            ...getDemoFilter(req.user),
             date: { $gte: startDate, $lt: endDate },
             status: { $in: ['paid', 'Completed'] }, // Ensure simplified status check
-            // type: 'Rent' // Assume mostly rent for now, or filter?
         });
 
         // Calculate Gross Rent (excluding deposits if distinct, but usually included in income)

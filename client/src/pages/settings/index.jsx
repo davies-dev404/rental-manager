@@ -531,7 +531,7 @@ function MpesaTransactionsTab() {
     ? cleanApiBase
     : `${typeof window !== "undefined" ? window.location.origin : ""}${cleanApiBase}`;
   const ipnWebhookUrl = `${resolvedApiOrigin}/v2/payments/webhooks/pesapal`;
-  const returnCallbackUrl = `${typeof window !== "undefined" ? window.location.origin : "https://makaziflow.afrinextech.co.ke"}/billing?payment_return=1&provider=pesapal`;
+  const returnCallbackUrl = `${typeof window !== "undefined" ? window.location.origin : "https://makaziflow.co.ke"}/billing?payment_return=1&provider=pesapal`;
   const c2bValidationUrl = `${resolvedApiOrigin}/mpesa/c2b-validation`;
   const c2bConfirmationUrl = `${resolvedApiOrigin}/mpesa/c2b-confirmation`;
 
@@ -972,7 +972,7 @@ export default function SettingsPage() {
   // Account Form State
   const [accountForm, setAccountForm] = useState({
     name: user?.name || "Admin Manager",
-    email: user?.email || "info@afrinextech.co.ke",
+    email: user?.email || "info@makaziflow.co.ke",
     phone: user?.phone || "0790264792",
     oldPassword: "",
     newPassword: "",

@@ -3,8 +3,12 @@
  */
 const BUSINESS_CONFIG = {
   name: process.env.BUSINESS_NAME || 'MakaziFlow',
+  companyName: 'AfriNexTech',
+  companyWebsite: 'https://afrinextech.co.ke',
+  website: process.env.PUBLIC_APP_URL || 'https://makaziflow.co.ke',
   phone: process.env.BUSINESS_PHONE || '0790264792',
-  email: process.env.BUSINESS_EMAIL || 'info@afrinextech.co.ke',
+  email: process.env.BUSINESS_EMAIL || 'info@makaziflow.co.ke',
+  supportEmail: process.env.SUPPORT_EMAIL || 'support@makaziflow.co.ke',
   address: process.env.BUSINESS_ADDRESS || 'Busia, Kenya',
   defaultCurrency: 'KES',
   defaultTimezone: 'Africa/Nairobi',

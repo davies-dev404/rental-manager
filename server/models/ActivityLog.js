@@ -8,6 +8,7 @@ const activityLogSchema = new mongoose.Schema({
   description: { type: String },
   type: { type: String, default: 'general' }, // e.g., 'settings', 'property', 'auth', 'payment', 'tenant', 'unit'
   status: { type: String, default: 'success' },
+  isDemo: { type: Boolean, default: false, index: true },
   timestamp: { type: Date, default: Date.now }
 });
 

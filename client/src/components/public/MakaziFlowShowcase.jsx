@@ -135,7 +135,7 @@ export default function MakaziFlowShowcase({ onGetStarted }) {
             <span className="w-3 h-3 rounded-full bg-[#FFBD2E] inline-block shadow-xs" />
             <span className="w-3 h-3 rounded-full bg-[#27C93F] inline-block shadow-xs" />
             <span className="ml-2 text-[11px] font-mono text-slate-400 hidden sm:inline-block">
-              makaziflow.ke / product-tour
+              makaziflow.co.ke / product-tour
             </span>
           </div>
 

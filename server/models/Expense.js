@@ -11,7 +11,8 @@ const expenseSchema = new mongoose.Schema({
   propertyName: { type: String, default: '' },
   unit: { type: String, default: '' },
   paymentMethod: { type: String, default: 'other' },
-  status: { type: String, default: 'confirmed' }
+  status: { type: String, default: 'confirmed' },
+  isDemo: { type: Boolean, default: false, index: true }
 }, { timestamps: true });
 
 expenseSchema.index({ user: 1, date: -1 });

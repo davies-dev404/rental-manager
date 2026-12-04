@@ -315,7 +315,7 @@ async function syncTrialFromOnboarding(landlordId, { unitsCount, subscriptionTie
     ? Math.max(101, chosenCount || 150)
     : Math.max(1, Math.min(plan.maxUnits, chosenCount > 0 ? chosenCount : plan.maxUnits));
 
-  const actualUnits = await Unit.countDocuments({ user: landlordId });
+  const actualUnits = await Unit.countDocuments({ user: landlordId, isDemo: { $ne: true } });
   const now = new Date();
   const baseStart = user?.createdAt ? new Date(user.createdAt) : now;
   const validStart = isNaN(baseStart.getTime()) ? now : baseStart;
@@ -404,7 +404,7 @@ async function ensureLandlordEntitlement(landlordId, { resyncCount = false } = {
   let entitlement = await UnitEntitlement.findOne({ landlordId });
 
   if (!entitlement) {
-    const actualUnits = await Unit.countDocuments({ user: landlordId });
+    const actualUnits = await Unit.countDocuments({ user: landlordId, isDemo: { $ne: true } });
     const user = await User.findById(landlordId);
     const plan = await resolvePlanBySelection(user?.unitsCount, user?.subscriptionTier);
     const now = new Date();
@@ -476,7 +476,7 @@ async function ensureLandlordEntitlement(landlordId, { resyncCount = false } = {
       }
     }
   } else {
-    const actualUnits = resyncCount ? await Unit.countDocuments({ user: landlordId }) : entitlement.activeUnitCount;
+    const actualUnits = resyncCount ? await Unit.countDocuments({ user: landlordId, isDemo: { $ne: true } }) : entitlement.activeUnitCount;
     const now = new Date();
     const updates = {};
 
@@ -791,7 +791,7 @@ async function activatePaidSubscription({ subscriptionId, paymentTransaction, ac
   sub.updatedAt = now;
   await sub.save(sOpt);
 
-  const actualUnits = await Unit.countDocuments({ user: sub.landlordId }).session(session || null);
+  const actualUnits = await Unit.countDocuments({ user: sub.landlordId, isDemo: { $ne: true } }).session(session || null);
   const entitlementStatus = (!sub.isCustomUnlimited && actualUnits > sub.purchasedUnits)
     ? 'restricted' // Downgrade / smaller limit preserves all existing units cleanly while preventing new ones
     : 'active';

@@ -894,7 +894,7 @@ exports.performAccountAction = async (req, res) => {
 
       let emailDelivered = false;
       try {
-        const appUrl = process.env.CLIENT_URL || 'https://makaziflow.afrinextech.co.ke';
+        const appUrl = process.env.CLIENT_URL || 'https://makaziflow.co.ke';
         await sendEmail({
           email: target.email,
           toName: target.name,

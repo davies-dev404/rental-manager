@@ -39,10 +39,12 @@ async function persistUtilityEntries({
     ? parsedDate.toISOString().slice(0, 7)
     : new Date().toISOString().slice(0, 7);
 
+  const { getDemoFilter } = require('../utils/demoFilter');
+  const demoFilter = getDemoFilter(user);
   const [ownedProperties, ownedUnits, activeTenants] = await Promise.all([
-    Property.find({ user: userId }).select('_id name').lean(),
-    Unit.find({ user: userId }).select('_id unitNumber propertyId').lean(),
-    Tenant.find({ user: userId, status: 'active' }).select('_id name email phone kraPin unitId').lean()
+    Property.find({ user: userId, ...demoFilter }).select('_id name').lean(),
+    Unit.find({ user: userId, ...demoFilter }).select('_id unitNumber propertyId').lean(),
+    Tenant.find({ user: userId, ...demoFilter, status: 'active' }).select('_id name email phone kraPin unitId').lean()
   ]);
 
   const propById = new Map(ownedProperties.map((p) => [String(p._id), p]));
@@ -443,9 +445,11 @@ router.get('/template', protect, admin, async (req, res) => {
       ? matchedCatalog.label
       : (requestedItemRaw.charAt(0).toUpperCase() + requestedItemRaw.slice(1));
 
+    const { getDemoFilter } = require('../utils/demoFilter');
+    const demoFilter = getDemoFilter(req.user);
     const [allUserProperties, units, allLatestReadings] = await Promise.all([
-      Property.find({ user: userId }).select('_id name').sort({ name: 1 }).lean(),
-      Unit.find({ user: userId, ...(requestedPropId ? { propertyId: requestedPropId } : {}) })
+      Property.find({ user: userId, ...demoFilter }).select('_id name').sort({ name: 1 }).lean(),
+      Unit.find({ user: userId, ...demoFilter, ...(requestedPropId ? { propertyId: requestedPropId } : {}) })
         .select('_id unitNumber propertyId')
         .sort({ unitNumber: 1 })
         .lean(),

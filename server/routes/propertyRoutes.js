@@ -3,6 +3,7 @@ const router = express.Router();
 const Property = require('../models/Property');
 const User = require('../models/User');
 const { protect, admin } = require('../middleware/authMiddleware');
+const { getDemoFilter, isDemoUser } = require('../utils/demoFilter');
 const {
   validateObjectId,
   pickAllowed,
@@ -18,11 +19,12 @@ const ALLOWED_PROPERTY_FIELDS = ['name', 'location', 'type', 'image', 'caretaker
 router.get('/', protect, async (req, res) => {
   try {
     const Unit = require('../models/Unit');
-    const properties = await Property.find({ user: req.user.id }).populate('caretakerId', 'name email').lean();
+    const demoFilter = getDemoFilter(req.user);
+    const properties = await Property.find({ user: req.user.id, ...demoFilter }).populate('caretakerId', 'name email').lean();
     
     // Attach all units to their respective properties
     const propertyIds = properties.map(p => p._id);
-    const allUnits = await Unit.find({ propertyId: { $in: propertyIds } }).lean();
+    const allUnits = await Unit.find({ propertyId: { $in: propertyIds }, ...demoFilter }).lean();
 
     const propertiesWithUnits = properties.map(prop => {
       const propUnits = allUnits.filter(u => String(u.propertyId) === String(prop._id));
@@ -72,7 +74,7 @@ router.post('/', protect, admin, async (req, res) => {
       }
     }
 
-    const property = await Property.create({ ...updates, user: req.user.id });
+    const property = await Property.create({ ...updates, user: req.user.id, isDemo: isDemoUser(req.user) });
     const { invalidateLandlordCache } = require('../services/cacheService');
     invalidateLandlordCache(req.user.id).catch(() => {});
     await logActivity(req.user, 'Create Property', `Created property "${property.name}" in ${property.location || 'N/A'}`, 'property', 'success');

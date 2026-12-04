@@ -521,7 +521,8 @@ export default function Support() {
                                 </div>
                                 <div>
                                     <p className="font-medium">Email Us</p>
-                                    <p className="text-muted-foreground">info@afrinextech.co.ke</p>
+                                    <p className="text-muted-foreground">support@makaziflow.co.ke</p>
+                                    <p className="text-xs text-muted-foreground">info@makaziflow.co.ke</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-3 text-sm">

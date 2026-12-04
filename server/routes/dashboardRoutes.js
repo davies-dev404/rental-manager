@@ -8,6 +8,7 @@ const Tenant = require('../models/Tenant');
 const Expense = require('../models/Expense');
 const { protect } = require('../middleware/authMiddleware');
 const { buildLandlordCacheKey, getCached, setCached } = require('../services/cacheService');
+const { getDemoFilter, isDemoUser } = require('../utils/demoFilter');
 
 // Paid statuses (all casing variants the system uses)
 const PAID_STATUSES = ['paid', 'Paid', 'partial', 'Partial', 'Completed', 'completed'];
@@ -18,7 +19,9 @@ router.get('/stats', protect, async (req, res) => {
   try {
     const userId = req.user.id;
     const userObjId = req.user._id || new mongoose.Types.ObjectId(userId);
-    const cacheKey = buildLandlordCacheKey('dashboard_stats', userId);
+    const demoFilter = getDemoFilter(req.user);
+    const modeSuffix = isDemoUser(req.user) ? 'demo' : 'live';
+    const cacheKey = buildLandlordCacheKey(`dashboard_stats_${modeSuffix}`, userId);
     const cachedStats = await getCached(cacheKey);
     if (cachedStats) {
       res.setHeader('X-Cache', 'HIT');
@@ -49,15 +52,16 @@ router.get('/stats', protect, async (req, res) => {
       paymentTrendAgg,
       expenseTrendAgg
     ] = await Promise.all([
-      Property.countDocuments({ user: userId }),
-      Unit.countDocuments({ user: userId }),
-      Unit.countDocuments({ status: 'occupied', user: userId }),
-      Unit.countDocuments({ status: 'vacant', user: userId }),
-      Tenant.find({ status: 'active', user: userId }).populate('unitId', 'rentAmount').lean(),
+      Property.countDocuments({ user: userId, ...demoFilter }),
+      Unit.countDocuments({ user: userId, ...demoFilter }),
+      Unit.countDocuments({ status: 'occupied', user: userId, ...demoFilter }),
+      Unit.countDocuments({ status: 'vacant', user: userId, ...demoFilter }),
+      Tenant.find({ status: 'active', user: userId, ...demoFilter }).populate('unitId', 'rentAmount').lean(),
       Payment.aggregate([
         {
           $match: {
             user: userObjId,
+            ...demoFilter,
             date: { $gte: trendStart, $lt: endOfMonth },
             status: { $in: UNPAID_STATUSES }
           }
@@ -73,6 +77,7 @@ router.get('/stats', protect, async (req, res) => {
         {
           $match: {
             user: userObjId,
+            ...demoFilter,
             date: { $gte: trendStart, $lt: endOfMonth },
             status: { $in: PAID_STATUSES }
           }
@@ -88,6 +93,7 @@ router.get('/stats', protect, async (req, res) => {
         {
           $match: {
             user: userObjId,
+            ...demoFilter,
             $or: [
               { date: { $gte: trendStart, $lt: endOfMonth } },
               { date: { $exists: false }, createdAt: { $gte: trendStart, $lt: endOfMonth } }

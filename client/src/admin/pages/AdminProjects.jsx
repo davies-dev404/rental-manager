@@ -284,7 +284,7 @@ export default function AdminProjects() {
                   <Input
                     value={form.liveUrl}
                     onChange={(e) => setForm((f) => ({ ...f, liveUrl: e.target.value }))}
-                    placeholder="https://makaziflow.afrinextech.co.ke"
+                    placeholder="https://makaziflow.co.ke"
                     className="mt-1 h-9 text-xs"
                   />
                 </div>

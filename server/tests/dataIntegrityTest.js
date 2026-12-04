@@ -131,7 +131,51 @@ async function run() {
   const appliedCount = await Migration.countDocuments({ status: 'applied' });
   assert.strictEqual(appliedCount, mig1.length);
 
-  console.log('✅ PASS: Caretaker isolation, concurrent unit allocation (409), atomic invoice numbers & migrations verified');
+  // 6. Demo Mode switching MUST strictly isolate & preserve all real Live portfolio records
+  const Payment = require('../models/Payment');
+  const Expense = require('../models/Expense');
+  const liveProp = await Property.create({ name: 'Live Mombasa Villas', location: 'Nyali', type: 'Villa', user: landlordA._id });
+  const liveUnit = await Unit.create({ propertyId: liveProp._id, unitNumber: 'NY-1', rentAmount: 55000, status: 'occupied', user: landlordA._id });
+  const liveTenant = await Tenant.create({ name: 'Halima Omar', phone: '+254799000111', unitId: liveUnit._id, rentAmount: 55000, user: landlordA._id });
+  const livePayment = await Payment.create({ tenantId: liveTenant._id, unitId: liveUnit._id, amount: 55000, user: landlordA._id, status: 'paid' });
+  const liveExpense = await Expense.create({ title: 'Live Gate Fix', category: 'Maintenance', amount: 4000, propertyId: liveProp._id, user: landlordA._id });
+
+  const seedDemoRes = await fetch(`${baseUrl}/api/auth/demo-mode/seed`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${tokenA}` }
+  });
+  assert.strictEqual(seedDemoRes.status, 200);
+
+  // While Demo Mode is ON, workspace sees ONLY demo data, while Live docs stay untouched in DB
+  const propsWhileDemoRes = await fetch(`${baseUrl}/api/properties`, {
+    headers: { Authorization: `Bearer ${tokenA}` }
+  });
+  assert.strictEqual(propsWhileDemoRes.status, 200);
+  const propsWhileDemo = await propsWhileDemoRes.json();
+  assert.strictEqual(propsWhileDemo.length, 5, 'Demo mode must show the 5 seeded demo properties');
+  assert.ok(propsWhileDemo.every((p) => p.isDemo === true), 'Live properties must not mix into Demo view');
+  assert.ok(await Property.findById(liveProp._id), 'Live property must remain in MongoDB when entering Demo mode');
+
+  // Exiting Demo Mode clears ONLY demo data and restores 100% of Live records
+  const clearDemoRes = await fetch(`${baseUrl}/api/auth/demo-mode/clear`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${tokenA}` }
+  });
+  assert.strictEqual(clearDemoRes.status, 200);
+
+  const propsAfterClearRes = await fetch(`${baseUrl}/api/properties`, {
+    headers: { Authorization: `Bearer ${tokenA}` }
+  });
+  assert.strictEqual(propsAfterClearRes.status, 200);
+  const propsAfterClear = await propsAfterClearRes.json();
+  assert.ok(propsAfterClear.some((p) => String(p._id) === String(liveProp._id)), 'Live property must still exist after exiting Demo mode');
+  assert.strictEqual(await Property.countDocuments({ user: landlordA._id, isDemo: true }), 0, 'Demo properties must be cleared');
+  assert.ok(await Unit.findById(liveUnit._id), 'Live unit must remain intact');
+  assert.ok(await Tenant.findById(liveTenant._id), 'Live tenant must remain intact');
+  assert.ok(await Payment.findById(livePayment._id), 'Live payment must remain intact');
+  assert.ok(await Expense.findById(liveExpense._id), 'Live expense must remain intact');
+
+  console.log('✅ PASS: Caretaker isolation, concurrent unit allocation (409), atomic invoice numbers, migrations & demo-mode live data preservation verified');
 }
 
 run()

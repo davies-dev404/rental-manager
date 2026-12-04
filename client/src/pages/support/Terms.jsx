@@ -251,10 +251,10 @@ const sections = [
     title: "21. Contact Us",
     content: [],
     contact: {
-      company: "MakaziFlow",
+      company: "MakaziFlow (AfriNexTech)",
       address: "Busia, Kenya",
       phone: "0790264792",
-      email: "info@afrinextech.co.ke"
+      email: "info@makaziflow.co.ke"
     }
   }
 ];

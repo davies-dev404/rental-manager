@@ -36,7 +36,7 @@ export default function FaqsPage() {
     },
     {
       q: "Do you provide support?",
-      a: "Yes, we provide support through email (info@afrinextech.co.ke) and phone (0790264792). You may contact us anytime between 8am-7pm (GMT+3, Kenyan time). Our team also offers training and live onboarding on how to use the system."
+      a: "Yes, we provide support through email (support@makaziflow.co.ke / info@makaziflow.co.ke) and phone (0790264792). You may contact us anytime between 8am-7pm (GMT+3, Kenyan time). Our team also offers training and live onboarding on how to use the system."
     },
     {
       q: "Can I export my data?",

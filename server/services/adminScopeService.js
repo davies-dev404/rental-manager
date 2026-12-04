@@ -29,9 +29,9 @@ const DEMO_EMAIL_REGEX = /(@demo\.com$|@dummy\.com$|@sample\.com$|demotenant)/i;
  * so sample/demo portfolios and demo users never pollute production metrics or tables.
  */
 async function getDemoExclusionScope() {
-  const demoUsers = await User.find({
-    $or: [{ isDemoMode: true }, { email: DEMO_EMAIL_REGEX }]
-  })
+  // Only treat synthetic/demo-email accounts as wholly demo accounts so real landlords
+  // temporarily exploring Demo Mode never have their real live portfolio hidden or purged.
+  const demoUsers = await User.find({ email: DEMO_EMAIL_REGEX })
     .select('_id')
     .lean();
 
@@ -69,7 +69,7 @@ async function getDemoExclusionScope() {
     demoTenantIds,
     userExcludeFilter: {
       ...(demoUserIds.length > 0 ? { _id: { $nin: demoUserIds } } : {}),
-      isDemoMode: { $ne: true },
+      email: { $not: DEMO_EMAIL_REGEX },
       role: { $ne: 'superadmin' },
       isSuperAdmin: { $ne: true }
     },
@@ -125,22 +125,21 @@ async function purgeSeededDemoRecords() {
     scope.demoPropertyIds.length || scope.demoUserIds.length
       ? Expense.deleteMany({
           $or: [
+            { isDemo: true },
             ...(scope.demoPropertyIds.length ? [{ propertyId: { $in: scope.demoPropertyIds } }] : []),
             ...(scope.demoUserIds.length ? [{ user: { $in: scope.demoUserIds } }] : [])
           ]
         })
-      : { deletedCount: 0 },
+      : Expense.deleteMany({ isDemo: true }),
     scope.demoUserIds.length
-      ? Reminder.deleteMany({ user: { $in: scope.demoUserIds } })
-      : { deletedCount: 0 }
+      ? Reminder.deleteMany({ $or: [{ isDemo: true }, { user: { $in: scope.demoUserIds } }] })
+      : Reminder.deleteMany({ isDemo: true })
   ]);
 
-  if (scope.demoUserIds.length > 0) {
-    await User.updateMany(
-      { _id: { $in: scope.demoUserIds }, isDemoMode: true },
-      { $set: { isDemoMode: false } }
-    );
-  }
+  await User.updateMany(
+    { isDemoMode: true },
+    { $set: { isDemoMode: false } }
+  );
 
   return {
     deletedProperties: delProps.deletedCount || 0,

@@ -41,9 +41,9 @@ function generateSubscriptionStatementPDF({ user, transactions = [] }) {
 
       // Top company & landlord header
       doc.font('Helvetica-Bold').fontSize(13).fillColor(navy)
-        .text('MakaziFlow — Afrinex Tech', 36, 46);
+        .text('MakaziFlow — A product of AfriNexTech', 36, 46);
       doc.font('Helvetica').fontSize(8.5).fillColor(muted)
-        .text('Tel: 0790264792 | info@afrinextech.co.ke', 36, 62);
+        .text('Tel: 0790264792 | info@makaziflow.co.ke | makaziflow.co.ke', 36, 62);
 
       doc.font('Helvetica-Bold').fontSize(9).fillColor(navy)
         .text(user?.name || 'Account Holder', 320, 46, { width: 239, align: 'right' });

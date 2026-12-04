@@ -117,8 +117,13 @@ export default function PublicFooter() {
                 </a>
               </li>
               <li>
-                <a className="block break-all transition hover:text-white" href="mailto:info@afrinextech.co.ke">
-                  info@afrinextech.co.ke
+                <a className="block break-all transition hover:text-white" href="mailto:info@makaziflow.co.ke">
+                  info@makaziflow.co.ke
+                </a>
+              </li>
+              <li>
+                <a className="block break-all transition hover:text-white" href="mailto:support@makaziflow.co.ke">
+                  support@makaziflow.co.ke
                 </a>
               </li>
               <li className="leading-7 text-slate-400">

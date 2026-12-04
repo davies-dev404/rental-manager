@@ -5,7 +5,7 @@ const platformSettingSchema = new mongoose.Schema({
   key: { type: String, default: 'global', unique: true, index: true },
   platformName: { type: String, default: BUSINESS_CONFIG.name || 'MakaziFlow' },
   platformLogo: { type: String, default: '' },
-  supportEmail: { type: String, default: BUSINESS_CONFIG.email || 'info@afrinextech.co.ke' },
+  supportEmail: { type: String, default: BUSINESS_CONFIG.supportEmail || 'support@makaziflow.co.ke' },
   supportPhone: { type: String, default: BUSINESS_CONFIG.phone || '0790264792' },
   supportAddress: { type: String, default: BUSINESS_CONFIG.address || 'Busia, Kenya' },
   defaultCurrency: { type: String, default: BUSINESS_CONFIG.defaultCurrency || 'KES' },
@@ -31,7 +31,7 @@ const platformSettingSchema = new mongoose.Schema({
     emailOnNewUser: { type: Boolean, default: true },
     emailOnLargePayment: { type: Boolean, default: true },
     emailOnSupportTicket: { type: Boolean, default: true },
-    adminAlertEmail: { type: String, default: BUSINESS_CONFIG.email || 'info@afrinextech.co.ke' }
+    adminAlertEmail: { type: String, default: BUSINESS_CONFIG.email || 'info@makaziflow.co.ke' }
   },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   updatedAt: { type: Date, default: Date.now }

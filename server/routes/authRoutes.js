@@ -1318,9 +1318,14 @@ router.post('/demo-mode/seed', protect, async (req, res) => {
     user.hasCompletedOnboarding = true;
     await user.save();
 
+    try {
+      const { invalidateLandlordCache } = require('../services/cacheService');
+      await invalidateLandlordCache(user._id);
+    } catch {}
+
     res.json({
       success: true,
-      message: 'Demo mode activated with sample data.',
+      message: 'Demo mode activated with sample data. Your live portfolio remains safely preserved.',
       user: {
         _id: user._id,
         id: user._id,
@@ -1349,9 +1354,14 @@ router.post('/demo-mode/clear', protect, async (req, res) => {
     user.isDemoMode = false;
     await user.save();
 
+    try {
+      const { invalidateLandlordCache } = require('../services/cacheService');
+      await invalidateLandlordCache(user._id);
+    } catch {}
+
     res.json({
       success: true,
-      message: 'Demo data cleared. You are now in Live Mode.',
+      message: 'Sample demo data cleared. You are back in Live Mode with your real data intact.',
       user: {
         _id: user._id,
         id: user._id,
