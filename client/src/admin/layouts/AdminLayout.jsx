@@ -97,7 +97,7 @@ export default function AdminLayout({ children }) {
           <Loader2 className="w-6 h-6 animate-spin text-[#00a99d]" />
         </div>
         <p className="text-xs font-semibold tracking-wide uppercase text-slate-500">
-          Initializing Msimamizi 360° Control...
+          Initializing Msimamizi Control Centre...
         </p>
       </div>
     );
@@ -138,10 +138,10 @@ export default function AdminLayout({ children }) {
   };
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#f6f8fb] dark:bg-[#080d16] flex font-sans antialiased">
+    <div className="h-screen w-screen overflow-hidden bg-[#F8FAFC] dark:bg-[#080d16] flex font-sans antialiased">
       {/* Mobile Sidebar */}
       <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
-        <SheetContent side="left" className="p-0 w-64 border-r-0 bg-[#08172b]">
+        <SheetContent side="left" className="p-0 w-64 border-r-0 bg-[#0B2228]">
           <AdminSidebar user={user} onClose={() => setIsMobileOpen(false)} />
         </SheetContent>
       </Sheet>
@@ -149,7 +149,7 @@ export default function AdminLayout({ children }) {
       {/* Desktop Rail Sidebar */}
       <aside
         className={cn(
-          "hidden md:block shrink-0 h-screen select-none transition-all duration-300 ease-out bg-[#08172b]",
+          "hidden md:block shrink-0 h-screen select-none transition-all duration-300 ease-out bg-[#0B2228]",
           isDesktopCollapsed ? "w-17" : "w-64"
         )}
       >
@@ -169,13 +169,13 @@ export default function AdminLayout({ children }) {
 
         <main
           ref={mainRef}
-          className="flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6 lg:px-8 bg-linear-to-b from-[#f6f8fb] via-[#f6f8fb] to-[#eef2f7] dark:from-[#080d16] dark:to-[#0b1220] flex flex-col justify-between"
+          className="flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6 lg:px-8 bg-[#F8FAFC] dark:bg-[#080d16] flex flex-col justify-between"
         >
           <div className="flex-1 max-w-360 w-full mx-auto">
             {children}
           </div>
           <footer className="mt-10 pt-4 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 max-w-360 w-full mx-auto">
-            <span>© {new Date().getFullYear()} AfriNexTech · Msimamizi SaaS 360° Control Centre</span>
+            <span>© {new Date().getFullYear()} AfriNexTech · Msimamizi Control Centre</span>
             <span className="font-mono text-[10.5px] text-slate-400">msimamizi.afrinextech.co.ke</span>
           </footer>
         </main>

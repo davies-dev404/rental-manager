@@ -3,20 +3,26 @@ import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
 import { adminHref } from "../utils/msimamiziMode";
+import {
+  getReconBadgeMeta,
+  ReversePaymentModal,
+  RequeuePaymentModal,
+  UpdatePaymentModal
+} from "../components/payments/PaymentActionModals";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { ArrowLeft, CreditCard, RotateCcw, RefreshCw } from "lucide-react";
+import { ArrowLeft, CreditCard, RotateCcw, RefreshCw, PencilLine, ShieldCheck } from "lucide-react";
 
 export default function AdminPaymentDetail({ id }) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [showReverseForm, setShowReverseForm] = useState(false);
-  const [reverseReason, setReverseReason] = useState("");
+
+  const [reverseOpen, setReverseOpen] = useState(false);
+  const [requeueOpen, setRequeueOpen] = useState(false);
+  const [updateOpen, setUpdateOpen] = useState(false);
 
   const { data: detail, isLoading } = useQuery({
     queryKey: ["admin-payment-detail", id],
@@ -34,19 +40,6 @@ export default function AdminPaymentDetail({ id }) {
     onError: (err) => toast({ variant: "destructive", title: "Verification Error", description: err.message })
   });
 
-  const reverseMutation = useMutation({
-    mutationFn: (reason) => adminService.reversePayment(id, reason),
-    onSuccess: () => {
-      toast({ title: "Transaction Reversed", description: "Payment reversed and linked invoice reopened cleanly." });
-      setShowReverseForm(false);
-      setReverseReason("");
-      queryClient.invalidateQueries({ queryKey: ["admin-payment-detail", id] });
-      queryClient.invalidateQueries({ queryKey: ["admin-payments"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
-    },
-    onError: (err) => toast({ variant: "destructive", title: "Reversal Failed", description: err.message })
-  });
-
   if (isLoading) {
     return <p className="text-xs text-slate-500 py-8 text-center">Loading transaction telemetry...</p>;
   }
@@ -55,95 +48,171 @@ export default function AdminPaymentDetail({ id }) {
   if (!txn) {
     return (
       <div className="space-y-4">
-        <Button variant="outline" size="sm" onClick={() => setLocation(adminHref("/payments"))} className="text-xs cursor-pointer">
-          <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> Back to Payments
+        <Button variant="outline" size="sm" onClick={() => setLocation(adminHref("/payments"))} className="text-xs rounded-lg cursor-pointer">
+          <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> Back to Financial Recon
         </Button>
-        <p className="text-sm text-rose-600">Transaction record not found.</p>
+        <p className="text-sm text-[#DC2626]">Transaction record not found.</p>
       </div>
     );
   }
+
+  const badge = getReconBadgeMeta(txn);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={() => setLocation(adminHref("/payments"))} className="h-8 text-xs cursor-pointer">
-            <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> Payments
+          <Button variant="outline" size="sm" onClick={() => setLocation(adminHref("/payments"))} className="h-8 text-xs rounded-lg cursor-pointer">
+            <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> Financial Recon
           </Button>
           <div>
-            <h1 className="text-xl font-bold font-mono text-slate-900 dark:text-white flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-[#00a99d]" />
+            <h1 className="text-xl font-bold font-mono text-[#0B2228] dark:text-white flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-[#059669]" />
               {txn.internalTransactionId}
             </h1>
             <p className="text-xs text-slate-500">
-              Account Ref: {txn.accountReference} · Provider Ref: {txn.providerReference || "—"}
+              Account Ref: <span className="font-mono">{txn.accountReference}</span> · Provider Receipt:{" "}
+              <span className="font-mono">{txn.providerReference || "—"}</span>
             </p>
           </div>
         </div>
-        <Badge variant="outline" className="text-xs uppercase self-start sm:self-auto">{txn.status}</Badge>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <Badge variant="outline" className={`text-xs font-bold uppercase ${badge.className}`}>
+            {badge.label}
+          </Badge>
+          <Badge variant="outline" className="text-xs uppercase">{txn.status}</Badge>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <Card className="bg-white dark:bg-slate-900"><CardContent className="p-3.5"><span className="text-slate-500 block">Amount</span><strong className="text-lg">{txn.currency || "KES"} {Number(txn.amountPaid || txn.amount || 0).toLocaleString()}</strong></CardContent></Card>
-        <Card className="bg-white dark:bg-slate-900"><CardContent className="p-3.5"><span className="text-slate-500 block">Provider / Channel</span><strong className="capitalize">{txn.provider} ({txn.paymentChannel})</strong></CardContent></Card>
-        <Card className="bg-white dark:bg-slate-900"><CardContent className="p-3.5"><span className="text-slate-500 block">Environment</span><strong className="uppercase">{txn.gatewayEnvironment}</strong></CardContent></Card>
-        <Card className="bg-white dark:bg-slate-900"><CardContent className="p-3.5"><span className="text-slate-500 block">Account Holder (ODPP)</span><strong>{txn.customerName || txn.landlordId?.name || "ODPP Protected"}</strong></CardContent></Card>
+        <Card className="bg-white dark:bg-slate-900 border-slate-200/85 rounded-xl shadow-xs">
+          <CardContent className="p-3.5">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block">Amount</span>
+            <strong className="text-lg font-extrabold text-[#0B2228] dark:text-white tabular-nums">
+              {txn.currency || "KES"} {Number(txn.amountPaid || txn.amount || 0).toLocaleString()}
+            </strong>
+          </CardContent>
+        </Card>
+        <Card className="bg-white dark:bg-slate-900 border-slate-200/85 rounded-xl shadow-xs">
+          <CardContent className="p-3.5">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block">Provider / Channel</span>
+            <strong className="capitalize text-sm font-bold text-[#0B2228] dark:text-white">
+              {txn.provider} ({txn.paymentChannel})
+            </strong>
+          </CardContent>
+        </Card>
+        <Card className="bg-white dark:bg-slate-900 border-slate-200/85 rounded-xl shadow-xs">
+          <CardContent className="p-3.5">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block">Environment</span>
+            <strong className="uppercase text-sm font-bold text-[#0B2228] dark:text-white">{txn.gatewayEnvironment}</strong>
+          </CardContent>
+        </Card>
+        <Card className="bg-white dark:bg-slate-900 border-slate-200/85 rounded-xl shadow-xs">
+          <CardContent className="p-3.5">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block">Account Holder (ODPP)</span>
+            <strong className="text-sm font-bold text-[#0B2228] dark:text-white truncate block">
+              {txn.customerName || txn.landlordId?.name || "ODPP Protected"}
+            </strong>
+          </CardContent>
+        </Card>
       </div>
 
-      <Card className="bg-white dark:bg-slate-900 shadow-xs">
-        <CardHeader className="pb-2"><CardTitle className="text-sm font-bold">Administrative Payment Actions</CardTitle></CardHeader>
+      {/* Explicit Operational Payment Actions */}
+      <Card className="bg-white dark:bg-slate-900 border-slate-200/85 rounded-xl shadow-xs">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-bold text-[#0B2228] dark:text-white">
+            Operational Reconciliation Actions
+          </CardTitle>
+        </CardHeader>
         <CardContent className="space-y-3 text-xs">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setReverseOpen(true)}
+              className="h-9 px-3.5 text-xs font-semibold rounded-lg border-[#DC2626]/45 text-[#DC2626] hover:bg-red-50 hover:border-[#DC2626] cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Reverse
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setRequeueOpen(true)}
+              className="h-9 px-3.5 text-xs font-semibold rounded-lg border-amber-300 bg-amber-50/70 text-amber-800 hover:bg-amber-100 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Requeue
+            </Button>
+
+            <Button
+              size="sm"
+              onClick={() => setUpdateOpen(true)}
+              className="h-9 px-3.5 text-xs font-semibold rounded-lg bg-[#059669] hover:bg-[#047857] text-white cursor-pointer"
+            >
+              <PencilLine className="w-3.5 h-3.5 mr-1.5" /> Update Payment
+            </Button>
+
             {txn.status === "pending" && (
-              <Button size="sm" variant="outline" disabled={verifyMutation.isPending} onClick={() => verifyMutation.mutate()} className="text-xs cursor-pointer">
-                <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Pull Gateway Verification
-              </Button>
-            )}
-            {txn.status === "paid" && (
-              <Button size="sm" variant="outline" onClick={() => setShowReverseForm(true)} className="text-rose-600 border-rose-200 text-xs cursor-pointer">
-                <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Initiate Authorized Reversal
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={verifyMutation.isPending}
+                onClick={() => verifyMutation.mutate()}
+                className="h-9 px-3.5 text-xs font-semibold rounded-lg cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 mr-1.5 text-[#059669]" /> Pull Gateway Verification
               </Button>
             )}
           </div>
-          {showReverseForm && (
-            <div className="border rounded-lg p-3 bg-slate-50 dark:bg-slate-800/60 space-y-2.5 max-w-lg">
-              <Label className="text-xs font-semibold">Reversal Audit Reason (min 4 chars)</Label>
-              <Textarea rows={2} value={reverseReason} onChange={(e) => setReverseReason(e.target.value)} placeholder="State verified refund/reversal reference and justification..." />
-              <div className="flex gap-2">
-                <Button size="sm" disabled={reverseMutation.isPending || reverseReason.trim().length < 4} onClick={() => reverseMutation.mutate(reverseReason.trim())} className="bg-rose-600 hover:bg-rose-700 text-white text-xs cursor-pointer">
-                  Confirm Authorized Reversal
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => { setShowReverseForm(false); setReverseReason(""); }} className="text-xs cursor-pointer">
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          )}
         </CardContent>
       </Card>
 
       {detail.invoice && (
-        <Card className="bg-white dark:bg-slate-900 shadow-xs">
-          <CardHeader className="pb-2"><CardTitle className="text-sm font-bold">Linked Invoice #{detail.invoice.invoiceNumber}</CardTitle></CardHeader>
-          <CardContent className="text-xs text-slate-600">
-            Status: <strong className="uppercase">{detail.invoice.status}</strong> · Total: KES {Number(detail.invoice.totalAmount || 0).toLocaleString()} · Paid: KES {Number(detail.invoice.amountPaid || 0).toLocaleString()}
+        <Card className="bg-white dark:bg-slate-900 border-slate-200/85 rounded-xl shadow-xs">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-bold text-[#0B2228] dark:text-white">
+              Linked Invoice <span className="font-mono text-[#059669]">#{detail.invoice.invoiceNumber}</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-xs text-slate-600 tabular-nums">
+            Status: <strong className="uppercase">{detail.invoice.status}</strong> · Total: KES {Number(detail.invoice.totalAmount || 0).toLocaleString()} · Paid: KES {Number(detail.invoice.amountPaid || 0).toLocaleString()} · Balance: KES {Number(detail.invoice.balanceDue || 0).toLocaleString()}
           </CardContent>
         </Card>
       )}
 
       {(detail.callbacks || []).length > 0 && (
-        <Card className="bg-white dark:bg-slate-900 shadow-xs">
-          <CardHeader className="pb-2"><CardTitle className="text-sm font-bold">Webhook Callbacks ({detail.callbacks.length})</CardTitle></CardHeader>
+        <Card className="bg-white dark:bg-slate-900 border-slate-200/85 rounded-xl shadow-xs">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-bold text-[#0B2228] dark:text-white">
+              Webhook Callbacks ({detail.callbacks.length})
+            </CardTitle>
+          </CardHeader>
           <CardContent className="space-y-2 text-xs">
             {detail.callbacks.map((cb) => (
-              <div key={cb._id} className="border rounded-md p-2.5">
+              <div key={cb._id} className="border border-slate-200/80 dark:border-slate-800 rounded-lg p-3">
                 <p><strong>{cb.processingStatus}</strong> — {cb.processingMessage}</p>
-                <p className="text-[11px] text-slate-400">{new Date(cb.receivedAt).toLocaleString("en-KE")}</p>
+                <p className="text-[11px] text-slate-400 tabular-nums">{new Date(cb.receivedAt).toLocaleString("en-KE")}</p>
               </div>
             ))}
           </CardContent>
         </Card>
       )}
+
+      <ReversePaymentModal
+        transaction={txn}
+        open={reverseOpen}
+        onOpenChange={setReverseOpen}
+      />
+      <RequeuePaymentModal
+        transaction={txn}
+        open={requeueOpen}
+        onOpenChange={setRequeueOpen}
+      />
+      <UpdatePaymentModal
+        transaction={txn}
+        open={updateOpen}
+        onOpenChange={setUpdateOpen}
+      />
     </div>
   );
 }

@@ -195,31 +195,51 @@ exports.updateTicket = async (req, res) => {
           const brandName = isAfri ? 'AfriNexTech' : 'MakaziFlow by AfriNexTech';
           const supportContactEmail = isAfri ? 'info@afrinextech.co.ke' : 'support@makaziflow.co.ke';
           const defaultSiteUrl = isAfri ? 'https://msimamizi.afrinextech.co.ke' : 'https://makaziflow.co.ke';
-          const appBaseUrl = (process.env.MSIMAMIZI_URL || process.env.PUBLIC_APP_URL || defaultSiteUrl).replace(/\/+$/, '');
+          const appBaseUrl = (
+            process.env.SUPPORT_PORTAL_URL ||
+            process.env.PUBLIC_APP_URL ||
+            process.env.FRONTEND_URL ||
+            defaultSiteUrl
+          ).replace(/\/+$/, '');
           const replyPortalUrl = `${appBaseUrl}/support/reply/${encodeURIComponent(ticket.ticketNumber)}/${encodeURIComponent(ticket.replyToken)}`;
           const inboundDomain = (process.env.BREVO_INBOUND_DOMAIN || process.env.INBOUND_EMAIL_DOMAIN || '').trim();
           const replyToEmail = inboundDomain
             ? `reply+${ticket.ticketNumber}@${inboundDomain}`
-            : (process.env.REPLY_TO_EMAIL || undefined);
+            : (process.env.REPLY_TO_EMAIL || supportContactEmail);
 
+          // Render reply URL as plain text (not <a href>) so Brevo's click-tracker never rewrites it to a broken tracking subdomain.
+          // Major email clients (Gmail, Apple Mail, Outlook) automatically make plain https:// URLs clickable directly.
           await sendEmail({
             email: ticket.email,
             toName: ticket.name,
             fromName: brandName,
+            fromEmail: supportContactEmail,
             replyToEmail,
             subject: `Thank you for contacting ${brandName} — Re: ${ticket.subject} [${ticket.ticketNumber}]`,
+            textContent: [
+              `Hello ${ticket.name},`,
+              '',
+              `Thank you for contacting ${brandName}.`,
+              '',
+              cleanMsg,
+              '',
+              'Reply to this conversation:',
+              replyPortalUrl,
+              '',
+              `Reference: ${ticket.ticketNumber} · Status: ${ticket.status}`,
+              `${brandName} Support · ${supportContactEmail} · +254790264792`
+            ].join('\n'),
             message: `
               <div style="font-family:Inter,Arial,sans-serif;color:#152238;line-height:1.6;">
                 <p>Hello <strong>${ticket.name}</strong>,</p>
                 <p>Thank you for contacting <strong>${brandName}</strong>.</p>
                 <p>${cleanMsg.replace(/\n/g, '<br/>')}</p>
-                <div style="margin:18px 0;">
-                  <a href="${replyPortalUrl}" style="display:inline-block;padding:10px 18px;background:#0d2240;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;font-size:13px;">
-                    Reply to This Conversation
-                  </a>
+                <div style="margin:18px 0;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+                  <p style="margin:0 0 6px 0;font-size:12px;font-weight:600;color:#0b2228;">Reply to This Conversation:</p>
+                  <p style="margin:0;font-size:12px;word-break:break-all;color:#059669;font-family:monospace;">${replyPortalUrl}</p>
                 </div>
-                <p style="font-size:12px;color:#475569;">
-                  You can reply directly${inboundDomain ? ' to this email or' : ' using the button above'} so your response appears immediately in our AfriNexTech / Msimamizi support desk.
+                <p style="font-size:12px;color:#64748b;">
+                  You can open the link above or reply directly to this email if you need any further assistance.
                 </p>
                 <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
                 <p style="font-size:12px;color:#64748b;">

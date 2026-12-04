@@ -57,9 +57,12 @@ router.get('/tenants/:id', validateObjectId('id'), tenantController.getTenantDet
 
 // Payments & Financial Reconciliation / eTIMS Monitoring
 router.get('/payments/export', paymentController.exportPaymentsCsv);
+router.post('/payments/bulk', paymentController.bulkPaymentAction);
 router.get('/payments', paymentController.listPayments);
 router.get('/payments/:id', validateObjectId('id'), paymentController.getPaymentDetail);
+router.patch('/payments/:id', validateObjectId('id'), paymentController.updatePayment);
 router.post('/payments/:id/verify', validateObjectId('id'), paymentController.verifyPayment);
+router.post('/payments/:id/requeue', validateObjectId('id'), paymentController.requeuePayment);
 router.post('/payments/:id/reverse', validateObjectId('id'), paymentController.reversePayment);
 router.get('/reconciliation/overview', reconciliationController.getReconciliationOverview);
 router.get('/reconciliation/callbacks', reconciliationController.listCallbacks);
@@ -72,6 +75,7 @@ router.get('/subscriptions', subscriptionController.listSubscriptions);
 router.post('/subscriptions/plans', subscriptionController.createPlan);
 router.patch('/subscriptions/plans/:id', validateObjectId('id'), subscriptionController.updatePlan);
 router.put('/subscriptions/plans/:id', validateObjectId('id'), subscriptionController.updatePlan);
+router.post('/subscriptions/invoices/:id/settle', validateObjectId('id'), subscriptionController.settleSubscriptionInvoice);
 router.post('/subscriptions/landlords/:id/override', validateObjectId('id'), subscriptionController.overrideLandlordSubscription);
 router.post('/subscriptions/landlords/:id/extend-trial', validateObjectId('id'), subscriptionController.extendTrial);
 router.patch('/subscriptions/:id/lifecycle', validateObjectId('id'), subscriptionController.manageSubscriptionLifecycle);

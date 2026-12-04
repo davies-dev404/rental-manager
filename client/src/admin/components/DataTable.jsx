@@ -13,15 +13,15 @@ export default function DataTable({
   keyField = "_id"
 }) {
   return (
-    <Card className="bg-white/95 dark:bg-slate-900/95 border-slate-200/80 dark:border-slate-800/80 shadow-[0_1px_3px_rgba(13,34,64,0.04)] rounded-2xl overflow-hidden">
+    <Card className="bg-white dark:bg-slate-900 border-slate-200/85 dark:border-slate-800/85 shadow-[0_1px_2px_rgba(11,34,40,0.04)] rounded-xl overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-slate-50/80 dark:bg-slate-800/70 border-b border-slate-200/80 dark:border-slate-800 text-slate-500 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10.5px]">
+          <thead className="bg-[#F8FAFC] dark:bg-slate-800/70 border-b border-slate-200/85 dark:border-slate-800 text-slate-500 dark:text-slate-300 font-semibold uppercase tracking-wider text-[10.5px]">
             <tr>
               {columns.map((col, idx) => (
                 <th
                   key={col.key || idx}
-                  className={`py-3.5 px-4 whitespace-nowrap ${col.align === "right" ? "text-right" : "text-left"}`}
+                  className={`py-3 px-4 whitespace-nowrap ${col.align === "right" ? "text-right" : "text-left"}`}
                 >
                   {col.label}
                 </th>
@@ -32,7 +32,7 @@ export default function DataTable({
             {isLoading ? (
               <tr>
                 <td colSpan={Math.max(1, columns.length)} className="py-14 text-center text-slate-500">
-                  <Loader2 className="w-5 h-5 animate-spin inline-block mr-2 text-[#00a99d]" />
+                  <Loader2 className="w-5 h-5 animate-spin inline-block mr-2 text-[#059669]" />
                   Loading records...
                 </td>
               </tr>
@@ -46,7 +46,7 @@ export default function DataTable({
               data.map((row, rIdx) => (
                 <tr
                   key={row[keyField] || rIdx}
-                  className="hover:bg-[#00a99d]/3 dark:hover:bg-slate-800/40 transition-colors"
+                  className="hover:bg-[#059669]/4 dark:hover:bg-slate-800/40 transition-colors"
                 >
                   {columns.map((col, cIdx) => (
                     <td

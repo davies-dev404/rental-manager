@@ -643,7 +643,14 @@ router.post('/invoice-pdf', protect, async (req, res) => {
             subtotal: subtotalAmt,
             vatRate: rate,
             taxAmount: taxAmt,
-            totalAmount: numericAmt
+            totalAmount: numericAmt,
+            status: dbPayment?.status || req.body?.status || 'open',
+            transactions: dbPayment ? [{
+                date: dbPayment.date,
+                method: dbPayment.method || dbPayment.type || 'Payment',
+                reference: dbPayment.reference || '—',
+                amount: dbPayment.amount || 0
+            }] : []
         };
 
         const pdfBuffer = await generateInvoicePDF(invoiceObj, settings);
@@ -771,7 +778,14 @@ router.post('/send-invoice', protect, async (req, res) => {
                     subtotal: numericAmount,
                     vatRate: 0,
                     taxAmount: 0,
-                    totalAmount: numericAmount
+                    totalAmount: numericAmount,
+                    status: dbPayment?.status || 'open',
+                    transactions: dbPayment ? [{
+                        date: dbPayment.date,
+                        method: dbPayment.method || dbPayment.type || 'Payment',
+                        reference: dbPayment.reference || '—',
+                        amount: dbPayment.amount || 0
+                    }] : []
                 };
 
                 const purposeText = resolveInvoicePurposeLabel(invoiceObj);

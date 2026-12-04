@@ -13,7 +13,25 @@ let lastRedisError = null;
 let redisStatus = 'disabled';
 
 function getRedisUrl() {
-  return String(process.env.REDIS_URL || '').trim();
+  const direct = String(process.env.REDIS_URL || process.env.UPSTASH_REDIS_URL || '').trim();
+  if (direct) return direct;
+
+  const host = String(process.env.REDIS_HOST || '').trim();
+  if (!host) return '';
+
+  const port = String(process.env.REDIS_PORT || '6379').trim();
+  const username = encodeURIComponent(String(process.env.REDIS_USERNAME || 'default').trim());
+  const password = String(process.env.REDIS_PASSWORD || process.env.REDIS_API_KEY || '').trim();
+  const protocol = String(process.env.REDIS_TLS || '').toLowerCase() === 'true' ? 'rediss' : 'redis';
+  const auth = password ? `${username}:${encodeURIComponent(password)}@` : '';
+  return `${protocol}://${auth}${host}:${port}`;
+}
+
+function getTlsOptions(url) {
+  if (String(url).startsWith('rediss://') || String(process.env.REDIS_TLS || '').toLowerCase() === 'true') {
+    return { tls: { rejectUnauthorized: false } };
+  }
+  return {};
 }
 
 function getCacheRedisClient() {
@@ -25,6 +43,7 @@ function getCacheRedisClient() {
 
   try {
     cacheClient = new Redis(url, {
+      ...getTlsOptions(url),
       lazyConnect: true,
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,
@@ -69,6 +88,7 @@ function getBullMQConnection() {
   if (bullConnection) return bullConnection;
 
   bullConnection = new Redis(url, {
+    ...getTlsOptions(url),
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
     connectTimeout: 5000
@@ -108,6 +128,7 @@ async function disconnectRedis() {
 }
 
 module.exports = {
+  getRedisUrl,
   getCacheRedisClient,
   getBullMQConnection,
   isRedisHealthy,

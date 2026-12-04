@@ -42,15 +42,21 @@ const sendEmail = async (options) => {
   }
 
   const orgName = options.fromName || process.env.FROM_NAME || settings?.orgName || BUSINESS_CONFIG.name;
-  // Prioritize the configured Brevo sender over stale/personal DB orgEmail so Brevo never falls back to an unverified Gmail sender
+  // Ignore stale legacy placeholder sender (`info@afrinextech.co.ke`) stored in older DB settings
+  // so transactional sends align with `makaziflow.co.ke` unless explicitly overridden.
+  const rawSavedBrevoSender = String(settings?.integrations?.email?.brevo?.senderEmail || '').trim();
+  const usableSavedBrevoSender =
+    rawSavedBrevoSender && rawSavedBrevoSender.toLowerCase() !== 'info@afrinextech.co.ke'
+      ? rawSavedBrevoSender
+      : '';
   const orgEmail =
     options.fromEmail ||
     process.env.BREVO_SENDER_EMAIL ||
-    settings?.integrations?.email?.brevo?.senderEmail ||
+    usableSavedBrevoSender ||
     process.env.FROM_EMAIL ||
     BUSINESS_CONFIG.email ||
     settings?.orgEmail;
-  const replyToEmail = options.replyToEmail || settings?.orgEmail || orgEmail;
+  const replyToEmail = options.replyToEmail || orgEmail || settings?.orgEmail;
   const errors = [];
 
   // Resolve the recipient's registered name from DB if caller omitted toName
@@ -85,6 +91,7 @@ const sendEmail = async (options) => {
         toName: resolvedToName || undefined,
         subject: options.subject,
         htmlContent: options.message || options.html,
+        textContent: options.textContent || undefined,
         senderName: orgName,
         senderEmail: orgEmail,
         replyToEmail,
@@ -125,8 +132,10 @@ const sendEmail = async (options) => {
         toName: resolvedToName || undefined,
         subject: options.subject,
         html: options.message || options.html,
+        text: options.textContent,
         fromName: orgName,
         fromEmail: orgEmail,
+        replyToEmail,
         attachments: options.attachments
       });
       console.log(`📧 Email sent via Brevo SMTP Relay to ${options.email}`);

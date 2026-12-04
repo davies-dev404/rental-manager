@@ -141,7 +141,7 @@ export default function PublicSupportReply() {
               {sentNotice && (
                 <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Your reply has been delivered directly to AfriNexTech Msimamizi Support.</span>
+                  <span>Your reply has been sent. Our team will get back to you shortly.</span>
                 </div>
               )}
 

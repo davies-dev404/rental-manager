@@ -55,7 +55,9 @@ async function resolveVerifiedSenderEmail(apiKey, preferredEmail) {
       return value;
     }
 
-    const activeFallback = senders.find((s) => s.active === true && s.email);
+    const activeFallback =
+      senders.find((s) => s.active === true && String(s.email || '').toLowerCase().endsWith('@makaziflow.co.ke')) ||
+      senders.find((s) => s.active === true && s.email);
     if (activeFallback) {
       console.warn(
         `⚠️ Brevo sender ${cleanPreferred} is not yet validated in Brevo. Using verified sender ${activeFallback.email} (Reply-To: ${cleanPreferred}) so email/OTP delivery succeeds.`
@@ -126,6 +128,7 @@ async function sendTransactionalEmail({
   toName,
   subject,
   htmlContent,
+  textContent,
   senderName,
   senderEmail,
   replyToEmail,
@@ -152,6 +155,7 @@ async function sendTransactionalEmail({
     to: [recipientObj],
     subject,
     htmlContent,
+    ...(textContent ? { textContent } : {}),
     replyTo: { name: fromName, email: replyTo }
   };
 
@@ -199,8 +203,10 @@ async function sendSmtpRelayEmail({
   toName,
   subject,
   html,
+  text,
   fromName,
   fromEmail,
+  replyToEmail,
   attachments
 }) {
   const smtpHost = (host || process.env.BREVO_SMTP_HOST || process.env.SMTP_HOST || 'smtp-relay.brevo.com').trim();
@@ -234,10 +240,11 @@ async function sendSmtpRelayEmail({
 
   return await transporter.sendMail({
     from: `"${senderLabel}" <${senderAddr}>`,
-    replyTo: preferredAddr,
+    replyTo: (replyToEmail || preferredAddr).trim(),
     to: formattedTo,
     subject,
     html,
+    ...(text ? { text } : {}),
     attachments
   });
 }

@@ -154,10 +154,38 @@ exports.getPropertyDetail = async (req, res) => {
       .select('unitNumber type rentAmount status bedrooms bathrooms size createdAt')
       .sort({ unitNumber: 1 })
       .lean();
-    const tenantCount = await Tenant.countDocuments({
-      unitId: { $in: units.map((u) => u._id) },
+    const unitIds = units.map((u) => u._id);
+    // ODPP-compliant tenant occupancy summary (strictly excludes PII: name, phone, email, nationalId)
+    const tenantRecords = await Tenant.find({
+      unitId: { $in: unitIds },
       isDemo: { $ne: true }
+    })
+      .select('_id unitId status moveInDate leaseStart leaseEnd createdAt')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const tenantByUnit = new Map();
+    tenantRecords.forEach((t) => {
+      const k = String(t.unitId);
+      const existing = tenantByUnit.get(k);
+      if (!existing || (existing.status !== 'active' && t.status === 'active')) {
+        tenantByUnit.set(k, {
+          occupancyId: `ODPP-${String(t._id).slice(-6).toUpperCase()}`,
+          status: t.status || 'active',
+          moveInDate: t.moveInDate || t.leaseStart || t.createdAt,
+          leaseEnd: t.leaseEnd || null
+        });
+      }
     });
+
+    const enrichedUnits = units.map((u) => ({
+      ...u,
+      tenantSummary: tenantByUnit.get(String(u._id)) || null
+    }));
+
+    const tenantCount = tenantRecords.length;
+    const activeTenantsCount = tenantRecords.filter((t) => t.status === 'active').length;
+    const pastTenantsCount = tenantRecords.filter((t) => t.status !== 'active').length;
 
     const totalUnits = units.length;
     const occupiedUnits = units.filter((u) => u.status === 'occupied').length;
@@ -171,13 +199,21 @@ exports.getPropertyDetail = async (req, res) => {
         status: property.isFlagged ? 'flagged' : (property.status || 'active')
       },
       landlord: property.user || null,
-      units,
+      units: enrichedUnits,
+      tenantsSummary: {
+        totalRegistered: tenantCount,
+        activeCount: activeTenantsCount,
+        pastCount: pastTenantsCount,
+        odppProtected: true
+      },
       occupancy: {
         totalUnits,
         occupiedUnits,
         vacantUnits,
         maintenanceUnits,
         tenantCount,
+        activeTenantsCount,
+        pastTenantsCount,
         occupancyRate
       }
     });

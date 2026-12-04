@@ -713,11 +713,29 @@ router.get('/invoices/:id/pdf', protect, validateObjectId('id'), async (req, res
     }
 
     const settings = await getUserBusinessProfile(invoice.landlordId || req.user);
+    const relatedPayments = await Payment.find({
+      $or: [
+        { invoiceId: invoice._id },
+        ...(invoice.invoiceNumber ? [{ invoiceNumber: invoice.invoiceNumber, user: invoice.landlordId }] : [])
+      ]
+    })
+      .select('date method type reference amount status')
+      .sort({ date: -1 })
+      .limit(10)
+      .lean()
+      .catch(() => []);
+
     const invoicePayload = {
       ...invoice.toObject(),
       propertyName: invoice.propertyId?.name || '',
       unitNumber: invoice.unitId?.unitNumber || '',
-      accountNumber: invoice.tenantId?.accountNumber || ''
+      accountNumber: invoice.tenantId?.accountNumber || '',
+      transactions: relatedPayments.map((p) => ({
+        date: p.date,
+        method: p.method || p.type || 'Payment',
+        reference: p.reference || '—',
+        amount: p.amount || 0
+      }))
     };
     const pdfBuffer = await generateInvoicePDF(invoicePayload, settings);
 
