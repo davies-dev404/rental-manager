@@ -264,6 +264,8 @@ router.post('/login', authLoginLimiter, async (req, res) => {
       await sendEmail({
         email: user.email,
         toName: user.name,
+        fromEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+        replyToEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
         subject: 'MakaziFlow — Your One-Time Password (OTP)',
         message: getOtpEmailBody({
           name: user.name,
@@ -350,6 +352,8 @@ router.post('/resend-login-otp', authOtpLimiter, async (req, res) => {
       await sendEmail({
         email: user.email,
         toName: user.name,
+        fromEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+        replyToEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
         subject: 'MakaziFlow — Your One-Time Password (OTP)',
         message: getOtpEmailBody({
           name: user.name,
@@ -766,6 +770,8 @@ router.post('/register', authOtpLimiter, async (req, res) => {
             await sendEmail({
               email: user.email,
               toName: user.name,
+              fromEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+              replyToEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
               subject: 'MakaziFlow — Your Email Verification Code (OTP)',
               message: getOtpEmailBody({
                 name: user.name,
