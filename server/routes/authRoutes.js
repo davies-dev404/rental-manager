@@ -978,6 +978,7 @@ router.post('/forgot-password', authResetLimiter, async (req, res) => {
             await sendEmail({
                 email: user.email,
                 toName: user.name,
+                fromEmail: process.env.SUPPORT_EMAIL || 'support@makaziflow.co.ke',
                 subject: 'MakaziFlow — Your Password Reset Code (OTP)',
                 message: getOtpEmailBody({
                     name: user.name,

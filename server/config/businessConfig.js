@@ -9,6 +9,7 @@ const BUSINESS_CONFIG = {
   phone: process.env.BUSINESS_PHONE || '0790264792',
   email: process.env.BUSINESS_EMAIL || 'info@makaziflow.co.ke',
   supportEmail: process.env.SUPPORT_EMAIL || 'support@makaziflow.co.ke',
+  billingEmail: process.env.BILLING_EMAIL || 'billing@makaziflow.co.ke',
   address: process.env.BUSINESS_ADDRESS || 'Busia, Kenya',
   defaultCurrency: 'KES',
   defaultTimezone: 'Africa/Nairobi',

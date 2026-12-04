@@ -796,6 +796,7 @@ router.post('/send-invoice', protect, async (req, res) => {
                     email: recipientEmail,
                     toName: recipientName,
                     fromName: businessName,
+                    fromEmail: process.env.BILLING_EMAIL || 'billing@makaziflow.co.ke',
                     replyToEmail: settings?.orgEmail || undefined,
                     subject: `Invoice #${invRef} (${purposeText}) - KES ${totalAmt} Due - ${businessName}`,
                     message: shaInvoiceHtml,

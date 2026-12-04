@@ -80,6 +80,7 @@ const sendPaymentReceipt = async (paymentId) => {
                 email: tenant.email,
                 toName: tenant.name,
                 fromName: businessName,
+                fromEmail: process.env.BILLING_EMAIL || 'billing@makaziflow.co.ke',
                 replyToEmail: settings?.orgEmail || undefined,
                 subject: invoiceRef
                     ? `Official Invoice Receipt (${purpose.purposeText}) - ${businessName} - #${reference} (Invoice #${invoiceRef})`

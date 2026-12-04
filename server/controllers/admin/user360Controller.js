@@ -898,6 +898,7 @@ exports.performAccountAction = async (req, res) => {
         await sendEmail({
           email: target.email,
           toName: target.name,
+          fromEmail: process.env.SUPPORT_EMAIL || 'support@makaziflow.co.ke',
           subject: 'MakaziFlow — Password Reset Requested by Administrator',
           html: `<p>Hello ${target.name},</p><p>A platform administrator has initiated a security password reset for your MakaziFlow account. All existing sessions have been signed out.</p><p>Please visit <a href="${appUrl}/login">MakaziFlow Login</a> and use "Forgot Password" to set a new password.</p>`
         });
