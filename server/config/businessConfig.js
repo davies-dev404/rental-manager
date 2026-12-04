@@ -10,7 +10,6 @@ const BUSINESS_CONFIG = {
   email: process.env.BUSINESS_EMAIL || 'info@makaziflow.co.ke',
   supportEmail: process.env.SUPPORT_EMAIL || 'support@makaziflow.co.ke',
   billingEmail: process.env.BILLING_EMAIL || 'billing@makaziflow.co.ke',
-  noReplyEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
   address: process.env.BUSINESS_ADDRESS || 'Busia, Kenya',
   defaultCurrency: 'KES',
   defaultTimezone: 'Africa/Nairobi',

@@ -921,8 +921,6 @@ exports.performAccountAction = async (req, res) => {
         await sendEmail({
           email: target.email,
           toName: target.name,
-          fromEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
-          replyToEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
           subject: 'MakaziFlow — Account Verification Code',
           html: `<p>Hello ${target.name},</p><p>Your MakaziFlow verification code is: <strong style="font-size:18px;letter-spacing:2px;">${otpCode}</strong></p><p>This code expires in 15 minutes.</p>`
         });
