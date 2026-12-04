@@ -71,6 +71,14 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
 
   const handleToggleDemoMode = async () => {
     const next = !isDemoMode;
+    if (
+      next &&
+      !window.confirm(
+        "Switch to Demo Mode? You will explore sample Kenyan properties and tenants. Your real live data will remain safely saved and untouched."
+      )
+    ) {
+      return;
+    }
     setIsProcessingDemo(true);
     try {
       if (next) {
