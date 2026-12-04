@@ -242,7 +242,7 @@ export default function AdminLogin() {
       </div>
 
       <p className="mt-5 text-[11px] text-slate-500 text-center">
-        msimamizi.afrinextech.co.ke · MakaziFlow Owner Platform Administration
+        msimamizi.makaziflow.co.ke · MakaziFlow Owner Platform Administration
       </p>
     </div>
   );

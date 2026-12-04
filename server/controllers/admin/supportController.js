@@ -194,7 +194,7 @@ exports.updateTicket = async (req, res) => {
           const isAfri = ticket.platform === 'afrinextech' || ticket.source === 'afrinextech_platform';
           const brandName = isAfri ? 'AfriNexTech' : 'MakaziFlow by AfriNexTech';
           const supportContactEmail = isAfri ? 'info@afrinextech.co.ke' : 'support@makaziflow.co.ke';
-          const defaultSiteUrl = isAfri ? 'https://msimamizi.afrinextech.co.ke' : 'https://makaziflow.co.ke';
+          const defaultSiteUrl = isAfri ? 'https://msimamizi.makaziflow.co.ke' : 'https://makaziflow.co.ke';
           const appBaseUrl = (
             process.env.SUPPORT_PORTAL_URL ||
             process.env.PUBLIC_APP_URL ||

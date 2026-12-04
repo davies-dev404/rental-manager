@@ -2,7 +2,7 @@ export function isMsimamiziHost() {
   if (import.meta.env?.VITE_APP_MODE === "msimamizi") return true;
   if (typeof window === "undefined") return false;
   const host = (window.location.hostname || "").toLowerCase();
-  return host === "msimamizi.afrinextech.co.ke" || host.startsWith("msimamizi.");
+  return host === "msimamizi.makaziflow.co.ke" || host === "msimamizi.afrinextech.co.ke" || host.startsWith("msimamizi.");
 }
 
 export function isLocalDevHost() {

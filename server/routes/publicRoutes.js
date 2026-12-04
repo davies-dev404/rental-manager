@@ -295,7 +295,7 @@ async function handleUnifiedPublicSupport(req, res) {
     if (process.env.NODE_ENV !== 'test') {
       if (cleanEmail) {
         const isAfriPublic = cleanPlatform === 'afrinextech';
-        const defaultBaseUrl = isAfriPublic ? 'https://msimamizi.afrinextech.co.ke' : 'https://makaziflow.co.ke';
+        const defaultBaseUrl = isAfriPublic ? 'https://msimamizi.makaziflow.co.ke' : 'https://makaziflow.co.ke';
         const appBaseUrl = (
           process.env.SUPPORT_PORTAL_URL ||
           process.env.PUBLIC_APP_URL ||
