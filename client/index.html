@@ -11,6 +11,19 @@
     <meta name="keywords" content="MakaziFlow, property management software Kenya, rental management Busia, rental management Kenya, Pesaflow M-Pesa rent collection, landlord software Kenya, tenant billing system, property managers Kenya, AfrinexTech" />
     <meta name="author" content="AfrinexTech" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <script>
+      (function () {
+        var h = window.location.hostname.toLowerCase();
+        if (h === "makaziflow.afrinextech.co.ke") {
+          window.location.replace("https://makaziflow.co.ke" + window.location.pathname + window.location.search + window.location.hash);
+          return;
+        }
+        if (h.indexOf("msimamizi.") === 0 || window.location.pathname.indexOf("/admin") === 0) {
+          var m = document.querySelector('meta[name="robots"]');
+          if (m) m.setAttribute("content", "noindex, nofollow");
+        }
+      })();
+    </script>
     <link rel="canonical" href="https://makaziflow.co.ke/" />
 
     <!-- Open Graph / Facebook / LinkedIn / WhatsApp -->

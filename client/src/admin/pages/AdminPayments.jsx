@@ -228,7 +228,7 @@ export default function AdminPayments() {
         <div className="font-mono min-w-36">
           <button
             type="button"
-            onClick={() => setInspectTxn(t)}
+            onClick={() => setLocation(adminHref(`/payments/${t._id}`))}
             className="font-bold text-[#0B2228] dark:text-emerald-300 hover:underline text-left cursor-pointer block"
           >
             {t.accountReference || t.internalTransactionId}
@@ -300,7 +300,7 @@ export default function AdminPayments() {
             <Button
               size="icon"
               variant="outline"
-              onClick={() => setInspectTxn(t)}
+              onClick={() => setLocation(adminHref(`/payments/${t._id}`))}
               title="Inspect Ledger Entry"
               className="h-7.5 w-7.5 p-0 cursor-pointer rounded-lg text-slate-600"
             >
@@ -338,7 +338,7 @@ export default function AdminPayments() {
             <Button
               size="icon"
               variant="outline"
-              onClick={() => setInspectTxn(t)}
+              onClick={() => setLocation(adminHref(`/payments/${t._id}`))}
               title="Inspect Transaction Details"
               aria-label={`Inspect ${t.accountReference || t.internalTransactionId}`}
               className="h-7.5 w-7.5 p-0 cursor-pointer rounded-lg text-[#0B2228] dark:text-emerald-300 border-slate-200 hover:bg-slate-100"
