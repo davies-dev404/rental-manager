@@ -328,16 +328,31 @@ function BulkAddUnitsDialog({ properties, open, onOpenChange }) {
     if (!rentAmount) { toast({ variant: 'destructive', title: 'Enter rent amount' }); return; }
     if (preview.length === 0) { toast({ variant: 'destructive', title: 'Set unit count > 0' }); return; }
     setLoading(true);
+    let addedCount = 0;
     try {
       for (const unitNumber of preview) {
         await api.addUnit({ unitNumber, type, rentAmount, propertyId, status: 'vacant', bedrooms: '1', bathrooms: '1' });
+        addedCount += 1;
       }
-      queryClient.invalidateQueries({ queryKey: ['properties'] });
-      queryClient.invalidateQueries({ queryKey: ['stats'] });
       toast({ title: 'Bulk Units Added', description: preview.length + ' units added successfully.' });
       onOpenChange(false);
-    } catch { toast({ variant: 'destructive', title: 'Error', description: 'Failed to add some units.' }); }
-    setLoading(false);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'An unexpected error occurred.';
+      toast({
+        variant: 'destructive',
+        title: addedCount > 0 ? 'Some Units Added' : 'Unable to Add Units',
+        description: addedCount > 0
+          ? `Added ${addedCount} of ${preview.length} units. ${reason}`
+          : reason
+      });
+    } finally {
+      if (addedCount > 0) {
+        queryClient.invalidateQueries({ queryKey: ['units'] });
+        queryClient.invalidateQueries({ queryKey: ['properties'] });
+        queryClient.invalidateQueries({ queryKey: ['stats'] });
+      }
+      setLoading(false);
+    }
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
