@@ -346,9 +346,10 @@ exports.extendTrial = async (req, res) => {
       return res.status(404).json({ message: 'Landlord subscription or entitlement not found' });
     }
 
+    const now = new Date();
     const baseDate = new Date(
       Math.max(
-        Date.now(),
+        now.getTime(),
         latestSub?.expiryDate ? new Date(latestSub.expiryDate).getTime() : 0,
         ent?.expiresAt ? new Date(ent.expiresAt).getTime() : 0
       )
@@ -357,13 +358,17 @@ exports.extendTrial = async (req, res) => {
 
     if (latestSub) {
       latestSub.status = 'trial';
+      latestSub.startDate = now;
       latestSub.expiryDate = newExpiry;
+      latestSub.renewalDate = newExpiry;
+      latestSub.graceEndDate = newExpiry;
       latestSub.updatedAt = new Date();
       await latestSub.save();
     }
     if (ent) {
       ent.status = 'trial';
       ent.expiresAt = newExpiry;
+      ent.graceEndsAt = newExpiry;
       ent.updatedAt = new Date();
       await ent.save();
     }

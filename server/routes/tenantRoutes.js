@@ -11,7 +11,7 @@ const { idempotencyMiddleware } = require('../middleware/idempotencyMiddleware')
 const { getDemoFilter, isDemoUser } = require('../utils/demoFilter');
 
 const ALLOWED_TENANT_FIELDS = [
-  'name', 'email', 'phone', 'nationalId', 'unitId', 'propertyId', 'rentAmount',
+  'name', 'email', 'phone', 'nationalId', 'accountNumber', 'unitId', 'propertyId', 'rentAmount',
   'deposit', 'deposits', 'depositType', 'leaseStart', 'leaseEnd', 'nextPaymentDate',
   'status', 'utilities', 'emergencyContact', 'notes', 'kraPin', 'property', 'unit'
 ];
@@ -121,6 +121,12 @@ router.post('/', protect, idempotencyMiddleware('tenant_register'), async (req, 
   let claimedUnitId = null;
   try {
     const payload = pickAllowed(req.body, ALLOWED_TENANT_FIELDS);
+    if (typeof payload.nationalId === 'string') {
+      payload.nationalId = payload.nationalId.trim();
+    }
+    if (typeof payload.accountNumber === 'string') {
+      payload.accountNumber = payload.accountNumber.trim();
+    }
 
     // Sanitize unitId: remove if empty, "none", "undefined", or invalid ObjectId
     if (!payload.unitId || payload.unitId === "" || payload.unitId === "none" || payload.unitId === "undefined" || payload.unitId === "null") {
@@ -157,11 +163,6 @@ router.post('/', protect, idempotencyMiddleware('tenant_register'), async (req, 
     // Default phone validation
     if (!payload.phone || payload.phone.trim() === '') {
       return res.status(400).json({ message: 'Tenant Phone Number is required.' });
-    }
-
-    // Default nationalId if missing or empty
-    if (!payload.nationalId || payload.nationalId.trim() === '') {
-      payload.nationalId = `ID-${Math.floor(100000 + Math.random() * 900000)}`;
     }
 
     // Default email if missing or empty
@@ -226,6 +227,9 @@ router.put('/:id', protect, validateObjectId('id'), async (req, res) => {
     }
     if (typeof payload.nationalId === 'string') {
       payload.nationalId = payload.nationalId.trim();
+    }
+    if (typeof payload.accountNumber === 'string') {
+      payload.accountNumber = payload.accountNumber.trim();
     }
     if (payload.leaseStart === "" || payload.leaseStart === null) {
       delete payload.leaseStart;

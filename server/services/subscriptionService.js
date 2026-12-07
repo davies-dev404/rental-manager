@@ -317,8 +317,7 @@ async function syncTrialFromOnboarding(landlordId, { unitsCount, subscriptionTie
 
   const actualUnits = await Unit.countDocuments({ user: landlordId, isDemo: { $ne: true } });
   const now = new Date();
-  const baseStart = user?.createdAt ? new Date(user.createdAt) : now;
-  const validStart = isNaN(baseStart.getTime()) ? now : baseStart;
+  const validStart = now;
   const trialDays = plan.trialDays || 14;
   const expiryDate = new Date(validStart.getTime() + trialDays * 24 * 60 * 60 * 1000);
   const isTrialExpired = now >= expiryDate;
@@ -393,13 +392,50 @@ async function syncTrialFromOnboarding(landlordId, { unitsCount, subscriptionTie
     await user.save();
   }
 
-  return entitlement;
+  return await repairBackdatedTrial(entitlement);
 }
 
 /**
  * Ensures a UnitEntitlement and initial trial subscription exist for a landlord.
  * Preserves any existing legacy units without deleting data.
  */
+async function repairBackdatedTrial(entitlement) {
+  if (!entitlement?.subscriptionId || entitlement.status !== 'expired') return entitlement;
+
+  const subscription = await LandlordSubscription.findById(entitlement.subscriptionId)
+    .populate('planId', 'trialDays');
+  if (
+    !subscription ||
+    subscription.status !== 'expired' ||
+    subscription.lastPaymentTransactionId ||
+    !subscription.startDate ||
+    !subscription.createdAt
+  ) {
+    return entitlement;
+  }
+
+  const trialDays = Number(subscription.planId?.trialDays) || 14;
+  const backdatingMs = new Date(subscription.createdAt).getTime() - new Date(subscription.startDate).getTime();
+  if (backdatingMs <= trialDays * 24 * 60 * 60 * 1000) return entitlement;
+
+  const now = new Date();
+  const expiryDate = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000);
+  subscription.status = 'trial';
+  subscription.startDate = now;
+  subscription.expiryDate = expiryDate;
+  subscription.renewalDate = expiryDate;
+  subscription.graceEndDate = expiryDate;
+  subscription.updatedAt = now;
+  await subscription.save();
+
+  entitlement.status = 'trial';
+  entitlement.expiresAt = expiryDate;
+  entitlement.graceEndsAt = expiryDate;
+  entitlement.updatedAt = now;
+  await entitlement.save();
+  return entitlement;
+}
+
 async function ensureLandlordEntitlement(landlordId, { resyncCount = false } = {}) {
   let entitlement = await UnitEntitlement.findOne({ landlordId });
 
@@ -408,8 +444,7 @@ async function ensureLandlordEntitlement(landlordId, { resyncCount = false } = {
     const user = await User.findById(landlordId);
     const plan = await resolvePlanBySelection(user?.unitsCount, user?.subscriptionTier);
     const now = new Date();
-    const startBase = user?.createdAt ? new Date(user.createdAt) : now;
-    const validStart = isNaN(startBase.getTime()) ? now : startBase;
+    const validStart = now;
     const trialDays = plan?.trialDays || 14;
     const expiryDate = new Date(validStart.getTime() + trialDays * 24 * 60 * 60 * 1000);
     const chosenUnits = Number(user?.unitsCount || 0);
@@ -505,7 +540,7 @@ async function ensureLandlordEntitlement(landlordId, { resyncCount = false } = {
     }
   }
 
-  return entitlement;
+  return await repairBackdatedTrial(entitlement);
 }
 
 async function getSubscriptionLockState(landlordId, user = null, { resyncCount = false } = {}) {

@@ -50,6 +50,7 @@ const tenantSchema = z.object({
   phone: z.string().trim().min(7, "Phone number is required"),
   idType: z.enum(["national_id", "passport", "driving_license"]).default("national_id"),
   nationalId: z.string().trim().optional().default(""),
+  accountNumber: z.string().trim().optional().default(""),
   unitId: z.string().optional().default("no_unit"),
   rentAmount: z.coerce.number().min(0).optional(),
   leaseStart: z.string().optional().default(""),
@@ -117,15 +118,15 @@ function ViewLeaseDialog({ tenant, open, onOpenChange }) {
   );
 }
 
-// --- Edit Tenant Dialog ---
-function EditTenantDialog({ tenant, open, onOpenChange }) {
+// --- Edit Tenant Page ---
+function EditTenantPage({ tenant, onBack }) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: units } = useQuery({
     queryKey: ["units"],
     queryFn: () => api.getUnits(),
-    enabled: open
+    enabled: Boolean(tenant)
   });
 
   const currentUnitId = (tenant?.unitId && typeof tenant?.unitId === 'object') ? (tenant.unitId._id || tenant.unitId.id) : tenant?.unitId;
@@ -139,6 +140,7 @@ function EditTenantDialog({ tenant, open, onOpenChange }) {
       phone: "",
       idType: "national_id",
       nationalId: "",
+      accountNumber: "",
       unitId: "no_unit",
       rentAmount: 0,
       leaseStart: ""
@@ -148,7 +150,7 @@ function EditTenantDialog({ tenant, open, onOpenChange }) {
   const [editUtilities, setEditUtilities] = useState([]);
 
   useEffect(() => {
-    if (tenant && open) {
+    if (tenant) {
       const resolvedUnitId = (tenant.unitId && typeof tenant.unitId === 'object')
         ? (tenant.unitId._id || tenant.unitId.id)
         : tenant.unitId;
@@ -158,6 +160,7 @@ function EditTenantDialog({ tenant, open, onOpenChange }) {
         phone: tenant.phone || "",
         idType: normalizeIdType(tenant.idType),
         nationalId: tenant.nationalId || "",
+        accountNumber: tenant.accountNumber || "",
         unitId: resolvedUnitId || "no_unit",
         rentAmount: tenant.rentAmount ?? tenant.unitId?.rentAmount ?? 0,
         leaseStart: safeDateInput(tenant.leaseStart)
@@ -173,7 +176,7 @@ function EditTenantDialog({ tenant, open, onOpenChange }) {
           : []
       );
     }
-  }, [tenant, open, form]);
+  }, [tenant, form]);
 
   const mutation = useMutation({
     mutationFn: api.updateTenant,
@@ -182,7 +185,7 @@ function EditTenantDialog({ tenant, open, onOpenChange }) {
       queryClient.invalidateQueries({ queryKey: ["units"] });
       queryClient.invalidateQueries({ queryKey: ["stats"] });
       queryClient.invalidateQueries({ queryKey: ["debtors"] });
-      onOpenChange(false);
+      onBack();
       toast({ title: t('tenant_updated') || "Tenant Updated", description: t('tenant_updated_desc') || "Tenant details updated successfully." });
     },
     onError: (err) => {
@@ -205,11 +208,17 @@ function EditTenantDialog({ tenant, open, onOpenChange }) {
     mutation.mutate(payload);
   }
 
-  return (<Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>{t('edit_tenant')}</DialogTitle>
-      </DialogHeader>
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 py-2 pb-12">
+      <Button type="button" variant="outline" onClick={onBack} className="gap-2">
+        <ArrowLeft className="h-4 w-4" />
+        Back to tenants
+      </Button>
+      <div>
+        <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">{t('edit_tenant')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Update {tenant?.name || "tenant"} details.</p>
+      </div>
+      <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FormField control={form.control} name="name" render={({ field }) => (<FormItem>
@@ -238,13 +247,21 @@ function EditTenantDialog({ tenant, open, onOpenChange }) {
               <FormMessage />
             </FormItem>)} />
             <FormField control={form.control} name="nationalId" render={({ field }) => (<FormItem>
-              <FormLabel>{t('id_number')}</FormLabel>
+                <FormLabel>National ID / Passport Number</FormLabel>
               <FormControl>
                 <Input placeholder="12345678" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>)} />
           </div>
+
+          <FormField control={form.control} name="accountNumber" render={({ field }) => (<FormItem>
+            <FormLabel>Account Number (for payment reconciliation)</FormLabel>
+            <FormControl>
+              <Input placeholder="Enter account number" {...field} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>)} />
 
           <div className="grid grid-cols-2 gap-4">
             <FormField control={form.control} name="email" render={({ field }) => (<FormItem>
@@ -356,14 +373,17 @@ function EditTenantDialog({ tenant, open, onOpenChange }) {
             </div>
           </div>
 
-          <Button type="submit" disabled={mutation.isPending} className="w-full">
-            {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            {t('save_changes')}
-          </Button>
+          <div className="flex justify-end gap-3">
+            <Button type="button" variant="outline" onClick={onBack}>Cancel</Button>
+            <Button type="submit" disabled={mutation.isPending}>
+              {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {t('save_changes')}
+            </Button>
+          </div>
         </form>
       </Form>
-    </DialogContent>
-  </Dialog>
+      </div>
+    </div>
   );
 }
 
@@ -522,7 +542,7 @@ function TenantFormView({ properties = [], units = [], onBack, onSuccess }) {
         phone: phone.startsWith("+") ? phone : `+254${phone.replace(/^0+/, "")}`,
         email: email || `${(firstName || "tenant").toLowerCase().replace(/[^a-z0-9]/g, "")}@makaziflow.com`,
         unitId: unitId || (propertyUnits[0]?._id || propertyUnits[0]?.id) || undefined,
-        nationalId: nationalId || "ID-" + Math.floor(100000 + Math.random() * 900000),
+        nationalId,
         idType: "national_id",
         leaseStart: leaseStartDate,
         leaseEnd: leaseExpiryDate,
@@ -1151,27 +1171,40 @@ function BulkAddTenantsView({ properties = [], units = [], onBack }) {
       return;
     }
     setIsSaving(true);
+    let addedCount = 0;
     try {
       for (const [unitId, data] of entries) {
         await api.addTenant({
           name: data.name,
           phone: data.phone,
           email: data.email || `${data.name.toLowerCase().replace(/\s+/g, '')}@example.com`,
-          nationalId: data.nationalId || "ID-" + Math.floor(100000 + Math.random() * 900000),
+          accountNumber: data.accountNumber || "",
+          nationalId: data.nationalId || "",
           idType: "national_id",
           unitId: unitId,
+          rentAmount: data.rent === "" || data.rent === undefined ? undefined : Number(data.rent),
+          deposit: data.deposit === "" || data.deposit === undefined ? undefined : Number(data.deposit),
           leaseStart: data.leaseStart || new Date().toISOString().split('T')[0],
           status: "active"
         });
+        addedCount += 1;
       }
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
-      queryClient.invalidateQueries({ queryKey: ["units"] });
-      queryClient.invalidateQueries({ queryKey: ["stats"] });
       toast({ title: "Tenants Added", description: `Successfully added ${entries.length} tenant(s).` });
       onBack();
     } catch (e) {
-      toast({ variant: "destructive", title: "Error", description: e.message || "Failed to save tenants." });
+      toast({
+        variant: "destructive",
+        title: addedCount > 0 ? "Some Tenants Added" : "Unable to Add Tenants",
+        description: addedCount > 0
+          ? `Added ${addedCount} of ${entries.length} tenants. ${e.message || "Failed to save remaining tenants."}`
+          : e.message || "Failed to save tenants."
+      });
     } finally {
+      if (addedCount > 0) {
+        queryClient.invalidateQueries({ queryKey: ["tenants"] });
+        queryClient.invalidateQueries({ queryKey: ["units"] });
+        queryClient.invalidateQueries({ queryKey: ["stats"] });
+      }
       setIsSaving(false);
     }
   };
@@ -1233,7 +1266,8 @@ function BulkAddTenantsView({ properties = [], units = [], onBack }) {
                   <th className="py-2.5 px-3 text-left font-semibold">Tenant Name *</th>
                   <th className="py-2.5 px-3 text-left font-semibold">Phone Number *</th>
                   <th className="py-2.5 px-3 text-left font-semibold">Email</th>
-                  <th className="py-2.5 px-3 text-left font-semibold">National ID</th>
+                  <th className="py-2.5 px-3 text-left font-semibold">Account Number</th>
+                  <th className="py-2.5 px-3 text-left font-semibold">National ID / Passport Number</th>
                   <th className="py-2.5 px-3 text-left font-semibold">Rent (KES)</th>
                   <th className="py-2.5 px-3 text-left font-semibold">Deposit (KES)</th>
                   <th className="py-2.5 px-3 text-left font-semibold">Lease Start</th>
@@ -1278,6 +1312,15 @@ function BulkAddTenantsView({ properties = [], units = [], onBack }) {
                       <td className="py-2 px-2">
                         <input
                           type="text"
+                          placeholder="Payment account number"
+                          value={row.accountNumber || ""}
+                          onChange={(e) => handleInputChange(uid, 'accountNumber', e.target.value)}
+                          className="h-8 w-36 px-2 text-xs border border-slate-200 rounded focus:border-blue-500 focus:outline-none"
+                        />
+                      </td>
+                      <td className="py-2 px-2">
+                        <input
+                          type="text"
                           placeholder="12345678"
                           value={row.nationalId || ""}
                           onChange={(e) => handleInputChange(uid, 'nationalId', e.target.value)}
@@ -1287,7 +1330,7 @@ function BulkAddTenantsView({ properties = [], units = [], onBack }) {
                       <td className="py-2 px-2">
                         <input
                           type="number"
-                          defaultValue={unit.rentAmount || ""}
+                          value={row.rent ?? unit.rentAmount ?? ""}
                           onChange={(e) => handleInputChange(uid, 'rent', e.target.value)}
                           className="h-8 w-24 px-2 text-xs border border-slate-200 rounded focus:border-blue-500 focus:outline-none"
                         />
@@ -1295,7 +1338,7 @@ function BulkAddTenantsView({ properties = [], units = [], onBack }) {
                       <td className="py-2 px-2">
                         <input
                           type="number"
-                          defaultValue={unit.depositAmount || unit.rentAmount || ""}
+                          value={row.deposit ?? unit.depositAmount ?? unit.rentAmount ?? ""}
                           onChange={(e) => handleInputChange(uid, 'deposit', e.target.value)}
                           className="h-8 w-24 px-2 text-xs border border-slate-200 rounded focus:border-blue-500 focus:outline-none"
                         />
@@ -2539,7 +2582,7 @@ export default function TenantsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  // View state sub-pages: 'list' | 'add_tenant' | 'bulk_add' | 'send_message' | 'add_invoice' | 'rent_invoices' | 'custom_penalty' | 'add_payment' | 'shift_tenant'
+  // View state sub-pages: 'list' | 'add_tenant' | 'edit_tenant' | 'bulk_add' | 'send_message' | 'add_invoice' | 'rent_invoices' | 'custom_penalty' | 'add_payment' | 'shift_tenant'
   const [view, setView] = useState(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -2626,7 +2669,6 @@ export default function TenantsPage() {
   // Dialog States
   const [viewLeaseOpen, setViewLeaseOpen] = useState(false);
   const [selectedTenant, setSelectedTenant] = useState(null);
-  const [editTenantOpen, setEditTenantOpen] = useState(false);
   const [sendRemindersOpen, setSendRemindersOpen] = useState(false);
   const [reminderSelectedProperties, setReminderSelectedProperties] = useState([]);
   const [reminderSelectAll, setReminderSelectAll] = useState(false);
@@ -2765,10 +2807,22 @@ export default function TenantsPage() {
 
   const handleEditTenant = (tenant) => {
     setSelectedTenant(tenant);
-    setEditTenantOpen(true);
+    setView("edit_tenant");
   };
 
   // Sub-view Routing matching Screenshots
+  if (view === "edit_tenant" && selectedTenant) {
+    return (
+      <EditTenantPage
+        tenant={selectedTenant}
+        onBack={() => {
+          setSelectedTenant(null);
+          setView("list");
+        }}
+      />
+    );
+  }
+
   if (view === "add_tenant") {
     return (
       <TenantFormView
@@ -3311,14 +3365,15 @@ export default function TenantsPage() {
                         <th className="py-2.5 px-3 text-left font-semibold text-slate-600">Phone Number</th>
                         <th className="py-2.5 px-3 text-left font-semibold text-slate-600">Balance ⇅</th>
                         <th className="py-2.5 px-3 text-left font-semibold text-slate-600">Account Number</th>
+                        <th className="py-2.5 px-3 text-left font-semibold text-slate-600">National ID</th>
                         <th className="py-2.5 px-3 text-left font-semibold text-slate-600">Options</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
                       {isLoading ? (
-                        <tr><td colSpan={8} className="py-10 text-center text-muted-foreground">{t('loading')}</td></tr>
+                        <tr><td colSpan={9} className="py-10 text-center text-muted-foreground">{t('loading')}</td></tr>
                       ) : paginatedTenants.length === 0 ? (
-                        <tr><td colSpan={8} className="py-10 text-center text-muted-foreground">{t('no_tenants')}</td></tr>
+                        <tr><td colSpan={9} className="py-10 text-center text-muted-foreground">{t('no_tenants')}</td></tr>
                       ) : paginatedTenants.map((tenant) => {
                         const tid = tenant._id || tenant.id;
                         const isSelected = selectedTenantIds.includes(tid);
@@ -3353,6 +3408,9 @@ export default function TenantsPage() {
                             <td className="py-3 px-3 text-slate-600 dark:text-slate-400">{tenant.phone}</td>
                             <td className="py-3 px-3 font-semibold text-slate-800 dark:text-slate-100">
                               {tenant.totalDue ? Number(tenant.totalDue).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}
+                            </td>
+                            <td className="py-3 px-3 text-slate-600 dark:text-slate-400">
+                              {tenant.accountNumber || '—'}
                             </td>
                             <td className="py-3 px-3 text-slate-600 dark:text-slate-400">
                               {tenant.nationalId || '—'}
@@ -3587,7 +3645,6 @@ export default function TenantsPage() {
       </Dialog>
 
       <ViewLeaseDialog tenant={selectedTenant} open={viewLeaseOpen} onOpenChange={setViewLeaseOpen} />
-      <EditTenantDialog tenant={selectedTenant} open={editTenantOpen} onOpenChange={setEditTenantOpen} />
     </div>
   );
 }

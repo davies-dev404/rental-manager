@@ -479,8 +479,7 @@ export const api = {
         headers: getAuthHeaders(), credentials: 'include',
         body: JSON.stringify(tenant)
     });
-    if (!response.ok) throw new Error("Failed to add tenant");
-    return await response.json();
+    return await parseApiResponse(response, "Failed to add tenant");
   },
   updateTenant: async (tenant) => {
      const response = await smartFetch(`${API_URL}/tenants/${tenant._id || tenant.id}`, {

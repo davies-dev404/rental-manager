@@ -2080,11 +2080,14 @@ exports.manageUserSubscription = async (req, res) => {
     } else if (action === 'extend_trial') {
       const days = Math.max(1, Math.min(365, Number(extendDays || 14)));
       const nextExp = new Date(baseExpiryTs + days * 24 * 60 * 60 * 1000);
+      sub.startDate = new Date();
       sub.status = 'trial';
       sub.expiryDate = nextExp;
       sub.renewalDate = nextExp;
+      sub.graceEndDate = nextExp;
       ent.status = 'trial';
       ent.expiresAt = nextExp;
+      ent.graceEndsAt = nextExp;
       auditAction = 'subscription_renewed';
     } else if (action === 'extend_subscription') {
       const days = Math.max(1, Math.min(730, Number(extendDays || 30)));
@@ -2092,8 +2095,10 @@ exports.manageUserSubscription = async (req, res) => {
       sub.status = 'active';
       sub.expiryDate = nextExp;
       sub.renewalDate = nextExp;
+      sub.graceEndDate = nextExp;
       ent.status = 'active';
       ent.expiresAt = nextExp;
+      ent.graceEndsAt = nextExp;
       auditAction = 'subscription_renewed';
     } else if (action === 'suspend') {
       sub.status = 'suspended';

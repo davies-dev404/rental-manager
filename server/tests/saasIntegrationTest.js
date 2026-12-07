@@ -192,6 +192,167 @@ async function runTests() {
     assert.deepStrictEqual(codes, ['starter', 'basic', 'growth', 'professional', 'business', 'enterprise']);
   });
 
+  await test('Trials start on activation and backdated unpaid trials recover without unlocking expired paid subscriptions', async () => {
+    const now = new Date();
+    const oldStart = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+    const recentRecord = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const trialExpiry = new Date(oldStart.getTime() + 14 * 24 * 60 * 60 * 1000);
+    const basicPlan = await SubscriptionPlan.findOne({ code: 'basic' });
+
+    const firstAccessUser = await User.create({
+      name: 'First Access User',
+      email: 'first-access-trial@example.com',
+      phone: '0733333332',
+      password: 'Password123!',
+      role: 'admin',
+      isVerified: true,
+      hasCompletedOnboarding: true,
+      createdAt: oldStart
+    });
+    const firstAccessResponse = await req('/api/units', {
+      token: jwt.sign({ id: firstAccessUser._id }, process.env.JWT_SECRET, { expiresIn: '1h' })
+    });
+    assert.strictEqual(firstAccessResponse.status, 200);
+    const firstAccessSub = await LandlordSubscription.findOne({ landlordId: firstAccessUser._id });
+    assert.strictEqual(firstAccessSub.status, 'trial');
+    assert.ok(firstAccessSub.startDate >= now);
+    assert.ok(firstAccessSub.expiryDate > now);
+
+    const backdatedUser = await User.create({
+      name: 'Backdated Trial User',
+      email: 'backdated-trial@example.com',
+      phone: '0733333333',
+      password: 'Password123!',
+      role: 'admin',
+      isVerified: true,
+      hasCompletedOnboarding: true,
+      createdAt: oldStart
+    });
+    const backdatedSub = await LandlordSubscription.create({
+      landlordId: backdatedUser._id,
+      planId: basicPlan._id,
+      planCode: 'basic',
+      planName: 'Basic',
+      purchasedUnits: 10,
+      maxPlanUnits: 10,
+      baseAmount: 2500,
+      priceAmount: 0,
+      status: 'expired',
+      startDate: oldStart,
+      expiryDate: trialExpiry,
+      renewalDate: trialExpiry,
+      graceEndDate: trialExpiry,
+      createdAt: recentRecord
+    });
+    await UnitEntitlement.create({
+      landlordId: backdatedUser._id,
+      subscriptionId: backdatedSub._id,
+      planCode: 'basic',
+      planName: 'Basic',
+      purchasedLimit: 10,
+      activeUnitCount: 0,
+      status: 'expired',
+      expiresAt: trialExpiry,
+      graceEndsAt: trialExpiry
+    });
+
+    const backdatedResponse = await req('/api/units', {
+      token: jwt.sign({ id: backdatedUser._id }, process.env.JWT_SECRET, { expiresIn: '1h' })
+    });
+    assert.strictEqual(backdatedResponse.status, 200);
+    const repairedSub = await LandlordSubscription.findById(backdatedSub._id);
+    assert.strictEqual(repairedSub.status, 'trial');
+    assert.ok(repairedSub.expiryDate > now);
+
+    const expiredPaidUser = await User.create({
+      name: 'Expired Paid User',
+      email: 'expired-paid@example.com',
+      phone: '0744444444',
+      password: 'Password123!',
+      role: 'admin',
+      isVerified: true,
+      hasCompletedOnboarding: true,
+      createdAt: oldStart
+    });
+    const expiredPaidSub = await LandlordSubscription.create({
+      landlordId: expiredPaidUser._id,
+      planId: basicPlan._id,
+      planCode: 'basic',
+      planName: 'Basic',
+      purchasedUnits: 10,
+      maxPlanUnits: 10,
+      baseAmount: 2500,
+      priceAmount: 2500,
+      status: 'expired',
+      lastPaymentTransactionId: new mongoose.Types.ObjectId(),
+      startDate: oldStart,
+      expiryDate: trialExpiry,
+      renewalDate: trialExpiry,
+      graceEndDate: trialExpiry,
+      createdAt: recentRecord
+    });
+    await UnitEntitlement.create({
+      landlordId: expiredPaidUser._id,
+      subscriptionId: expiredPaidSub._id,
+      planCode: 'basic',
+      planName: 'Basic',
+      purchasedLimit: 10,
+      activeUnitCount: 0,
+      status: 'expired',
+      expiresAt: trialExpiry,
+      graceEndsAt: trialExpiry
+    });
+    const expiredPaidResponse = await req('/api/units', {
+      token: jwt.sign({ id: expiredPaidUser._id }, process.env.JWT_SECRET, { expiresIn: '1h' })
+    });
+    assert.strictEqual(expiredPaidResponse.status, 402);
+    assert.strictEqual((await LandlordSubscription.findById(expiredPaidSub._id)).status, 'expired');
+
+    const extendedResponse = await req(`/api/admin/subscriptions/landlords/${expiredPaidUser._id}/extend-trial`, {
+      method: 'POST',
+      token: superToken,
+      body: { extraDays: 10, reason: 'Restore tenant management after admin extension' }
+    });
+    assert.strictEqual(extendedResponse.status, 200);
+
+    const landlordToken = jwt.sign({ id: expiredPaidUser._id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+    const tenantResponse = await req('/api/tenants', {
+      method: 'POST',
+      token: landlordToken,
+      body: {
+        name: 'Account Number Tenant',
+        phone: '0755555555',
+        accountNumber: 'RENT-001',
+        nationalId: 'ID-998877'
+      }
+    });
+    assert.strictEqual(tenantResponse.status, 201);
+    assert.strictEqual(tenantResponse.data.accountNumber, 'RENT-001');
+    assert.strictEqual(tenantResponse.data.nationalId, 'ID-998877');
+
+    const bulkTenantResponse = await req('/api/tenants', {
+      method: 'POST',
+      token: landlordToken,
+      body: {
+        name: 'Bulk Added Tenant',
+        phone: '0755555556',
+        accountNumber: 'RENT-002',
+        nationalId: 'ID-112233'
+      }
+    });
+    assert.strictEqual(bulkTenantResponse.status, 201);
+    assert.strictEqual(bulkTenantResponse.data.accountNumber, 'RENT-002');
+
+    const updatedTenantResponse = await req(`/api/tenants/${tenantResponse.data._id}`, {
+      method: 'PUT',
+      token: landlordToken,
+      body: { accountNumber: 'RENT-001-UPDATED', nationalId: 'ID-887766' }
+    });
+    assert.strictEqual(updatedTenantResponse.status, 200);
+    assert.strictEqual(updatedTenantResponse.data.accountNumber, 'RENT-001-UPDATED');
+    assert.strictEqual(updatedTenantResponse.data.nationalId, 'ID-887766');
+  });
+
   let pendingBasicSubRes;
   await test('1 & 10. Pesaflow payment initiation creates pending transaction and does NOT activate subscription prematurely', async () => {
     pendingBasicSubRes = await req('/api/subscriptions/subscribe', {
