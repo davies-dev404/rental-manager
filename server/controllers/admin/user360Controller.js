@@ -774,6 +774,10 @@ exports.updateUserProfile = async (req, res) => {
     ];
     const prevState = {};
     const newState = {};
+    const maskIdentificationNumber = (value) => {
+      const clean = String(value || '');
+      return clean ? `${'*'.repeat(Math.max(0, clean.length - 4))}${clean.slice(-4)}` : '';
+    };
 
     if (req.body.email !== undefined) {
       const nextEmail = String(req.body.email || '').trim().toLowerCase();
@@ -800,9 +804,9 @@ exports.updateUserProfile = async (req, res) => {
       })) {
         return res.status(409).json({ message: 'That ID/passport number is already registered.' });
       }
-      prevState.identificationNumber = target.identificationNumber;
+      prevState.identificationNumber = maskIdentificationNumber(target.identificationNumber);
       target.identificationNumber = nextIdentificationNumber || undefined;
-      newState.identificationNumber = target.identificationNumber || '';
+      newState.identificationNumber = maskIdentificationNumber(target.identificationNumber);
     }
 
     if (req.body.identificationType !== undefined) {
@@ -818,7 +822,7 @@ exports.updateUserProfile = async (req, res) => {
       }
     }
 
-    allowed.filter((f) => f !== 'email').forEach((field) => {
+    allowed.filter((f) => f !== 'email' && f !== 'identificationNumber').forEach((field) => {
       if (req.body[field] !== undefined) {
         prevState[field] = target[field];
         if (field === 'unitsCount') {
@@ -978,12 +982,19 @@ exports.performAccountAction = async (req, res) => {
       let emailDelivered = false;
       try {
         const appUrl = process.env.CLIENT_URL || 'https://makaziflow.co.ke';
+        const escapedName = String(target.name || '').replace(/[&<>"']/g, (character) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        })[character]);
         await sendEmail({
           email: target.email,
           toName: target.name,
           fromEmail: process.env.SUPPORT_EMAIL || 'support@makaziflow.co.ke',
           subject: 'MakaziFlow — Your Landlord Account',
-          html: `<p>Hello ${target.name},</p><p>Your MakaziFlow landlord account is ready.</p><p>Visit <a href="${appUrl}/login">MakaziFlow Login</a>, choose <strong>Forgot Password</strong>, and use the one-time code sent to your registered email to set your password.</p><p>Your landlord reference is <strong>${target.landlordCode || target._id}</strong>.</p>`
+          html: `<p>Hello ${escapedName},</p><p>Your MakaziFlow landlord account is ready.</p><p>Visit <a href="${appUrl}/login">MakaziFlow Login</a>, choose <strong>Forgot Password</strong>, and use the one-time code sent to your registered email to set your password.</p><p>Your landlord reference is <strong>${target.landlordCode || target._id}</strong>.</p>`
         });
         emailDelivered = true;
       } catch (emailErr) {
@@ -1069,14 +1080,15 @@ exports.exportUserData = async (req, res) => {
     if (!ctx) return res.status(404).json({ message: 'User not found' });
 
     const { user, scope, properties, units, unitIds, tenants } = ctx;
-    const [payments, subscriptions] = await Promise.all([
+    const [payments, subscriptions, invoices] = await Promise.all([
       Payment.find({
         ...scope.paymentExcludeFilter,
         $or: [{ user: user._id }, ...(unitIds.length ? [{ unitId: { $in: unitIds } }] : [])]
       })
         .sort({ date: -1 })
         .lean(),
-      LandlordSubscription.find({ landlordId: user._id }).sort({ createdAt: -1 }).lean()
+      LandlordSubscription.find({ landlordId: user._id }).sort({ createdAt: -1 }).lean(),
+      Invoice.find({ landlordId: user._id }).sort({ issuedAt: -1 }).lean()
     ]);
 
     await logAdminAction({
@@ -1105,6 +1117,15 @@ exports.exportUserData = async (req, res) => {
         ...properties.map((p) => ({ section: 'Property', id: p._id, title: p.name, status: p.status, amount: '', date: p.createdAt, notes: `${p.location} (${p.type})` })),
         ...tenants.map((t) => ({ section: 'Tenant', id: t._id, title: t.name, status: t.status, amount: t.rentAmount || 0, date: t.createdAt, notes: `${t.phone || ''} | ${t.email || ''}` })),
         ...payments.map((p) => ({ section: 'Payment', id: p._id, title: p.invoiceNumber || p.reference || p.type, status: p.status, amount: p.amount, date: p.date || p.createdAt, notes: p.method })),
+        ...invoices.map((invoice) => ({
+          section: 'Invoice',
+          id: invoice._id,
+          title: invoice.invoiceNumber,
+          status: invoice.status,
+          amount: invoice.totalAmount,
+          date: invoice.issuedAt || invoice.createdAt,
+          notes: invoice.invoiceCategory
+        })),
         ...subscriptions.map((s) => ({ section: 'Subscription', id: s._id, title: s.planName, status: s.status, amount: s.priceAmount, date: s.startDate || s.createdAt, notes: s.billingCycle }))
       ];
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -1121,6 +1142,7 @@ exports.exportUserData = async (req, res) => {
       units,
       tenants,
       payments,
+      invoices,
       subscriptions
     });
   } catch (err) {

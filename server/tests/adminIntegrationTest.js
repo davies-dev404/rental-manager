@@ -262,6 +262,11 @@ async function runTests() {
     const usersData = await usersRes.json();
     assert.strictEqual(usersData.items.length, 1);
     assert.strictEqual(usersData.items[0].password, undefined, 'Must never return password hash');
+    assert.strictEqual(usersData.items[0].propertyCount, 1);
+    assert.strictEqual(usersData.items[0].unitCount, 2);
+    assert.strictEqual(usersData.items[0].occupiedUnitCount, 1);
+    assert.strictEqual(usersData.items[0].tenantCount, 1);
+    assert.strictEqual(usersData.items[0].revenueGenerated, 25000, 'Landlord portfolio revenue must use settled rental collections');
 
     const landlordCreatePayload = {
       firstName: 'Alex',
@@ -318,6 +323,38 @@ async function runTests() {
     const landlordStats = await landlordStatsRes.json();
     assert.ok(landlordStats.totalLandlords >= 2);
     assert.ok(landlordStats.countyDistribution.some((entry) => entry.county === 'Kiambu'));
+
+    const landlordInvoice = await Invoice.create({
+      invoiceNumber: 'MF-RENT-TEST-01',
+      invoiceCategory: 'rental',
+      landlordId: landlord._id,
+      tenantId: tenantRec._id,
+      propertyId: prop._id,
+      unitId: unit1._id,
+      subtotal: 25000,
+      totalAmount: 25000,
+      amountPaid: 25000,
+      balanceDue: 0,
+      status: 'paid',
+      customerName: 'Grace Tenant'
+    });
+    const landlordInvoicesRes = await fetch(`${baseUrl}/api/admin/users/${landlord._id}/invoices`, {
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    assert.strictEqual(landlordInvoicesRes.status, 200);
+    const landlordInvoicesData = await landlordInvoicesRes.json();
+    assert.ok(landlordInvoicesData.items.some((invoice) => invoice._id === String(landlordInvoice._id)));
+    const landlordDataExportRes = await fetch(`${baseUrl}/api/admin/users/${landlord._id}/export?format=json`, {
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    assert.strictEqual(landlordDataExportRes.status, 200);
+    const landlordDataExport = await landlordDataExportRes.json();
+    assert.ok(landlordDataExport.invoices.some((invoice) => invoice._id === String(landlordInvoice._id)));
+    const landlordInvoiceCsvRes = await fetch(`${baseUrl}/api/admin/users/${landlord._id}/invoices?export=csv`, {
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    assert.strictEqual(landlordInvoiceCsvRes.status, 200);
+    assert.ok((await landlordInvoiceCsvRes.text()).includes('MF-RENT-TEST-01'));
 
     const documentAddRes = await fetch(`${baseUrl}/api/admin/users/${landlordCreateData.user._id}/documents`, {
       method: 'POST',
@@ -411,6 +448,17 @@ async function runTests() {
     assert.strictEqual(pdfRepRes.status, 200);
     const pdfBuf = Buffer.from(await pdfRepRes.arrayBuffer());
     assert.strictEqual(pdfBuf.slice(0, 5).toString('utf8'), '%PDF-');
+    const landlordCsvRes = await fetch(`${baseUrl}/api/admin/reports/landlords/export?format=csv&period=all`, {
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    assert.strictEqual(landlordCsvRes.status, 200);
+    const landlordCsv = await landlordCsvRes.text();
+    assert.ok(landlordCsv.includes('Landlord ID') && landlordCsv.includes('Jane Landlord') && landlordCsv.includes('MF-LND-'));
+    const landlordPdfRes = await fetch(`${baseUrl}/api/admin/reports/landlords/export?format=pdf&period=all`, {
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    assert.strictEqual(landlordPdfRes.status, 200);
+    assert.strictEqual(Buffer.from(await landlordPdfRes.arrayBuffer()).slice(0, 5).toString('utf8'), '%PDF-');
 
     const revRes = await fetch(`${baseUrl}/api/admin/payments/${paidTxn._id}/reverse`, {
       method: 'POST',
