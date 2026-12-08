@@ -86,12 +86,28 @@ export const adminService = {
   },
 
   // Users
+  getLandlordStats: async () => {
+    const res = await smartFetch(`${API_URL}/admin/users/stats`, {
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to load landlord metrics");
+  },
   getUsers: async (params = {}) => {
     const res = await smartFetch(`${API_URL}/admin/users${buildQueryString(params)}`, {
       headers: getAuthHeaders(),
       credentials: "include"
     });
     return parseApiResponse(res, "Failed to load users");
+  },
+  createLandlord: async (payload) => {
+    const res = await smartFetch(`${API_URL}/admin/users`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to create landlord");
   },
   getUserDetail: async (id) => {
     const res = await smartFetch(`${API_URL}/admin/users/${id}`, {
@@ -178,6 +194,35 @@ export const adminService = {
       credentials: "include"
     });
     return parseApiResponse(res, "Failed to inspect transaction");
+  },
+  getUserInvoices: async (id, params = {}) => {
+    const res = await smartFetch(`${API_URL}/admin/users/${id}/invoices${buildQueryString(params)}`, {
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to load landlord invoices");
+  },
+  exportUserInvoicesCsv: (id, params = {}) =>
+    downloadAdminBlob(
+      `${API_URL}/admin/users/${id}/invoices${buildQueryString({ ...params, export: "csv" })}`,
+      `landlord-invoices-${id}.csv`
+    ),
+  addUserDocument: async (id, payload) => {
+    const res = await smartFetch(`${API_URL}/admin/users/${id}/documents`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to add document link");
+  },
+  deleteUserDocument: async (id, documentId) => {
+    const res = await smartFetch(`${API_URL}/admin/users/${id}/documents/${documentId}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to remove document link");
   },
   getUserSubscriptions: async (id) => {
     const res = await smartFetch(`${API_URL}/admin/users/${id}/subscriptions`, {

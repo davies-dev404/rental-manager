@@ -41,7 +41,7 @@ export default function User360Header({
               onClick={() => setLocation(adminHref("/users"))}
               className="h-8 px-2.5 text-xs border-[#E1E7EF] text-[#152238] hover:bg-[#F4F6FA] shrink-0 cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Users
+              <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Members
             </Button>
 
             <div className="w-9 h-9 rounded-lg bg-[#102B4C] text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">

@@ -28,6 +28,8 @@ router.post('/system/clear-demo-data', dashboardController.clearDemoData);
 router.post('/system/cleanup-test-accounts', dashboardController.cleanupTestAccounts);
 
 // User Management & User 360° Dashboard
+router.get('/users/stats', userController.getLandlordStats);
+router.post('/users', userController.createLandlord);
 router.get('/users', userController.listUsers);
 router.get('/users/:id', validateObjectId('id'), user360Controller.getUser360Overview);
 router.patch('/users/:id', validateObjectId('id'), user360Controller.updateUserProfile);
@@ -39,6 +41,14 @@ router.patch('/users/:id/properties/:propertyId', validateObjectId('id'), user36
 router.get('/users/:id/tenants', validateObjectId('id'), user360Controller.getUserTenants);
 router.get('/users/:id/payments', validateObjectId('id'), user360Controller.getUserPayments);
 router.get('/users/:id/payments/:paymentId', validateObjectId('id'), user360Controller.getUserPaymentInvestigation);
+router.get('/users/:id/invoices', validateObjectId('id'), user360Controller.getUserInvoices);
+router.post('/users/:id/documents', validateObjectId('id'), user360Controller.addUserDocument);
+router.delete(
+  '/users/:id/documents/:documentId',
+  validateObjectId('id'),
+  validateObjectId('documentId'),
+  user360Controller.deleteUserDocument
+);
 router.get('/users/:id/subscriptions', validateObjectId('id'), user360Controller.getUserSubscriptions);
 router.post('/users/:id/subscriptions/manage', validateObjectId('id'), user360Controller.manageUserSubscription);
 router.get('/users/:id/security', validateObjectId('id'), user360Controller.getUserSecurityAudit);

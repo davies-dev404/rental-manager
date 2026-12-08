@@ -3,6 +3,30 @@ const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
+  firstName: { type: String, trim: true, default: '' },
+  middleName: { type: String, trim: true, default: '' },
+  lastName: { type: String, trim: true, default: '' },
+  gender: { type: String, enum: ['', 'female', 'male', 'other', 'prefer_not_to_say'], default: '' },
+  dateOfBirth: { type: Date },
+  landlordCode: { type: String, trim: true, unique: true, sparse: true },
+  identificationType: { type: String, enum: ['national_id', 'passport'], default: 'national_id' },
+  identificationNumber: {
+    type: String,
+    trim: true,
+    set: (value) => value == null || !String(value).trim() ? undefined : String(value).trim().toUpperCase()
+  },
+  alternativePhone: { type: String, trim: true, default: '' },
+  county: { type: String, trim: true, default: '' },
+  subCounty: { type: String, trim: true, default: '' },
+  businessRegistrationNumber: { type: String, trim: true, default: '' },
+  documents: [{
+    title: { type: String, required: true, trim: true },
+    category: { type: String, default: 'other', trim: true },
+    url: { type: String, required: true, trim: true },
+    notes: { type: String, default: '', trim: true },
+    addedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    createdAt: { type: Date, default: Date.now }
+  }],
   companyName: { type: String, default: '' },
   address: { type: String, default: '' },
   email: { type: String, required: true, unique: true },
@@ -67,6 +91,10 @@ const userSchema = new mongoose.Schema({
 });
 
 userSchema.index({ role: 1, accountStatus: 1, createdAt: -1 });
+userSchema.index(
+  { identificationNumber: 1 },
+  { unique: true, partialFilterExpression: { identificationNumber: { $type: 'string' } } }
+);
 
 // Hash password before saving (bcrypt cost 12)
 userSchema.pre('save', async function() {

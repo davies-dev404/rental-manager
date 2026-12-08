@@ -24,7 +24,7 @@ const { seedDefaultPlans, logSubscriptionAudit } = require('../../services/subsc
 const sendEmail = require('../../utils/sendEmail');
 
 const SAFE_USER_EXCLUDE =
-  '-password -otp -otpExpires -twoFactorSecret -resetPasswordToken -resetPasswordExpires -refreshToken';
+  '-password -otp -otpExpires -twoFactorSecret -resetPasswordToken -resetPasswordExpires -refreshToken -refreshTokens';
 
 const PAID_STATUSES = new Set(['paid', 'confirmed', 'Completed', 'partial']);
 const FAILED_STATUSES = new Set(['failed', 'Failed', 'cancelled']);
@@ -751,7 +751,27 @@ exports.updateUserProfile = async (req, res) => {
     const target = await User.findById(req.params.id);
     if (!target) return res.status(404).json({ message: 'User not found' });
 
-    const allowed = ['name', 'email', 'phone', 'companyName', 'address', 'kraPin', 'onboardingRole', 'unitsCount'];
+    const allowed = [
+      'name',
+      'firstName',
+      'middleName',
+      'lastName',
+      'email',
+      'phone',
+      'alternativePhone',
+      'identificationType',
+      'identificationNumber',
+      'gender',
+      'dateOfBirth',
+      'county',
+      'subCounty',
+      'companyName',
+      'businessRegistrationNumber',
+      'address',
+      'kraPin',
+      'onboardingRole',
+      'unitsCount'
+    ];
     const prevState = {};
     const newState = {};
 
@@ -761,7 +781,10 @@ exports.updateUserProfile = async (req, res) => {
         return res.status(400).json({ message: 'Please provide a valid email address.' });
       }
       if (nextEmail !== String(target.email || '').toLowerCase()) {
-        const exists = await User.findOne({ email: nextEmail, _id: { $ne: target._id } }).select('_id').lean();
+        const exists = await User.findOne({
+          email: new RegExp(`^${escapeRegExp(nextEmail)}$`, 'i'),
+          _id: { $ne: target._id }
+        }).select('_id').lean();
         if (exists) return res.status(409).json({ message: 'That email address is already registered to another user.' });
       }
       prevState.email = target.email;
@@ -769,10 +792,44 @@ exports.updateUserProfile = async (req, res) => {
       newState.email = nextEmail;
     }
 
+    if (req.body.identificationNumber !== undefined) {
+      const nextIdentificationNumber = String(req.body.identificationNumber || '').trim().toUpperCase();
+      if (nextIdentificationNumber && await User.exists({
+        identificationNumber: nextIdentificationNumber,
+        _id: { $ne: target._id }
+      })) {
+        return res.status(409).json({ message: 'That ID/passport number is already registered.' });
+      }
+      prevState.identificationNumber = target.identificationNumber;
+      target.identificationNumber = nextIdentificationNumber || undefined;
+      newState.identificationNumber = target.identificationNumber || '';
+    }
+
+    if (req.body.identificationType !== undefined) {
+      const identificationType = String(req.body.identificationType || '').trim();
+      if (!['national_id', 'passport'].includes(identificationType)) {
+        return res.status(400).json({ message: 'Identification type must be national ID or passport.' });
+      }
+    }
+    if (req.body.dateOfBirth !== undefined && req.body.dateOfBirth !== '') {
+      const dateOfBirth = new Date(req.body.dateOfBirth);
+      if (Number.isNaN(dateOfBirth.getTime())) {
+        return res.status(400).json({ message: 'Date of birth must be a valid date.' });
+      }
+    }
+
     allowed.filter((f) => f !== 'email').forEach((field) => {
       if (req.body[field] !== undefined) {
         prevState[field] = target[field];
-        target[field] = field === 'unitsCount' ? Math.max(0, Number(req.body[field] || 0)) : String(req.body[field]).trim();
+        if (field === 'unitsCount') {
+          target[field] = Math.max(0, Number(req.body[field] || 0));
+        } else if (field === 'dateOfBirth') {
+          target[field] = req.body[field] ? new Date(req.body[field]) : undefined;
+        } else if (field === 'identificationNumber') {
+          target[field] = String(req.body[field] || '').trim().toUpperCase() || undefined;
+        } else {
+          target[field] = String(req.body[field] ?? '').trim();
+        }
         newState[field] = target[field];
       }
     });
@@ -811,6 +868,10 @@ exports.updateUserProfile = async (req, res) => {
     const safe = target.toObject();
     delete safe.password;
     delete safe.otp;
+    delete safe.otpExpires;
+    delete safe.twoFactorSecret;
+    delete safe.resetPasswordToken;
+    delete safe.resetPasswordExpires;
     delete safe.refreshTokens;
     delete safe.refreshToken;
     res.json({ success: true, user: safe });
@@ -910,6 +971,28 @@ exports.performAccountAction = async (req, res) => {
       message = emailDelivered
         ? `Sessions revoked and password reset instructions emailed to ${target.email}.`
         : `Sessions revoked and reset token generated (email delivery unavailable — check Brevo config).`;
+    } else if (action === 'send_invitation') {
+      if (!['admin', 'landlord'].includes(target.role) || target.isSuperAdmin) {
+        return res.status(400).json({ message: 'Invitations can only be sent to landlord accounts.' });
+      }
+      let emailDelivered = false;
+      try {
+        const appUrl = process.env.CLIENT_URL || 'https://makaziflow.co.ke';
+        await sendEmail({
+          email: target.email,
+          toName: target.name,
+          fromEmail: process.env.SUPPORT_EMAIL || 'support@makaziflow.co.ke',
+          subject: 'MakaziFlow — Your Landlord Account',
+          html: `<p>Hello ${target.name},</p><p>Your MakaziFlow landlord account is ready.</p><p>Visit <a href="${appUrl}/login">MakaziFlow Login</a>, choose <strong>Forgot Password</strong>, and use the one-time code sent to your registered email to set your password.</p><p>Your landlord reference is <strong>${target.landlordCode || target._id}</strong>.</p>`
+        });
+        emailDelivered = true;
+      } catch (emailErr) {
+        console.error('Landlord invitation email failed:', emailErr.message);
+      }
+      auditAction = 'LANDLORD_INVITATION_SENT';
+      message = emailDelivered
+        ? `Landlord account setup instructions emailed to ${target.email}.`
+        : `Landlord account created, but invitation email delivery failed. Check email configuration and resend the invitation.`;
     } else if (action === 'resend_verification') {
       const otpCode = String(Math.floor(100000 + Math.random() * 900000));
       target.otp = otpCode;
@@ -1461,6 +1544,151 @@ exports.getUserTenants = async (req, res) => {
  * 8. GET /api/admin/users/:id/payments
  * Financial Monitoring, Payment Intelligence, Analytics Charts, M-Pesa Reconciliation, Pagination & CSV Export.
  */
+exports.getUserInvoices = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id).select('_id').lean();
+    if (!user) return res.status(404).json({ message: 'Landlord not found' });
+
+    const page = Math.max(1, Number(req.query.page || 1));
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit || 15)));
+    const filter = { landlordId: user._id };
+    const exportCsv = String(req.query.export || '').toLowerCase() === 'csv';
+    const status = String(req.query.status || 'all');
+    const category = String(req.query.category || 'all');
+    if (status !== 'all') filter.status = status;
+    if (category !== 'all') filter.invoiceCategory = category;
+    if (req.query.search && String(req.query.search).trim()) {
+      const rx = new RegExp(escapeRegExp(String(req.query.search).trim()), 'i');
+      filter.$or = [{ invoiceNumber: rx }, { customerName: rx }, { customerEmail: rx }];
+    }
+
+    const [total, items] = await Promise.all([
+      Invoice.countDocuments(filter),
+      Invoice.find(filter)
+        .select('invoiceNumber invoiceCategory tenantId propertyId unitId billingPeriod subtotal totalAmount amountPaid balanceDue currency status issuedAt dueDate paidAt customerName')
+        .populate('propertyId', 'name')
+        .populate('unitId', 'unitNumber')
+        .sort({ issuedAt: -1, createdAt: -1 })
+        .skip(exportCsv ? 0 : (page - 1) * limit)
+        .limit(exportCsv ? 0 : limit)
+        .lean()
+    ]);
+
+    if (exportCsv) {
+      await logAdminAction({
+        req,
+        action: 'LANDLORD_INVOICES_EXPORTED',
+        category: 'report',
+        targetType: 'User',
+        targetId: String(user._id),
+        details: `Exported ${total} invoices for landlord ${user._id}`
+      });
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="landlord-invoices-${user._id}.csv"`);
+      return res.send(buildCsv(
+        [
+          { label: 'Invoice Number', key: 'invoiceNumber' },
+          { label: 'Category', key: 'invoiceCategory' },
+          { label: 'Customer', key: 'customerName' },
+          { label: 'Property', value: (row) => row.propertyId?.name || '' },
+          { label: 'Unit', value: (row) => row.unitId?.unitNumber || '' },
+          { label: 'Amount', key: 'totalAmount' },
+          { label: 'Paid', key: 'amountPaid' },
+          { label: 'Balance', key: 'balanceDue' },
+          { label: 'Status', key: 'status' },
+          { label: 'Issued', key: 'issuedAt' },
+          { label: 'Due', key: 'dueDate' }
+        ],
+        items
+      ));
+    }
+
+    res.json({
+      items,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit))
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message || 'Failed to load landlord invoices' });
+  }
+};
+
+exports.addUserDocument = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: 'Landlord not found' });
+
+    const title = String(req.body.title || '').trim();
+    const url = String(req.body.url || '').trim();
+    const category = String(req.body.category || 'other').trim();
+    if (!title || title.length > 120) {
+      return res.status(400).json({ message: 'Document title is required and must be 120 characters or fewer.' });
+    }
+    if (!['identity', 'business', 'property', 'other'].includes(category)) {
+      return res.status(400).json({ message: 'Choose a valid document category.' });
+    }
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      return res.status(400).json({ message: 'Enter a valid HTTPS document link.' });
+    }
+    if (parsedUrl.protocol !== 'https:') {
+      return res.status(400).json({ message: 'Document links must use HTTPS.' });
+    }
+
+    user.documents.push({
+      title,
+      category,
+      url: parsedUrl.toString(),
+      notes: String(req.body.notes || '').trim().slice(0, 500),
+      addedBy: req.user._id
+    });
+    await user.save();
+    const document = user.documents[user.documents.length - 1];
+    await logAdminAction({
+      req,
+      action: 'LANDLORD_DOCUMENT_LINK_ADDED',
+      category: 'user',
+      targetType: 'User',
+      targetId: String(user._id),
+      details: `Added document link "${title}" for landlord ${user.email}`,
+      newState: { documentId: String(document._id), category }
+    });
+    res.status(201).json({ success: true, document });
+  } catch (err) {
+    res.status(500).json({ message: err.message || 'Failed to add document link' });
+  }
+};
+
+exports.deleteUserDocument = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: 'Landlord not found' });
+    const document = user.documents.id(req.params.documentId);
+    if (!document) return res.status(404).json({ message: 'Document link not found' });
+    const previousState = { title: document.title, category: document.category, url: document.url };
+    document.deleteOne();
+    await user.save();
+    await logAdminAction({
+      req,
+      action: 'LANDLORD_DOCUMENT_LINK_REMOVED',
+      category: 'user',
+      targetType: 'User',
+      targetId: String(user._id),
+      details: `Removed document link "${previousState.title}" for landlord ${user.email}`,
+      previousState
+    });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ message: err.message || 'Failed to remove document link' });
+  }
+};
+
 exports.getUserPayments = async (req, res) => {
   try {
     const ctx = await loadLandlordContext(req.params.id);

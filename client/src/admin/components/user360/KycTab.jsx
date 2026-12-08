@@ -51,7 +51,7 @@ export default function KycTab({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-bold text-[#152238] dark:text-white">
-                  User Identity &amp; KYC Verification
+                  Landlord Identity &amp; KYC Verification
                 </h2>
                 <Badge variant="outline" className={`text-[10.5px] font-semibold ${u.isVerified ? "bg-[#16A36A]/10 text-[#16A36A] border-[#16A36A]/30" : "bg-[#E9A23B]/15 text-[#B47412] border-[#E9A23B]/40"}`}>
                   {u.isVerified ? "KYC Verified" : "Pending Verification"}
@@ -61,7 +61,7 @@ export default function KycTab({
                 </Badge>
               </div>
               <p className="text-xs text-[#738197] mt-0.5">
-                Registered personal details, company metadata, tax PIN, M-Pesa collection setup, and verification controls.
+                Registered identity, contact, location, business details, and verification controls.
               </p>
             </div>
           </div>
@@ -73,7 +73,7 @@ export default function KycTab({
               onClick={() => setLocation(adminHref(`/users/${u._id}/edit`))}
               className="h-8 text-xs border-[#E1E7EF] cursor-pointer"
             >
-              <Edit3 className="w-3.5 h-3.5 mr-1.5" /> Edit User Details
+              <Edit3 className="w-3.5 h-3.5 mr-1.5" /> Edit Landlord Details
             </Button>
             {!u.isVerified && (
               <>
@@ -115,6 +115,16 @@ export default function KycTab({
               <strong className="text-[#152238] dark:text-white">{u.name || "—"}</strong>
             </div>
             <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-[#738197] flex items-center gap-1.5">Landlord ID</span>
+              <strong className="text-[#152238] dark:text-white font-mono">{u.landlordCode || `MF-${String(u._id || "").slice(-8).toUpperCase()}`}</strong>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-[#738197] flex items-center gap-1.5">National ID / Passport</span>
+              <strong className="text-[#152238] dark:text-white font-mono">
+                {u.identificationNumber ? `${u.identificationType === "passport" ? "Passport" : "National ID"} · ${u.identificationNumber}` : "Not provided"}
+              </strong>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-[#738197] flex items-center gap-1.5">
                 <Mail className="w-3.5 h-3.5 text-[#00B8B0]" /> Email Address
               </span>
@@ -125,6 +135,20 @@ export default function KycTab({
                 <Phone className="w-3.5 h-3.5 text-[#00B8B0]" /> Phone Number
               </span>
               <strong className="text-[#152238] dark:text-white">{u.phone || "Not provided"}</strong>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-[#738197] flex items-center gap-1.5">Alternative Phone</span>
+              <strong className="text-[#152238] dark:text-white">{u.alternativePhone || "Not provided"}</strong>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-[#738197] flex items-center gap-1.5">County / Sub-county</span>
+              <strong className="text-[#152238] dark:text-white">{[u.county, u.subCounty].filter(Boolean).join(" / ") || "Not provided"}</strong>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-[#738197] flex items-center gap-1.5">Gender / Date of Birth</span>
+              <strong className="text-[#152238] dark:text-white">
+                {[u.gender, u.dateOfBirth ? formatDate(u.dateOfBirth) : ""].filter(Boolean).join(" · ") || "Not provided"}
+              </strong>
             </div>
             <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-[#738197] flex items-center gap-1.5">
@@ -170,6 +194,10 @@ export default function KycTab({
             <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-[#738197]">KRA Tax PIN</span>
               <strong className="text-[#152238] dark:text-white font-mono">{u.kraPin || "Not provided"}</strong>
+            </div>
+            <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-[#738197]">Business Registration</span>
+              <strong className="text-[#152238] dark:text-white font-mono">{u.businessRegistrationNumber || "Not provided"}</strong>
             </div>
             <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-[#738197]">M-Pesa Settlement Mode</span>

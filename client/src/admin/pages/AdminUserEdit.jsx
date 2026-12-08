@@ -22,24 +22,45 @@ export default function AdminUserEdit({ id }) {
   });
 
   const [form, setForm] = useState({
-    name: "",
+    firstName: "",
+    middleName: "",
+    lastName: "",
     email: "",
     phone: "",
+    alternativePhone: "",
+    identificationType: "national_id",
+    identificationNumber: "",
+    gender: "",
+    dateOfBirth: "",
+    county: "",
+    subCounty: "",
     companyName: "",
     address: "",
-    kraPin: ""
+    kraPin: "",
+    businessRegistrationNumber: ""
   });
 
   useEffect(() => {
     if (userDetail?.user) {
       const u = userDetail.user;
+      const nameParts = String(u.name || "").trim().split(/\s+/).filter(Boolean);
       setForm({
-        name: u.name || "",
+        firstName: u.firstName || nameParts[0] || "",
+        middleName: u.middleName || (u.firstName ? "" : nameParts.length > 2 ? nameParts.slice(1, -1).join(" ") : ""),
+        lastName: u.lastName || (u.firstName ? "" : nameParts.length > 1 ? nameParts[nameParts.length - 1] : ""),
         email: u.email || "",
         phone: u.phone || "",
+        alternativePhone: u.alternativePhone || "",
+        identificationType: u.identificationType || "national_id",
+        identificationNumber: u.identificationNumber || "",
+        gender: u.gender || "",
+        dateOfBirth: u.dateOfBirth ? new Date(u.dateOfBirth).toISOString().slice(0, 10) : "",
+        county: u.county || "",
+        subCounty: u.subCounty || "",
         companyName: u.companyName || "",
         address: u.address || "",
-        kraPin: u.kraPin || ""
+        kraPin: u.kraPin || "",
+        businessRegistrationNumber: u.businessRegistrationNumber || ""
       });
     }
   }, [userDetail?.user]);
@@ -92,16 +113,36 @@ export default function AdminUserEdit({ id }) {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              saveMutation.mutate(form);
+              saveMutation.mutate({
+                ...form,
+                name: [form.firstName, form.middleName, form.lastName].filter(Boolean).join(" ")
+              });
             }}
             className="space-y-4 text-xs"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs">Full Name *</Label>
+                <Label className="text-xs">First Name *</Label>
                 <Input
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  value={form.firstName}
+                  onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                  required
+                  className="h-9 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Middle Name</Label>
+                <Input
+                  value={form.middleName}
+                  onChange={(e) => setForm({ ...form, middleName: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Last Name *</Label>
+                <Input
+                  value={form.lastName}
+                  onChange={(e) => setForm({ ...form, lastName: e.target.value })}
                   required
                   className="h-9 text-xs"
                 />
@@ -125,6 +166,72 @@ export default function AdminUserEdit({ id }) {
                 />
               </div>
               <div className="space-y-1.5">
+                <Label className="text-xs">Alternative Phone</Label>
+                <Input
+                  value={form.alternativePhone}
+                  onChange={(e) => setForm({ ...form, alternativePhone: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Identification Type</Label>
+                <select
+                  value={form.identificationType}
+                  onChange={(e) => setForm({ ...form, identificationType: e.target.value })}
+                  className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs"
+                >
+                  <option value="national_id">National ID</option>
+                  <option value="passport">Passport</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">ID / Passport Number</Label>
+                <Input
+                  value={form.identificationNumber}
+                  onChange={(e) => setForm({ ...form, identificationNumber: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Gender</Label>
+                <select
+                  value={form.gender}
+                  onChange={(e) => setForm({ ...form, gender: e.target.value })}
+                  className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs"
+                >
+                  <option value="">Not specified</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="other">Other</option>
+                  <option value="prefer_not_to_say">Prefer not to say</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Date of Birth</Label>
+                <Input
+                  type="date"
+                  value={form.dateOfBirth}
+                  onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">County</Label>
+                <Input
+                  value={form.county}
+                  onChange={(e) => setForm({ ...form, county: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Sub-county</Label>
+                <Input
+                  value={form.subCounty}
+                  onChange={(e) => setForm({ ...form, subCounty: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
                 <Label className="text-xs">Company / Agency</Label>
                 <Input
                   value={form.companyName}
@@ -137,6 +244,14 @@ export default function AdminUserEdit({ id }) {
                 <Input
                   value={form.kraPin}
                   onChange={(e) => setForm({ ...form, kraPin: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Business Registration Number</Label>
+                <Input
+                  value={form.businessRegistrationNumber}
+                  onChange={(e) => setForm({ ...form, businessRegistrationNumber: e.target.value })}
                   className="h-9 text-xs"
                 />
               </div>

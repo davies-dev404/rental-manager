@@ -1,4 +1,6 @@
+const crypto = require('crypto');
 const User = require('../../models/User');
+const Counter = require('../../models/Counter');
 const Property = require('../../models/Property');
 const Unit = require('../../models/Unit');
 const Tenant = require('../../models/Tenant');
@@ -20,19 +22,54 @@ exports.listUsers = async (req, res) => {
     const page = Math.max(1, Number(req.query.page || 1));
     const limit = Math.min(100, Math.max(1, Number(req.query.limit || 20)));
     const skip = (page - 1) * limit;
-    const { search = '', role = 'all', status = 'all', includeDemo = 'false' } = req.query;
+    const {
+      search = '',
+      role = 'all',
+      status = 'all',
+      verification = 'all',
+      county = 'all',
+      startDate = '',
+      endDate = '',
+      includeDemo = 'false'
+    } = req.query;
     const scope = await getDemoExclusionScope();
 
     const filter = includeDemo === 'true' ? {} : { ...scope.userExcludeFilter };
     if (search && String(search).trim()) {
       const rx = new RegExp(escapeRegExp(String(search).trim()), 'i');
-      filter.$or = [{ name: rx }, { email: rx }, { phone: rx }, { companyName: rx }];
+      filter.$or = [
+        { name: rx },
+        { email: rx },
+        { phone: rx },
+        { companyName: rx },
+        { landlordCode: rx },
+        { identificationNumber: rx }
+      ];
     }
-    if (role && role !== 'all') {
+    if (role === 'landlords') {
+      filter.role = { $in: ['admin', 'landlord'] };
+      filter.isSuperAdmin = { $ne: true };
+    } else if (role && role !== 'all') {
       filter.role = String(role).trim();
     }
     if (status && status !== 'all' && VALID_ACCOUNT_STATUSES.has(String(status))) {
       filter.accountStatus = String(status);
+    }
+    if (verification === 'verified') filter.isVerified = true;
+    if (verification === 'pending') filter.isVerified = { $ne: true };
+    if (county && county !== 'all') filter.county = String(county).trim();
+    if (startDate || endDate) {
+      const start = startDate ? new Date(String(startDate)) : null;
+      const end = endDate ? new Date(String(endDate)) : null;
+      if ((start && Number.isNaN(start.getTime())) || (end && Number.isNaN(end.getTime()))) {
+        return res.status(400).json({ message: 'Registration date filters must be valid dates.' });
+      }
+      filter.createdAt = {};
+      if (start) filter.createdAt.$gte = start;
+      if (end) {
+        end.setUTCHours(23, 59, 59, 999);
+        filter.createdAt.$lte = end;
+      }
     }
 
     const [total, users] = await Promise.all([
@@ -52,8 +89,24 @@ exports.listUsers = async (req, res) => {
         { $group: { _id: '$user', count: { $sum: 1 } } }
       ]),
       Unit.aggregate([
-        { $match: { user: { $in: userIds }, ...scope.unitExcludeFilter } },
-        { $group: { _id: '$user', count: { $sum: 1 } } }
+        { $match: scope.unitExcludeFilter },
+        {
+          $lookup: {
+            from: Property.collection.name,
+            localField: 'propertyId',
+            foreignField: '_id',
+            as: 'property'
+          }
+        },
+        { $unwind: '$property' },
+        { $match: { 'property.user': { $in: userIds } } },
+        {
+          $group: {
+            _id: '$property.user',
+            count: { $sum: 1 },
+            occupiedCount: { $sum: { $cond: [{ $eq: ['$status', 'occupied'] }, 1, 0] } }
+          }
+        }
       ]),
       Tenant.aggregate([
         { $match: { user: { $in: userIds }, ...scope.tenantExcludeFilter } },
@@ -62,12 +115,36 @@ exports.listUsers = async (req, res) => {
       Payment.aggregate([
         {
           $match: {
-            user: { $in: userIds },
             ...scope.paymentExcludeFilter,
-            status: { $in: ['paid', 'confirmed', 'Completed', 'partial'] }
+            status: { $in: ['paid', 'confirmed', 'Completed', 'partial'] },
+            category: { $ne: 'subscription' }
           }
         },
-        { $group: { _id: '$user', total: { $sum: '$amount' } } }
+        {
+          $lookup: {
+            from: Unit.collection.name,
+            localField: 'unitId',
+            foreignField: '_id',
+            as: 'unit'
+          }
+        },
+        { $unwind: { path: '$unit', preserveNullAndEmptyArrays: true } },
+        {
+          $lookup: {
+            from: Property.collection.name,
+            localField: 'unit.propertyId',
+            foreignField: '_id',
+            as: 'property'
+          }
+        },
+        { $unwind: { path: '$property', preserveNullAndEmptyArrays: true } },
+        {
+          $addFields: {
+            landlordOwner: { $ifNull: ['$property.user', { $ifNull: ['$user', '$unit.user'] }] }
+          }
+        },
+        { $match: { landlordOwner: { $in: userIds } } },
+        { $group: { _id: '$landlordOwner', total: { $sum: '$amount' } } }
       ]),
       LandlordSubscription.find({ landlordId: { $in: userIds } }).sort({ createdAt: -1 }).lean(),
       UnitEntitlement.find({ landlordId: { $in: userIds } }).lean(),
@@ -77,7 +154,7 @@ exports.listUsers = async (req, res) => {
     ]);
 
     const propMap = new Map(propCounts.map((p) => [String(p._id), p.count]));
-    const unitMap = new Map(unitCounts.map((u) => [String(u._id), u.count]));
+    const unitMap = new Map(unitCounts.map((u) => [String(u._id), u]));
     const tenantMap = new Map(tenantCounts.map((t) => [String(t._id), t.count]));
     const revMap = new Map(revenueAgg.map((r) => [String(r._id), r.total]));
     const bizMap = new Map(bizSettings.map((s) => [String(s.user), s]));
@@ -99,7 +176,8 @@ exports.listUsers = async (req, res) => {
         phone: u.phone || biz?.orgPhone || '',
         accountStatus: effectiveStatus,
         propertyCount: propMap.get(idStr) || 0,
-        unitCount: unitMap.get(idStr) || 0,
+        unitCount: unitMap.get(idStr)?.count || 0,
+        occupiedUnitCount: unitMap.get(idStr)?.occupiedCount || 0,
         tenantCount: tenantMap.get(idStr) || 0,
         revenueGenerated: revMap.get(idStr) || 0,
         subscription: subMap.get(idStr) || null,
@@ -109,6 +187,13 @@ exports.listUsers = async (req, res) => {
 
     res.json({
       items,
+      filters: {
+        counties: await User.distinct('county', {
+          ...(includeDemo === 'true' ? {} : scope.userExcludeFilter),
+          role: { $in: ['admin', 'landlord'] },
+          isSuperAdmin: { $ne: true }
+        }).then((values) => values.filter(Boolean).sort())
+      },
       demoUsersCount: scope.demoUserIds.length,
       pagination: {
         page,
@@ -119,6 +204,186 @@ exports.listUsers = async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to fetch users' });
+  }
+};
+
+exports.getLandlordStats = async (req, res) => {
+  try {
+    const scope = await getDemoExclusionScope();
+    const now = new Date();
+    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const trendStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
+    const filter = {
+      ...scope.userExcludeFilter,
+      role: { $in: ['admin', 'landlord'] },
+      isSuperAdmin: { $ne: true }
+    };
+
+    const [stats] = await User.aggregate([
+      { $match: filter },
+      {
+        $facet: {
+          summary: [
+            {
+              $group: {
+                _id: null,
+                totalLandlords: { $sum: 1 },
+                activeLandlords: {
+                  $sum: { $cond: [{ $eq: [{ $ifNull: ['$accountStatus', 'active'] }, 'active'] }, 1, 0] }
+                },
+                newToday: { $sum: { $cond: [{ $gte: ['$createdAt', todayStart] }, 1, 0] } },
+                newThisMonth: { $sum: { $cond: [{ $gte: ['$createdAt', monthStart] }, 1, 0] } },
+                verifiedLandlords: { $sum: { $cond: ['$isVerified', 1, 0] } },
+                pendingVerification: { $sum: { $cond: [{ $ne: ['$isVerified', true] }, 1, 0] } }
+              }
+            }
+          ],
+          registrationTrend: [
+            { $match: { createdAt: { $gte: trendStart } } },
+            {
+              $group: {
+                _id: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: 'UTC' } },
+                count: { $sum: 1 }
+              }
+            },
+            { $sort: { _id: 1 } }
+          ],
+          accountStatuses: [
+            {
+              $group: {
+                _id: { $ifNull: ['$accountStatus', 'active'] },
+                count: { $sum: 1 }
+              }
+            }
+          ],
+          countyDistribution: [
+            { $match: { county: { $exists: true, $nin: ['', null] } } },
+            { $group: { _id: '$county', count: { $sum: 1 } } },
+            { $sort: { count: -1, _id: 1 } },
+            { $limit: 10 }
+          ]
+        }
+      }
+    ]);
+
+    const summary = stats?.summary?.[0] || {};
+    const trendByMonth = new Map((stats?.registrationTrend || []).map((row) => [row._id, row.count]));
+    const registrationTrend = Array.from({ length: 6 }, (_, index) => {
+      const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + index, 1));
+      const month = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+      return { month, count: trendByMonth.get(month) || 0 };
+    });
+    const accountStatuses = new Map((stats?.accountStatuses || []).map((row) => [row._id, row.count]));
+
+    res.json({
+      ...summary,
+      suspendedLandlords: accountStatuses.get('suspended') || 0,
+      inactiveLandlords: Math.max(0, (summary.totalLandlords || 0) - (summary.activeLandlords || 0)),
+      registrationTrend,
+      accountStatusDistribution: [...accountStatuses.entries()].map(([statusName, count]) => ({
+        status: statusName,
+        count
+      })),
+      countyDistribution: (stats?.countyDistribution || []).map((row) => ({
+        county: row._id,
+        count: row.count
+      }))
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message || 'Failed to load landlord metrics' });
+  }
+};
+
+exports.createLandlord = async (req, res) => {
+  try {
+    const firstName = String(req.body.firstName || '').trim();
+    const middleName = String(req.body.middleName || '').trim();
+    const lastName = String(req.body.lastName || '').trim();
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const identificationNumber = String(req.body.identificationNumber || '').trim().toUpperCase();
+    const identificationType = String(req.body.identificationType || 'national_id').trim();
+
+    if (!firstName || !lastName || !identificationNumber) {
+      return res.status(400).json({ message: 'First name, last name, and ID/passport number are required.' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ message: 'Please provide a valid email address.' });
+    }
+    if (!['national_id', 'passport'].includes(identificationType)) {
+      return res.status(400).json({ message: 'Identification type must be national ID or passport.' });
+    }
+    if (await User.exists({ email: new RegExp(`^${escapeRegExp(email)}$`, 'i') })) {
+      return res.status(409).json({ message: 'That email address is already registered to another user.' });
+    }
+    if (await User.exists({ identificationNumber })) {
+      return res.status(409).json({ message: 'That ID/passport number is already registered.' });
+    }
+
+    const sequence = await Counter.nextSequence('landlord_code');
+    const landlordCode = `MF-LND-${new Date().getUTCFullYear()}-${String(sequence).padStart(6, '0')}`;
+    const accountStatus = VALID_ACCOUNT_STATUSES.has(String(req.body.accountStatus))
+      ? String(req.body.accountStatus)
+      : 'pending_verification';
+    const isVerified = req.body.isVerified === true;
+    if (accountStatus === 'active' && !isVerified) {
+      return res.status(400).json({ message: 'An active landlord account must be verified.' });
+    }
+
+    const user = new User({
+      name: [firstName, middleName, lastName].filter(Boolean).join(' '),
+      firstName,
+      middleName,
+      lastName,
+      email,
+      phone: String(req.body.phone || '').trim(),
+      alternativePhone: String(req.body.alternativePhone || '').trim(),
+      identificationType,
+      identificationNumber,
+      county: String(req.body.county || '').trim(),
+      subCounty: String(req.body.subCounty || '').trim(),
+      address: String(req.body.address || '').trim(),
+      companyName: String(req.body.companyName || '').trim(),
+      kraPin: String(req.body.kraPin || '').trim().toUpperCase(),
+      businessRegistrationNumber: String(req.body.businessRegistrationNumber || '').trim(),
+      gender: String(req.body.gender || ''),
+      dateOfBirth: req.body.dateOfBirth ? new Date(req.body.dateOfBirth) : undefined,
+      landlordCode,
+      role: 'landlord',
+      authProvider: 'local',
+      password: crypto.randomBytes(32).toString('hex'),
+      accountStatus,
+      isVerified
+    });
+    if (user.dateOfBirth && Number.isNaN(user.dateOfBirth.getTime())) {
+      return res.status(400).json({ message: 'Date of birth must be a valid date.' });
+    }
+
+    await user.save();
+    await logAdminAction({
+      req,
+      action: 'LANDLORD_CREATED',
+      category: 'user',
+      targetType: 'User',
+      targetId: String(user._id),
+      details: `Created landlord ${user.email} (${user.landlordCode})`,
+      newState: { landlordCode: user.landlordCode, accountStatus: user.accountStatus }
+    });
+
+    const safeUser = user.toObject();
+    delete safeUser.password;
+    res.status(201).json({ success: true, user: safeUser });
+  } catch (err) {
+    if (err.code === 11000) {
+      const duplicatedField = Object.keys(err.keyPattern || {})[0];
+      const message = duplicatedField === 'identificationNumber'
+        ? 'That ID/passport number is already registered.'
+        : duplicatedField === 'email'
+          ? 'That email address is already registered to another user.'
+          : 'A unique landlord identifier could not be generated. Please retry.';
+      return res.status(409).json({ message });
+    }
+    res.status(500).json({ message: err.message || 'Failed to create landlord' });
   }
 };
 

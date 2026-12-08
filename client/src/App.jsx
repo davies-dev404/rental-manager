@@ -50,6 +50,7 @@ import AdminLogin from "@/admin/pages/AdminLogin";
 import AdminLayout from "@/admin/layouts/AdminLayout";
 import AdminDashboard from "@/admin/pages/AdminDashboard";
 import AdminUsers from "@/admin/pages/AdminUsers";
+import AdminUserNew from "@/admin/pages/AdminUserNew";
 import AdminUserDetail from "@/admin/pages/AdminUserDetail";
 import AdminUserEdit from "@/admin/pages/AdminUserEdit";
 import AdminUserPassword from "@/admin/pages/AdminUserPassword";
@@ -98,10 +99,16 @@ function renderMsimamiziRoutes(prefix = "") {
     <Route key={`${prefix}-login`} path={p("/login")} component={AdminLoginRoute} />,
     <Route key={`${prefix}-home`} path={p("/")}>{() => <AdminRoute component={AdminDashboard} />}</Route>,
     <Route key={`${prefix}-user-edit`} path={p("/users/:id/edit")}>{(params) => <AdminRoute component={() => <AdminUserEdit id={params.id} />} />}</Route>,
+    <Route key={`${prefix}-user-new`} path={p("/users/new")}>{() => <AdminRoute component={AdminUserNew} />}</Route>,
     <Route key={`${prefix}-user-password`} path={p("/users/:id/password")}>{(params) => <AdminRoute component={() => <AdminUserPassword id={params.id} />} />}</Route>,
     <Route key={`${prefix}-user-notify`} path={p("/users/:id/notify")}>{(params) => <AdminRoute component={() => <AdminUserNotify id={params.id} />} />}</Route>,
     <Route key={`${prefix}-user-kyc`} path={p("/users/:id/kyc")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="kyc" />} />}</Route>,
     <Route key={`${prefix}-user-properties`} path={p("/users/:id/properties")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="properties" />} />}</Route>,
+    <Route key={`${prefix}-user-units`} path={p("/users/:id/units")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="units" />} />}</Route>,
+    <Route key={`${prefix}-user-invoices`} path={p("/users/:id/invoices")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="invoices" />} />}</Route>,
+    <Route key={`${prefix}-user-maintenance`} path={p("/users/:id/maintenance")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="maintenance" />} />}</Route>,
+    <Route key={`${prefix}-user-documents`} path={p("/users/:id/documents")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="documents" />} />}</Route>,
+    <Route key={`${prefix}-user-activity`} path={p("/users/:id/activity-logs")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="activity" />} />}</Route>,
     <Route key={`${prefix}-user-tenant-detail`} path={p("/users/:id/tenants/:tenantId")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="tenants" detailId={params.tenantId} />} />}</Route>,
     <Route key={`${prefix}-user-tenants`} path={p("/users/:id/tenants")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="tenants" />} />}</Route>,
     <Route key={`${prefix}-user-payment-detail`} path={p("/users/:id/payments/:paymentId")}>{(params) => <AdminRoute component={() => <AdminUserDetail id={params.id} section="payments" detailId={params.paymentId} />} />}</Route>,

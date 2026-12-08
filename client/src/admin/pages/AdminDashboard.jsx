@@ -97,7 +97,7 @@ export default function AdminDashboard() {
               onClick={() => setLocation(adminHref("/users"))}
               className="bg-[#059669] hover:bg-[#047857] text-white text-xs h-8.5 rounded-lg cursor-pointer shadow-xs"
             >
-              <Users className="w-3.5 h-3.5 mr-1.5" /> Landlords &amp; Users
+              <Users className="w-3.5 h-3.5 mr-1.5" /> Members / Landlords
             </Button>
             <Button
               size="sm"

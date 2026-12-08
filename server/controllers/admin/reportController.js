@@ -90,13 +90,24 @@ async function generateReportPayload(type, query = {}) {
   }
 
   if (type === 'landlords') {
+    const landlordFilter = {
+      ...scope.userExcludeFilter,
+      role: { $in: ['admin', 'landlord'] },
+      isSuperAdmin: { $ne: true },
+      ...(applyDateFilter ? { createdAt: dateFilter } : {})
+    };
+    const accountStatus = String(query.status || 'all');
+    const verification = String(query.verification || 'all');
+    if (['active', 'suspended', 'pending_verification', 'deactivated'].includes(accountStatus)) {
+      landlordFilter.accountStatus = accountStatus;
+    }
+    if (verification === 'verified') landlordFilter.isVerified = true;
+    if (verification === 'pending') landlordFilter.isVerified = { $ne: true };
+    if (query.county && query.county !== 'all') landlordFilter.county = String(query.county).trim();
+
     const [landlords, props, units, tenants, payments, subs] = await Promise.all([
-      User.find({
-        ...scope.userExcludeFilter,
-        role: { $in: ['admin', 'landlord'] },
-        isSuperAdmin: { $ne: true }
-      })
-        .select('name email phone companyName accountStatus subscriptionTier createdAt')
+      User.find(landlordFilter)
+        .select('name email phone landlordCode identificationType identificationNumber county accountStatus isVerified subscriptionTier createdAt')
         .sort({ createdAt: -1 })
         .lean(),
       Property.find(scope.propertyExcludeFilter).select('_id user').lean(),
@@ -107,7 +118,7 @@ async function generateReportPayload(type, query = {}) {
         status: { $in: SETTLED_PAYMENT_STATUSES },
         ...(applyDateFilter ? { date: dateFilter } : {})
       })
-        .select('user amount')
+        .select('user unitId amount')
         .lean(),
       LandlordSubscription.find({
         status: { $in: ['active', 'trial', 'grace_period'] }
@@ -123,22 +134,29 @@ async function generateReportPayload(type, query = {}) {
     const revByUser = new Map();
     const payCountByUser = new Map();
     const subByUser = new Map(subs.map((s) => [String(s.landlordId), `${s.planName} (${s.status})`]));
+    const propertyOwnerById = new Map();
 
     props.forEach((p) => {
       const k = String(p.user);
+      propertyOwnerById.set(String(p._id), k);
       propCountByUser.set(k, (propCountByUser.get(k) || 0) + 1);
     });
+    const unitOwnerById = new Map();
     units.forEach((u) => {
-      const k = String(u.user);
+      const k = String(u.user || propertyOwnerById.get(String(u.propertyId)) || '');
+      if (!k || k === 'undefined') return;
+      unitOwnerById.set(String(u._id), k);
       unitCountByUser.set(k, (unitCountByUser.get(k) || 0) + 1);
       if (u.status === 'occupied') occupiedByUser.set(k, (occupiedByUser.get(k) || 0) + 1);
     });
     tenants.forEach((t) => {
-      const k = String(t.user);
+      const k = String(t.user || unitOwnerById.get(String(t.unitId)) || '');
+      if (!k || k === 'undefined') return;
       tenantCountByUser.set(k, (tenantCountByUser.get(k) || 0) + 1);
     });
     payments.forEach((p) => {
-      const k = String(p.user);
+      const k = String(p.user || unitOwnerById.get(String(p.unitId)) || '');
+      if (!k || k === 'undefined') return;
       revByUser.set(k, (revByUser.get(k) || 0) + Number(p.amount || 0));
       payCountByUser.set(k, (payCountByUser.get(k) || 0) + 1);
     });
@@ -155,8 +173,14 @@ async function generateReportPayload(type, query = {}) {
       const occRate = uCount > 0 ? `${Math.round((occCount / uCount) * 100)}%` : '0%';
       totalRevenueKES += rev;
       return [
+        l.landlordCode || `MF-${String(l._id).slice(-8).toUpperCase()}`,
         l.name,
         l.email,
+        l.phone || '—',
+        l.identificationNumber ? `${l.identificationType === 'passport' ? 'Passport' : 'National ID'}: ${l.identificationNumber}` : '—',
+        l.county || '—',
+        l.accountStatus || (l.isVerified ? 'active' : 'pending_verification'),
+        l.isVerified ? 'Verified' : 'Pending',
         pCount,
         uCount,
         tCount,
@@ -173,13 +197,19 @@ async function generateReportPayload(type, query = {}) {
       title: 'Landlord Portfolio & Revenue Report',
       summary: {
         totalLandlords: landlords.length,
-        totalPropertiesRegistered: props.length,
-        totalTenantsRegistered: tenants.length,
+        totalPropertiesRegistered: rows.reduce((total, row) => total + Number(row[8] || 0), 0),
+        totalTenantsRegistered: rows.reduce((total, row) => total + Number(row[10] || 0), 0),
         totalLandlordRevenueKES: totalRevenueKES
       },
       columns: [
+        'Landlord ID',
         'Landlord',
         'Email',
+        'Phone',
+        'ID / Passport',
+        'County',
+        'Status',
+        'Verification',
         'Properties',
         'Units',
         'Tenants Registered',

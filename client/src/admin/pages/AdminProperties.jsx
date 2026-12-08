@@ -81,7 +81,7 @@ export default function AdminProperties() {
     },
     {
       key: "landlord",
-      label: "Subscriber / Landlord",
+      label: "Landlord",
       render: (p) =>
         p.landlord?._id ? (
           <button
@@ -172,7 +172,7 @@ export default function AdminProperties() {
     },
     {
       key: "landlord",
-      label: "Subscriber / Landlord",
+      label: "Landlord",
       render: (r) =>
         r.landlord?._id ? (
           <button

@@ -17,7 +17,12 @@ import {
   LifeBuoy,
   SlidersHorizontal,
   ArrowLeft,
-  RefreshCw
+  RefreshCw,
+  Home,
+  ReceiptText,
+  Wrench,
+  FileText,
+  History
 } from "lucide-react";
 
 import User360Header from "../components/user360/User360Header";
@@ -30,6 +35,13 @@ import SubscriptionsTab from "../components/user360/SubscriptionsTab";
 import SecurityAuditTab from "../components/user360/SecurityAuditTab";
 import SupportTab from "../components/user360/SupportTab";
 import ControlsTab from "../components/user360/ControlsTab";
+import {
+  ActivityTab,
+  DocumentsTab,
+  InvoicesTab,
+  MaintenanceTab,
+  UnitsTab
+} from "../components/user360/PortfolioTabs";
 
 function User360Skeleton() {
   return (
@@ -112,11 +124,11 @@ export default function AdminUserDetail({ id, section = "overview", detailId = n
     return (
       <Card className="p-8 text-center space-y-3 bg-white border-[#E1E7EF] rounded-xl">
         <p className="text-sm font-semibold text-[#DC4545]">
-          {error?.message || "Failed to load subscriber 360° profile."}
+          {error?.message || "Failed to load landlord portfolio profile."}
         </p>
         <div className="flex justify-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setLocation(adminHref("/users"))} className="text-xs cursor-pointer">
-            <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> Back to Users
+            <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> Back to Members
           </Button>
           <Button size="sm" onClick={() => refetch()} className="bg-[#102B4C] text-white text-xs cursor-pointer">
             <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Retry
@@ -130,9 +142,9 @@ export default function AdminUserDetail({ id, section = "overview", detailId = n
   if (!u) {
     return (
       <Card className="p-8 text-center space-y-3 bg-white border-[#E1E7EF] rounded-xl">
-        <p className="text-sm text-[#DC4545]">Subscriber profile not found.</p>
+        <p className="text-sm text-[#DC4545]">Landlord profile not found.</p>
         <Button variant="outline" size="sm" onClick={() => setLocation(adminHref("/users"))} className="text-xs cursor-pointer">
-          <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> Back to Users
+          <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> Back to Members
         </Button>
       </Card>
     );
@@ -144,8 +156,13 @@ export default function AdminUserDetail({ id, section = "overview", detailId = n
     { id: "overview", label: "Overview", icon: LayoutDashboard, path: `/users/${id}` },
     { id: "kyc", label: "KYC & Details", icon: UserCheck, path: `/users/${id}/kyc` },
     { id: "properties", label: "Properties", icon: Building2, count: summary.propertyCount, path: `/users/${id}/properties` },
+    { id: "units", label: "Rental Units", icon: Home, count: summary.unitCount, path: `/users/${id}/units` },
     { id: "tenants", label: "Tenants", icon: Users, count: summary.tenantCount, path: `/users/${id}/tenants` },
     { id: "payments", label: "Payments", icon: CreditCard, count: summary.totalPaymentRecords, path: `/users/${id}/payments` },
+    { id: "invoices", label: "Invoices", icon: ReceiptText, path: `/users/${id}/invoices` },
+    { id: "maintenance", label: "Maintenance", icon: Wrench, path: `/users/${id}/maintenance` },
+    { id: "documents", label: "Documents", icon: FileText, count: u.documents?.length || 0, path: `/users/${id}/documents` },
+    { id: "activity", label: "Activity Logs", icon: History, count: userDetail.activityLogs?.length || 0, path: `/users/${id}/activity-logs` },
     { id: "subscriptions", label: "Subscriptions", icon: Award, path: `/users/${id}/subscriptions` },
     { id: "security", label: "Security & Audit", icon: ShieldCheck, count: userDetail.securityAlerts?.length || 0, path: `/users/${id}/security` },
     { id: "support", label: "Support", icon: LifeBuoy, count: summary.supportTicketCount, path: `/users/${id}/support` },
@@ -217,8 +234,13 @@ export default function AdminUserDetail({ id, section = "overview", detailId = n
       {activeSection === "properties" && (
         <PropertiesTab userId={id} globalSearch={globalSearch} onNavigateToTab={navigateToSection} />
       )}
+      {activeSection === "units" && <UnitsTab userDetail={userDetail} globalSearch={globalSearch} />}
       {activeSection === "tenants" && <TenantsTab userId={id} globalSearch={globalSearch} selectedTenantId={detailId} />}
       {activeSection === "payments" && <PaymentsTab userId={id} globalSearch={globalSearch} inspectPaymentId={detailId} />}
+      {activeSection === "invoices" && <InvoicesTab userId={id} />}
+      {activeSection === "maintenance" && <MaintenanceTab userDetail={userDetail} />}
+      {activeSection === "documents" && <DocumentsTab user={u} />}
+      {activeSection === "activity" && <ActivityTab userDetail={userDetail} />}
       {activeSection === "subscriptions" && <SubscriptionsTab userId={id} />}
       {activeSection === "security" && <SecurityAuditTab userId={id} />}
       {activeSection === "support" && <SupportTab userId={id} userEmail={u.email} />}

@@ -263,6 +263,88 @@ async function runTests() {
     assert.strictEqual(usersData.items.length, 1);
     assert.strictEqual(usersData.items[0].password, undefined, 'Must never return password hash');
 
+    const landlordCreatePayload = {
+      firstName: 'Alex',
+      middleName: 'K',
+      lastName: 'Owner',
+      email: 'alex_owner@test.local',
+      phone: '+254700000555',
+      identificationType: 'national_id',
+      identificationNumber: 'ab123456',
+      county: 'Kiambu',
+      subCounty: 'Thika',
+      address: 'Thika Town',
+      companyName: 'Alex Rentals',
+      accountStatus: 'pending_verification'
+    };
+    const landlordCreateRes = await fetch(`${baseUrl}/api/admin/users`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(landlordCreatePayload)
+    });
+    assert.strictEqual(landlordCreateRes.status, 201);
+    const landlordCreateData = await landlordCreateRes.json();
+    assert.strictEqual(landlordCreateData.user.role, 'landlord');
+    assert.strictEqual(landlordCreateData.user.name, 'Alex K Owner');
+    assert.strictEqual(landlordCreateData.user.identificationNumber, 'AB123456');
+    assert.match(landlordCreateData.user.landlordCode, /^MF-LND-\d{4}-\d{6}$/);
+    assert.strictEqual(landlordCreateData.user.password, undefined);
+
+    const duplicateLandlordEmailRes = await fetch(`${baseUrl}/api/admin/users`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...landlordCreatePayload, email: landlord.email, identificationNumber: 'CC765432' })
+    });
+    assert.strictEqual(duplicateLandlordEmailRes.status, 409, 'Duplicate email addresses must be rejected');
+
+    const duplicateLandlordIdRes = await fetch(`${baseUrl}/api/admin/users`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...landlordCreatePayload, email: 'another_owner@test.local' })
+    });
+    assert.strictEqual(duplicateLandlordIdRes.status, 409, 'Duplicate normalized identification numbers must be rejected');
+
+    const landlordFilterRes = await fetch(`${baseUrl}/api/admin/users?role=landlords&county=Kiambu&verification=pending`, {
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    assert.strictEqual(landlordFilterRes.status, 200);
+    const landlordFilterData = await landlordFilterRes.json();
+    assert.ok(landlordFilterData.items.some((entry) => entry._id === landlordCreateData.user._id));
+
+    const landlordStatsRes = await fetch(`${baseUrl}/api/admin/users/stats`, {
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    assert.strictEqual(landlordStatsRes.status, 200);
+    const landlordStats = await landlordStatsRes.json();
+    assert.ok(landlordStats.totalLandlords >= 2);
+    assert.ok(landlordStats.countyDistribution.some((entry) => entry.county === 'Kiambu'));
+
+    const documentAddRes = await fetch(`${baseUrl}/api/admin/users/${landlordCreateData.user._id}/documents`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'ID verification', category: 'identity', url: 'https://files.example.test/id.pdf' })
+    });
+    assert.strictEqual(documentAddRes.status, 201);
+    const documentAddData = await documentAddRes.json();
+    const insecureDocumentRes = await fetch(`${baseUrl}/api/admin/users/${landlordCreateData.user._id}/documents`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Unsafe', url: 'http://files.example.test/id.pdf' })
+    });
+    assert.strictEqual(insecureDocumentRes.status, 400, 'Document links must use HTTPS');
+    const documentDeleteRes = await fetch(`${baseUrl}/api/admin/users/${landlordCreateData.user._id}/documents/${documentAddData.document._id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${superToken}` }
+    });
+    assert.strictEqual(documentDeleteRes.status, 200);
+
+    const nonAdminCreateRes = await fetch(`${baseUrl}/api/admin/users`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${landlordToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(landlordCreatePayload)
+    });
+    assert.strictEqual(nonAdminCreateRes.status, 403, 'Only Super Admin may create landlord accounts');
+
     const suspendRes = await fetch(`${baseUrl}/api/admin/users/${landlord._id}/status`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${superToken}`, 'Content-Type': 'application/json' },

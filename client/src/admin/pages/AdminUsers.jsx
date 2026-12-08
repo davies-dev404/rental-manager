@@ -4,108 +4,172 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
 import { adminHref } from "../utils/msimamiziMode";
 import DataTable from "../components/DataTable";
+import StatCard from "../components/StatCard";
+import ConfirmDialog from "../components/ConfirmDialog";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, Eye, Trash2 } from "lucide-react";
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip
+} from "recharts";
+import {
+  Search,
+  Eye,
+  Edit3,
+  UserPlus,
+  Users,
+  UserCheck,
+  UserRoundPlus,
+  ShieldCheck,
+  Clock3,
+  Download,
+  Ban,
+  CheckCircle2,
+  RotateCcw
+} from "lucide-react";
 
 const STATUS_BADGE = {
-  active: "bg-[#00a99d]/15 text-[#00a99d] border-[#00a99d]/30",
+  active: "bg-emerald-100 text-emerald-700 border-emerald-200",
   suspended: "bg-rose-100 text-rose-700 border-rose-200",
   pending_verification: "bg-amber-100 text-amber-700 border-amber-200",
   deactivated: "bg-slate-200 text-slate-700 border-slate-300"
 };
+const CHART_COLORS = ["#059669", "#dc2626"];
 
-function formatRoleLabel(role, isSuperAdmin) {
-  const r = String(role || "").toLowerCase();
-  if (isSuperAdmin || r === "superadmin") return "Super Admin";
-  if (r === "admin" || r === "landlord") return "Landlord";
-  if (r === "caretaker") return "Caretaker";
-  if (r === "tenant") return "Tenant";
-  return role || "Landlord";
+function formatMonth(month) {
+  const [year, value] = String(month || "").split("-");
+  return value ? new Date(Number(year), Number(value) - 1).toLocaleDateString("en", { month: "short" }) : month;
 }
 
 export default function AdminUsers() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-
   const [search, setSearch] = useState("");
-  const [role, setRole] = useState("all");
   const [status, setStatus] = useState("all");
+  const [verification, setVerification] = useState("all");
+  const [county, setCounty] = useState("all");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
-  const [confirmCleanup, setConfirmCleanup] = useState(false);
+  const [confirmStatus, setConfirmStatus] = useState(null);
+  const [exportingFormat, setExportingFormat] = useState("");
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["admin-users", search, role, status, page],
-    queryFn: () => adminService.getUsers({ search, role, status, page, limit: 15 })
+  const queryParams = { search, role: "landlords", status, verification, county, startDate, endDate, page, limit: 15 };
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["admin-users", queryParams],
+    queryFn: () => adminService.getUsers(queryParams)
+  });
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ["admin-landlord-stats"],
+    queryFn: adminService.getLandlordStats
   });
 
-  const cleanupTestsMutation = useMutation({
-    mutationFn: () => adminService.cleanupTestAccounts(["kipsoidavis@gmail.com"]),
-    onSuccess: (res) => {
-      toast({
-        title: "Test Accounts Cleaned",
-        description: `Removed ${res.deletedUsers || 0} old test account(s) & ${res.deletedProperties || 0} test properties. Active landlord: kipsoidavis@gmail.com.`
-      });
-      setConfirmCleanup(false);
-      queryClient.invalidateQueries();
+  const statusMutation = useMutation({
+    mutationFn: ({ landlord, accountStatus, reason }) =>
+      adminService.updateUserStatus(landlord._id, { accountStatus, reason }),
+    onSuccess: (result) => {
+      toast({ title: "Landlord Status Updated", description: `${result.user?.name} is now ${result.user?.accountStatus}.` });
+      setConfirmStatus(null);
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-landlord-stats"] });
     },
-    onError: (err) => toast({ variant: "destructive", title: "Cleanup Failed", description: err.message })
+    onError: (error) => toast({ variant: "destructive", title: "Status Update Failed", description: error.message })
   });
+
+  const handleExport = async (format) => {
+    setExportingFormat(format);
+    try {
+      await adminService.exportReport("landlords", format, {
+        period: "all",
+        county,
+        status,
+        verification,
+        startDate,
+        endDate
+      });
+      toast({ title: "Export Ready", description: `Landlord report downloaded as ${format.toUpperCase()}.` });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Export Failed", description: error.message });
+    } finally {
+      setExportingFormat("");
+    }
+  };
+
+  const resetFilters = () => {
+    setSearch("");
+    setStatus("all");
+    setVerification("all");
+    setCounty("all");
+    setStartDate("");
+    setEndDate("");
+    setPage(1);
+  };
 
   const columns = [
     {
+      key: "landlordCode",
+      label: "Landlord ID",
+      render: (landlord) => (
+        <span className="font-mono font-semibold text-[#0B2228] dark:text-emerald-300">
+          {landlord.landlordCode || `MF-${String(landlord._id).slice(-8).toUpperCase()}`}
+        </span>
+      )
+    },
+    {
       key: "name",
-      label: "Subscriber",
-      render: (u) => (
-        <div>
-          <p className="font-bold text-slate-900 dark:text-white">
-            {u.name} {u.companyName ? <span className="font-normal text-slate-500">· {u.companyName}</span> : ""}
-          </p>
-          <p className="text-[11px] text-slate-500">{u.email} {u.phone ? `· ${u.phone}` : ""}</p>
+      label: "Landlord",
+      render: (landlord) => (
+        <div className="min-w-40">
+          <p className="font-bold text-slate-900 dark:text-white">{landlord.name}</p>
+          <p className="text-[11px] text-slate-500">{landlord.email}</p>
+          <p className="text-[11px] text-slate-500">{landlord.phone || "Phone not provided"}</p>
         </div>
       )
     },
     {
-      key: "role",
-      label: "Role",
-      render: (u) => <Badge variant="outline" className="text-[10px]">{formatRoleLabel(u.role, u.isSuperAdmin)}</Badge>
-    },
-    {
-      key: "accountStatus",
-      label: "Status",
-      render: (u) => (
-        <Badge variant="outline" className={`text-[10px] capitalize ${STATUS_BADGE[u.accountStatus] || ""}`}>
-          {String(u.accountStatus || "active").replace(/_/g, " ")}
-        </Badge>
-      )
-    },
-    {
-      key: "subscription",
-      label: "Subscription",
-      render: (u) => (
-        <div>
-          <p className="font-semibold text-slate-800 dark:text-slate-200">
-            {u.entitlement?.planName || u.subscription?.planName || u.subscriptionTier || "Starter"}
-          </p>
-          <p className="text-[10px] text-slate-500 capitalize">
-            {u.entitlement?.status || u.subscription?.status || "trial"}
-          </p>
-        </div>
-      )
+      key: "identificationNumber",
+      label: "ID / Passport",
+      render: (landlord) => <span className="font-mono text-slate-600 dark:text-slate-300">{landlord.identificationNumber || "—"}</span>
     },
     {
       key: "portfolio",
       label: "Portfolio",
-      render: (u) => (
-        <div>
-          <span className="text-slate-600 dark:text-slate-300 block">
-            {u.propertyCount || 0} props · {u.unitCount || 0} units · {u.tenantCount || 0} tenants
-          </span>
-          <span className="text-[10.5px] font-semibold text-[#00a99d]">
-            KES {Number(u.revenueGenerated || 0).toLocaleString()} collected
+      render: (landlord) => (
+        <div className="min-w-36">
+          <p className="font-semibold text-slate-800 dark:text-slate-200">{landlord.propertyCount || 0} properties · {landlord.unitCount || 0} units</p>
+          <p className="text-[10.5px] text-slate-500">{landlord.occupiedUnitCount || 0} occupied · {landlord.tenantCount || 0} tenants</p>
+          <p className="text-[10.5px] font-semibold text-[#059669]">KES {Number(landlord.revenueGenerated || 0).toLocaleString()} collected</p>
+        </div>
+      )
+    },
+    {
+      key: "county",
+      label: "County",
+      render: (landlord) => <span className="text-slate-600 dark:text-slate-300">{landlord.county || "—"}</span>
+    },
+    {
+      key: "accountStatus",
+      label: "Status / Verification",
+      render: (landlord) => (
+        <div className="flex flex-col items-start gap-1">
+          <Badge variant="outline" className={`text-[10px] capitalize ${STATUS_BADGE[landlord.accountStatus] || ""}`}>
+            {String(landlord.accountStatus || "active").replace(/_/g, " ")}
+          </Badge>
+          <span className={`text-[10px] ${landlord.isVerified ? "text-emerald-700" : "text-amber-700"}`}>
+            {landlord.isVerified ? "Verified" : "Pending verification"}
           </span>
         </div>
       )
@@ -113,115 +177,223 @@ export default function AdminUsers() {
     {
       key: "createdAt",
       label: "Registered",
-      render: (u) => (
-        <span className="text-slate-500">{u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-KE") : "—"}</span>
-      )
+      render: (landlord) => <span className="text-slate-500 whitespace-nowrap">{landlord.createdAt ? new Date(landlord.createdAt).toLocaleDateString("en-KE") : "—"}</span>
     },
     {
       key: "actions",
-      label: "Action",
+      label: "Actions",
       align: "right",
-      render: (u) => (
-        <Button
-          size="icon"
-          variant="outline"
-          onClick={() => setLocation(adminHref(`/users/${u._id}`))}
-          title="View Landlord 360° Profile"
-          aria-label={`View ${u.name}`}
-          className="h-8 w-8 p-0 cursor-pointer rounded-lg text-[#0d2240] dark:text-[#00d4c8] hover:bg-[#00a99d]/10 hover:text-[#00a99d]"
-        >
-          <Eye className="w-4 h-4" />
-        </Button>
-      )
+      render: (landlord) => {
+        const nextStatus = landlord.accountStatus === "active"
+          ? "suspended"
+          : ["suspended", "deactivated"].includes(landlord.accountStatus)
+            ? "active"
+            : null;
+        return (
+          <div className="flex justify-end gap-1">
+          <Button
+            size="icon"
+            variant="outline"
+            onClick={() => setLocation(adminHref(`/users/${landlord._id}`))}
+            title="View landlord portfolio and profile"
+            aria-label={`View ${landlord.name}`}
+            className="h-8 w-8 p-0 cursor-pointer rounded-lg"
+          >
+            <Eye className="w-4 h-4" />
+          </Button>
+          <Button
+            size="icon"
+            variant="outline"
+            onClick={() => setLocation(adminHref(`/users/${landlord._id}/edit`))}
+            title="Edit landlord"
+            aria-label={`Edit ${landlord.name}`}
+            className="h-8 w-8 p-0 cursor-pointer rounded-lg"
+          >
+            <Edit3 className="w-3.5 h-3.5" />
+          </Button>
+          {nextStatus && (
+            <Button
+              size="icon"
+              variant="outline"
+              onClick={() => setConfirmStatus({ landlord, accountStatus: nextStatus })}
+              title={nextStatus === "suspended" ? "Suspend landlord" : "Activate landlord"}
+              aria-label={`${nextStatus === "suspended" ? "Suspend" : "Activate"} ${landlord.name}`}
+              className={`h-8 w-8 p-0 cursor-pointer rounded-lg ${nextStatus === "suspended" ? "text-rose-600" : "text-emerald-700"}`}
+            >
+              {nextStatus === "suspended" ? <Ban className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+            </Button>
+          )}
+          </div>
+        );
+      }
     }
   ];
+
+  const accountStatusData = [
+    { name: "Active", value: stats?.activeLandlords || 0 },
+    { name: "Inactive", value: stats?.inactiveLandlords || 0 }
+  ].filter((entry) => entry.value > 0);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Subscriber &amp; User Management</h1>
+          <h1 className="text-xl font-bold text-[#0B2228] dark:text-white">Members / Landlords</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Monitor registered MakaziFlow landlords &amp; users, inspect full business profiles, and manage account status.
+            Manage landlord profiles, property portfolios, tenant occupancy, and collected rent.
           </p>
         </div>
-        {(data?.items?.length || 0) > 1 && !confirmCleanup && (
+        <div className="flex flex-wrap gap-2">
+          {["csv", "xlsx", "pdf"].map((format) => (
+            <Button
+              key={format}
+              size="sm"
+              variant="outline"
+              disabled={Boolean(exportingFormat)}
+              onClick={() => handleExport(format)}
+              className="h-8 text-xs capitalize cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 mr-1.5" />
+              {exportingFormat === format ? "Exporting..." : format === "xlsx" ? "Excel" : format}
+            </Button>
+          ))}
           <Button
             size="sm"
-            variant="outline"
-            onClick={() => setConfirmCleanup(true)}
-            className="text-xs text-rose-600 border-rose-200 hover:bg-rose-50 cursor-pointer shrink-0 rounded-xl"
+            onClick={() => setLocation(adminHref("/users/new"))}
+            className="h-8 bg-[#059669] hover:bg-[#047857] text-white text-xs cursor-pointer"
           >
-            <Trash2 className="w-3.5 h-3.5 mr-1.5" />
-            Keep Only kipsoidavis@gmail.com
+            <UserPlus className="w-3.5 h-3.5 mr-1.5" /> Add Landlord
           </Button>
-        )}
+        </div>
       </div>
 
-      {confirmCleanup && (
-        <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          <p className="text-rose-900 dark:text-rose-200 font-medium">
-            Remove all other test user accounts and test properties permanently while keeping <strong>kipsoidavis@gmail.com</strong>?
-          </p>
-          <div className="flex gap-2 shrink-0">
-            <Button
-              size="sm"
-              disabled={cleanupTestsMutation.isPending}
-              onClick={() => cleanupTestsMutation.mutate()}
-              className="bg-rose-600 hover:bg-rose-700 text-white text-xs cursor-pointer"
-            >
-              {cleanupTestsMutation.isPending ? "Cleaning..." : "Confirm Purge"}
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setConfirmCleanup(false)} className="text-xs cursor-pointer">
-              Cancel
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <StatCard title="Total Landlords" value={statsLoading ? "…" : stats?.totalLandlords || 0} icon={Users} accent="navy" />
+        <StatCard title="Active Landlords" value={statsLoading ? "…" : stats?.activeLandlords || 0} icon={UserCheck} accent="emerald" />
+        <StatCard title="New Today" value={statsLoading ? "…" : stats?.newToday || 0} icon={UserRoundPlus} accent="teal" />
+        <StatCard title="New This Month" value={statsLoading ? "…" : stats?.newThisMonth || 0} icon={Clock3} accent="amber" />
+        <StatCard title="Verified Landlords" value={statsLoading ? "…" : stats?.verifiedLandlords || 0} icon={ShieldCheck} accent="emerald" />
+        <StatCard title="Pending Verification" value={statsLoading ? "…" : stats?.pendingVerification || 0} icon={Clock3} accent="rose" />
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 rounded-xl p-4 shadow-xs xl:col-span-1">
+          <h2 className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-3">Landlord Registrations · 6 Months</h2>
+          <div className="h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={stats?.registrationTrend || []}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="month" tickFormatter={formatMonth} tick={{ fontSize: 10 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 10 }} width={28} />
+                <Tooltip labelFormatter={formatMonth} />
+                <Area type="monotone" dataKey="count" name="New landlords" stroke="#059669" fill="#059669" fillOpacity={0.16} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 rounded-xl p-4 shadow-xs">
+          <h2 className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-3">Active vs Inactive</h2>
+          <div className="h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={accountStatusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={72} label>
+                  {accountStatusData.map((entry, index) => <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 rounded-xl p-4 shadow-xs">
+          <h2 className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-3">Landlords by County</h2>
+          <div className="h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={stats?.countyDistribution || []} layout="vertical" margin={{ left: 8, right: 12 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
+                <YAxis type="category" dataKey="county" width={76} tick={{ fontSize: 10 }} />
+                <Tooltip />
+                <Bar dataKey="count" name="Landlords" fill="#059669" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-[#0B2228] dark:text-white">Landlord Portfolio Directory</h2>
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline text-[11px] text-slate-500">Select a landlord to view properties and collections.</span>
+            <Button variant="outline" size="sm" onClick={() => refetch()} className="h-8 text-xs cursor-pointer">
+              <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Refresh
             </Button>
           </div>
         </div>
-      )}
-
-      {/* Filters Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-        <div className="relative sm:col-span-2">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-          <Input
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            placeholder="Search by name, email or phone..."
-            className="pl-8 h-8.5 text-xs"
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200/85 dark:border-slate-800 shadow-xs">
+          <div className="relative sm:col-span-2">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <Input
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              placeholder="Search landlord name, ID, email, or phone..."
+              className="pl-8 h-8.5 text-xs"
+            />
+          </div>
+          <select value={county} onChange={(e) => { setCounty(e.target.value); setPage(1); }} className="h-8.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs">
+            <option value="all">All Counties</option>
+            {(data?.filters?.counties || []).map((value) => <option key={value} value={value}>{value}</option>)}
+          </select>
+          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-8.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs">
+            <option value="all">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="pending_verification">Pending verification</option>
+            <option value="deactivated">Deactivated</option>
+          </select>
+          <select value={verification} onChange={(e) => { setVerification(e.target.value); setPage(1); }} className="h-8.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs">
+            <option value="all">All Verification</option>
+            <option value="verified">Verified</option>
+            <option value="pending">Pending verification</option>
+          </select>
+          <Input type="date" aria-label="Registered from" value={startDate} onChange={(e) => { setStartDate(e.target.value); setPage(1); }} className="h-8.5 text-xs" />
+          <Input type="date" aria-label="Registered to" value={endDate} onChange={(e) => { setEndDate(e.target.value); setPage(1); }} className="h-8.5 text-xs" />
+          <Button variant="outline" size="sm" onClick={resetFilters} className="h-8.5 text-xs cursor-pointer">
+            Reset filters
+          </Button>
         </div>
-        <select
-          value={role}
-          onChange={(e) => { setRole(e.target.value); setPage(1); }}
-          className="h-8.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs"
-        >
-          <option value="all">All Subscriber Roles</option>
-          <option value="admin">Admin / Landlord</option>
-          <option value="landlord">Landlord</option>
-          <option value="manager">Property Manager</option>
-          <option value="caretaker">Caretaker</option>
-          <option value="tenant">Tenant</option>
-        </select>
-        <select
-          value={status}
-          onChange={(e) => { setStatus(e.target.value); setPage(1); }}
-          className="h-8.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs"
-        >
-          <option value="all">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="suspended">Suspended</option>
-          <option value="pending_verification">Pending Verification</option>
-          <option value="deactivated">Deactivated</option>
-        </select>
+        {isError ? (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-center text-xs text-rose-700">
+            Could not load landlord records. Please refresh and try again.
+          </div>
+        ) : (
+          <DataTable
+            columns={columns}
+            data={data?.items || []}
+            isLoading={isLoading}
+            pagination={data?.pagination}
+            onPageChange={setPage}
+            emptyMessage="No landlords match the selected filters."
+          />
+        )}
       </div>
 
-      <DataTable
-        columns={columns}
-        data={data?.items || []}
-        isLoading={isLoading}
-        pagination={data?.pagination}
-        onPageChange={setPage}
-        emptyMessage="No subscribers match the selected filters."
+      <ConfirmDialog
+        open={Boolean(confirmStatus)}
+        onOpenChange={(open) => { if (!open) setConfirmStatus(null); }}
+        title={confirmStatus?.accountStatus === "suspended" ? "Suspend landlord account?" : "Reactivate landlord account?"}
+        description={confirmStatus?.accountStatus === "suspended"
+          ? `This will revoke active sessions for ${confirmStatus?.landlord?.name}. Properties and financial history will remain unchanged.`
+          : `This will reactivate ${confirmStatus?.landlord?.name}'s account.`}
+        confirmLabel={confirmStatus?.accountStatus === "suspended" ? "Suspend Account" : "Reactivate Account"}
+        confirmVariant={confirmStatus?.accountStatus === "suspended" ? "destructive" : "default"}
+        requireReason={confirmStatus?.accountStatus === "suspended"}
+        reasonLabel="Reason for suspension"
+        isPending={statusMutation.isPending}
+        onConfirm={(reason) => statusMutation.mutate({
+          ...confirmStatus,
+          reason
+        })}
       />
     </div>
   );

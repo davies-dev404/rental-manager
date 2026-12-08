@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import DwelloLogo from "@/components/DwelloLogo";
@@ -16,7 +16,10 @@ import {
   ShieldCheck,
   Activity,
   BookOpen,
-  Briefcase
+  Briefcase,
+  ChevronDown,
+  ChevronRight,
+  ArrowLeftRight
 } from "lucide-react";
 
 export const ADMIN_NAV_GROUPS = [
@@ -30,16 +33,24 @@ export const ADMIN_NAV_GROUPS = [
   {
     group: "Customer Ops",
     items: [
-      { id: "users", label: "Landlords & Users", path: "/users", icon: Users },
+      { id: "users", label: "Members / Landlords", path: "/users", icon: Users },
       { id: "properties", label: "Properties", path: "/properties", icon: Building2 }
     ]
   },
   {
     group: "Revenue & Billing",
     items: [
-      { id: "payments", label: "Financial Recon", path: "/payments", icon: CreditCard },
-      { id: "subscriptions", label: "Subscriptions", path: "/subscriptions", icon: Layers },
-      { id: "reports", label: "Reports & Exports", path: "/reports", icon: BarChart3 }
+      {
+        id: "transactions",
+        label: "Transactions",
+        path: "/payments",
+        icon: ArrowLeftRight,
+        children: [
+          { id: "payments", label: "Payments & Recon", path: "/payments", icon: CreditCard },
+          { id: "subscriptions", label: "Subscriptions", path: "/subscriptions", icon: Layers },
+          { id: "reports", label: "Reports & Exports", path: "/reports", icon: BarChart3 }
+        ]
+      }
     ]
   },
   {
@@ -59,10 +70,17 @@ export const ADMIN_NAV_GROUPS = [
   }
 ];
 
-export const ADMIN_NAV_ITEMS = ADMIN_NAV_GROUPS.flatMap((g) => g.items);
+export const ADMIN_NAV_ITEMS = ADMIN_NAV_GROUPS.flatMap((g) =>
+  g.items.flatMap((it) => (it.children ? it.children : [it]))
+);
 
 export default function AdminSidebar({ user, onClose, isCollapsed = false }) {
   const [location] = useLocation();
+  const [openMenus, setOpenMenus] = useState({ transactions: true });
+
+  const toggleMenu = (id) => {
+    setOpenMenus((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const isItemActive = (itemPath) => {
     const targetHref = adminHref(itemPath);
@@ -140,6 +158,66 @@ export default function AdminSidebar({ user, onClose, isCollapsed = false }) {
             </p>
             <div className="space-y-0.5">
               {section.items.map((item) => {
+                if (item.children) {
+                  const anyChildActive = item.children.some((c) => isItemActive(c.path));
+                  const isOpen = openMenus[item.id] ?? anyChildActive;
+                  return (
+                    <div key={item.id} className="space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleMenu(item.id)}
+                        className={cn(
+                          "w-full group relative flex items-center gap-3 px-3 py-2 rounded-xl text-[12.5px] font-medium transition-all duration-150 cursor-pointer",
+                          anyChildActive
+                            ? "text-white font-semibold bg-[#059669]/22 border border-[#10B981]/35 shadow-xs"
+                            : "text-slate-300/85 hover:text-white hover:bg-white/6 border border-transparent"
+                        )}
+                      >
+                        <item.icon
+                          className={cn(
+                            "w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-105",
+                            anyChildActive ? "text-emerald-400" : "text-slate-400 group-hover:text-emerald-300"
+                          )}
+                        />
+                        <span className="truncate">{item.label}</span>
+                        {isOpen ? (
+                          <ChevronDown className="ml-auto w-3.5 h-3.5 text-slate-400" />
+                        ) : (
+                          <ChevronRight className="ml-auto w-3.5 h-3.5 text-slate-400" />
+                        )}
+                      </button>
+                      {isOpen && (
+                        <div className="pl-6 space-y-0.5 py-0.5">
+                          {item.children.map((sub) => {
+                            const subHref = adminHref(sub.path);
+                            const subActive = isItemActive(sub.path);
+                            return (
+                              <Link key={sub.id} href={subHref} onClick={onClose}>
+                                <div
+                                  className={cn(
+                                    "flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[12px] transition-all cursor-pointer",
+                                    subActive
+                                      ? "text-emerald-300 font-semibold bg-white/8"
+                                      : "text-slate-400 hover:text-white hover:bg-white/5"
+                                  )}
+                                >
+                                  <span
+                                    className={cn(
+                                      "w-1.5 h-1.5 rounded-full shrink-0",
+                                      subActive ? "bg-emerald-400" : "bg-slate-500"
+                                    )}
+                                  />
+                                  <span className="truncate">{sub.label}</span>
+                                </div>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
                 const href = adminHref(item.path);
                 const active = isItemActive(item.path);
                 return (
