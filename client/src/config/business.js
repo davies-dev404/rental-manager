@@ -9,5 +9,5 @@ export const BUSINESS_CONTACT = {
   emailHref: "mailto:info@makaziflow.co.ke",
   supportEmail: "support@makaziflow.co.ke",
   supportEmailHref: "mailto:support@makaziflow.co.ke",
-  address: "Busia, Kenya"
+  address: "Kenya"
 };

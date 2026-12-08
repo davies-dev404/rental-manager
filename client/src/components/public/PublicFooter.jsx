@@ -1,9 +1,33 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
+import { BUSINESS_CONTACT } from "@/config/business";
+import { Mail, Phone, MapPin, ArrowRight } from "lucide-react";
 
 export default function PublicFooter() {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const { user } = useAuth();
+
+  const isLanding = location === "/" || location === "/home";
+
+  const scrollToSection = (sectionId) => {
+    if (isLanding) {
+      if (sectionId === "top") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+      }
+      return;
+    }
+    if (sectionId === "top") {
+      setLocation("/");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    setLocation(`/#${sectionId}`);
+    setTimeout(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+    }, 120);
+  };
 
   const handleGetStarted = () => {
     if (user) {
@@ -13,7 +37,7 @@ export default function PublicFooter() {
     }
   };
 
-  const handleSignIn = () => {
+  const handleLogin = () => {
     if (user) {
       setLocation("/dashboard");
     } else {
@@ -22,162 +46,212 @@ export default function PublicFooter() {
   };
 
   return (
-    <footer className="border-t border-white/10 bg-[#1f1f22] pt-12 pb-14 text-slate-200">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-        
-        {/* Top Bar with Brand & Ready CTA */}
-        <div className="flex flex-col gap-6 border-b border-white/10 pb-8 lg:flex-row lg:items-center lg:justify-between">
-          <Link href="/" className="flex items-center cursor-pointer group">
-            <img
-              src="/logo.png"
-              alt="MakaziFlow"
-              className="h-10 sm:h-12 w-auto object-contain transition-transform group-hover:scale-105"
-            />
-          </Link>
-
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between lg:gap-6">
-            <p className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              Ready to get started?
+    <footer className="bg-[#09182e] text-slate-300 border-t border-slate-800">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-14 pb-10">
+        {/* Main Footer Grid */}
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12 pb-12 border-b border-white/10">
+          {/* Brand Column */}
+          <div className="lg:col-span-4 space-y-4">
+            <Link href="/" className="inline-flex items-center rounded-xl bg-white px-3.5 py-2 shadow-sm">
+              <img
+                src="/logo.png"
+                alt="MakaziFlow"
+                className="h-9 w-auto object-contain"
+              />
+            </Link>
+            <p className="text-sm leading-relaxed text-slate-300/90 max-w-sm">
+              A centralized property management platform built for landlords, property owners, and property managers in Kenya and across Africa. Manage properties, tenants, rent payments, expenses, and reports in one place.
             </p>
-            <button
-              onClick={handleGetStarted}
-              className="rounded-full bg-[#2546e8] hover:bg-[#1d38c4] px-7 py-3.5 text-base font-bold text-white transition-colors shadow-lg shadow-blue-600/30 cursor-pointer flex items-center gap-4"
-            >
-              <span>Get Started Free</span>
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-white/20 text-lg text-white">
-                →
-              </span>
-            </button>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={handleGetStarted}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#00a99d] hover:bg-[#008f85] px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer"
+              >
+                <span>{user ? "Open Dashboard" : "Get Started"}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
-        </div>
 
-        {/* Links Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-8 lg:grid-cols-[1.1fr,0.9fr]">
-          
-          <div>
-            <h2 className="text-xl font-semibold text-white">All Pages</h2>
-            <ul className="mt-4 grid gap-x-8 gap-y-2.5 sm:grid-cols-2 text-base text-slate-300">
+          {/* Navigation Links */}
+          <div className="lg:col-span-2">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+              Navigation
+            </h2>
+            <ul className="space-y-2.5 text-sm">
               <li>
-                <Link className="hover:text-white transition-colors" href="/features">
+                <Link
+                  href="/"
+                  onClick={() => {
+                    if (isLanding) window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  Home
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="/#features"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection("features");
+                  }}
+                  className="hover:text-white transition-colors"
+                >
                   Features
-                </Link>
+                </a>
               </li>
               <li>
-                <Link className="hover:text-white transition-colors" href="/pricing">
+                <a
+                  href="/#how-it-works"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection("how-it-works");
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  How It Works
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/#pricing"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection("pricing");
+                  }}
+                  className="hover:text-white transition-colors"
+                >
                   Pricing
+                </a>
+              </li>
+              <li>
+                <Link href="/about" className="hover:text-white transition-colors">
+                  About
                 </Link>
               </li>
               <li>
-                <Link className="hover:text-white transition-colors" href="/faqs">
+                <Link href="/faqs" className="hover:text-white transition-colors">
                   FAQs
                 </Link>
               </li>
+            </ul>
+          </div>
+
+          {/* Product Links */}
+          <div className="lg:col-span-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+              Product
+            </h2>
+            <ul className="space-y-2.5 text-sm">
               <li>
-                <Link className="hover:text-white transition-colors" href="/landlord">
-                  For Landlords
+                <Link href="/features" className="hover:text-white transition-colors">
+                  Platform Features
                 </Link>
               </li>
               <li>
-                <Link className="hover:text-white transition-colors" href="/property-managers">
+                <Link href="/pricing" className="hover:text-white transition-colors">
+                  Subscription Plans
+                </Link>
+              </li>
+              <li>
+                <Link href="/login" className="hover:text-white transition-colors">
+                  For Individual Landlords
+                </Link>
+              </li>
+              <li>
+                <Link href="/login" className="hover:text-white transition-colors">
                   For Property Managers
                 </Link>
               </li>
               <li>
-                <a className="hover:text-white transition-colors" href="/#contact-us">
-                  Schedule Demo
-                </a>
-              </li>
-              <li>
-                <Link href="/privacy" className="hover:text-white transition-colors">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/terms" className="hover:text-white transition-colors">
-                  Terms of Service
-                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogin}
+                  className="hover:text-white transition-colors cursor-pointer text-left"
+                >
+                  Login
+                </button>
               </li>
               <li>
                 <button
-                  onClick={handleSignIn}
+                  type="button"
+                  onClick={handleGetStarted}
                   className="hover:text-white transition-colors cursor-pointer text-left"
                 >
-                  Staff &amp; Tenant Login
+                  Get Started
                 </button>
               </li>
             </ul>
           </div>
 
-          <div className="min-w-0">
-            <h2 className="text-xl font-semibold text-white">Contact Us</h2>
-            <ul className="mt-4 space-y-3 text-base text-slate-300">
+          {/* Contact & Legal */}
+          <div className="lg:col-span-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+              Contact
+            </h2>
+            <ul className="space-y-3 text-sm">
               <li>
-                <a className="transition hover:text-white" href="tel:0790264792">
-                  0790264792
+                <a
+                  href={BUSINESS_CONTACT.phoneHref}
+                  className="inline-flex items-center gap-2.5 hover:text-white transition-colors"
+                >
+                  <Phone className="w-4 h-4 text-[#00a99d] shrink-0" />
+                  <span>{BUSINESS_CONTACT.phone}</span>
                 </a>
               </li>
               <li>
-                <a className="block break-all transition hover:text-white" href="mailto:info@makaziflow.co.ke">
-                  info@makaziflow.co.ke
+                <a
+                  href={BUSINESS_CONTACT.emailHref}
+                  className="inline-flex items-center gap-2.5 break-all hover:text-white transition-colors"
+                >
+                  <Mail className="w-4 h-4 text-[#00a99d] shrink-0" />
+                  <span>{BUSINESS_CONTACT.email}</span>
                 </a>
               </li>
               <li>
-                <a className="block break-all transition hover:text-white" href="mailto:support@makaziflow.co.ke">
-                  support@makaziflow.co.ke
+                <a
+                  href={BUSINESS_CONTACT.supportEmailHref}
+                  className="inline-flex items-center gap-2.5 break-all hover:text-white transition-colors"
+                >
+                  <Mail className="w-4 h-4 text-[#00a99d] shrink-0" />
+                  <span>{BUSINESS_CONTACT.supportEmail}</span>
                 </a>
               </li>
-              <li className="leading-7 text-slate-400">
-                Busia, Kenya
+              <li className="inline-flex items-center gap-2.5 text-slate-400">
+                <MapPin className="w-4 h-4 text-[#00a99d] shrink-0" />
+                <span>Serving Kenya &amp; Africa</span>
               </li>
             </ul>
           </div>
-
         </div>
 
-        {/* Bottom Copyright */}
-        <div className="mt-12 pt-6 border-t border-white/5 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            © 2026 MakaziFlow. All rights reserved. A product of{" "}
-            <a 
-              href="https://afrinextech.co.ke" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="text-white hover:text-[#00d084] font-medium underline underline-offset-2 transition-colors"
-            >
-              AfrinexTech
-            </a>
-          </div>
-          <div>
-            Built for African Real Estate • Powered by M-Pesa &amp; Banking Automation
-          </div>
-        </div>
-
-        {/* PCI-DSS Payment Trust Badge */}
-        <div className="mt-6 pt-6 border-t border-white/5 text-center">
-          <a
-            href="https://intasend.com/security"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block"
-          >
-            <img
-              src="https://intasend-prod-static.s3.amazonaws.com/img/trust-badges/intasend-trust-badge-with-mpesa-hr-dark.png"
-              alt="IntaSend Secure Payments (PCI-DSS Compliant)"
-              className="mx-auto w-full max-w-sm h-auto"
-            />
-          </a>
-          <strong>
+        {/* Legal & Copyright Bottom Bar */}
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <div className="text-center sm:text-left">
+            © {new Date().getFullYear()} {BUSINESS_CONTACT.name}. All rights reserved. Built by{" "}
             <a
-              href="https://intasend.com/security"
+              href={BUSINESS_CONTACT.companyWebsite}
               target="_blank"
               rel="noopener noreferrer"
-              className="block text-[#fafafa] no-underline text-[0.8em] mt-2 hover:underline"
+              className="text-slate-200 hover:text-[#00a99d] underline underline-offset-2 transition-colors"
             >
-              Secured by IntaSend Payments
+              {BUSINESS_CONTACT.companyName}
             </a>
-          </strong>
-        </div>
+            .
+          </div>
 
+          <div className="flex flex-wrap items-center justify-center gap-6">
+            <Link href="/privacy" className="hover:text-white transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-white transition-colors">
+              Terms and Conditions
+            </Link>
+          </div>
+        </div>
       </div>
     </footer>
   );

@@ -10,6 +10,7 @@ import NotFound from "@/pages/not-found";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import LoginPage from "@/pages/auth/Login";
 import LandingPage from "@/pages/landing";
+import AboutPage from "@/pages/public/AboutPage";
 import FeaturesPage from "@/pages/public/FeaturesPage";
 import PricingPage from "@/pages/public/PricingPage";
 import FaqsPage from "@/pages/public/FaqsPage";
@@ -203,6 +204,7 @@ function Router() {
     <Route path="/support/reply/:ticketNumber/:replyToken" component={PublicSupportReply} />
     <Route path="/" component={LandingPage} />
     <Route path="/home" component={LandingPage} />
+    <Route path="/about" component={AboutPage} />
     <Route path="/features" component={FeaturesPage} />
     <Route path="/pricing" component={PricingPage} />
     <Route path="/faqs" component={FaqsPage} />

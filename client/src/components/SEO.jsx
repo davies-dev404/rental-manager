@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 
 const BASE_URL = "https://makaziflow.co.ke";
-const DEFAULT_TITLE = "MakaziFlow - Property Management Software in Busia & Kenya";
-const DEFAULT_DESC = "MakaziFlow is rental property management software built in Busia, Kenya by AfriNexTech. Automate M-Pesa & Pesaflow rent collection, digital leases, utility billing, and financial reporting. Contact: info@makaziflow.co.ke | support@makaziflow.co.ke | 0790264792.";
-const DEFAULT_KEYWORDS = "MakaziFlow, property management software Kenya, rental management Busia, rental management Kenya, Pesaflow M-Pesa rent collection, landlord software Kenya, tenant billing system, property managers Kenya, AfrinexTech";
+const DEFAULT_TITLE = "MakaziFlow | Smart Property Management Platform";
+const DEFAULT_DESC = "Manage properties, tenants, rent payments and expenses with MakaziFlow. Simplify your property management with one centralized platform.";
+const DEFAULT_KEYWORDS = "MakaziFlow, property management software Kenya, rental management Kenya, property management platform Africa, M-Pesa rent collection, landlord software Kenya, tenant management system, property managers Kenya, AfrinexTech";
 const DEFAULT_OG_IMAGE = `${BASE_URL}/opengraph.jpg`;
 
 function setMetaTag(attributeName, attributeValue, content) {
@@ -50,8 +50,8 @@ export default function SEO({
 }) {
   useEffect(() => {
     // 1. Title
-    const fullTitle = title 
-      ? `${title} | MakaziFlow by AfrinexTech`
+    const fullTitle = title
+      ? (title.toLowerCase().includes("makaziflow") ? title : `${title} | MakaziFlow`)
       : DEFAULT_TITLE;
     document.title = fullTitle;
 
@@ -92,11 +92,6 @@ export default function SEO({
           "applicationCategory": "BusinessApplication",
           "operatingSystem": "Web, iOS, Android",
           "url": BASE_URL,
-          "offers": {
-            "@type": "Offer",
-            "price": "1500",
-            "priceCurrency": "KES"
-          },
           ...(aggregateRating && aggregateRating.reviewCount > 0
             ? {
                 "aggregateRating": {
@@ -122,8 +117,6 @@ export default function SEO({
           "telephone": "+254790264792",
           "address": {
             "@type": "PostalAddress",
-            "addressLocality": "Busia",
-            "addressRegion": "Busia County",
             "addressCountry": "KE"
           },
           "contactPoint": {
@@ -131,7 +124,7 @@ export default function SEO({
             "telephone": "+254790264792",
             "email": "support@makaziflow.co.ke",
             "contactType": "customer support",
-            "areaServed": "KE"
+            "areaServed": ["KE", "Africa"]
           }
         }
       ]
