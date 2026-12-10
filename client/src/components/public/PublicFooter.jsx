@@ -77,7 +77,7 @@ export default function PublicFooter() {
 
         <div className="mf-footer-bottom">
           <span>
-            © {new Date().getFullYear()} {BUSINESS_CONTACT.name}. Built by{" "}
+            © {new Date().getFullYear()} {BUSINESS_CONTACT.name}. Powered by{" "}
             <a href={BUSINESS_CONTACT.companyWebsite} target="_blank" rel="noreferrer">
               {BUSINESS_CONTACT.companyName}
             </a>
