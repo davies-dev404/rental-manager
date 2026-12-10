@@ -888,7 +888,7 @@ export default function LoginPage() {
           {forgotLinkSent ? (
             <div className="space-y-4 pt-3">
               <p className="text-sm leading-6 text-slate-600">
-                If an eligible account exists for <strong>{forgotEmail}</strong>, a reset link has been sent. The link expires after 30 minutes.
+                If the address is registered, a reset link has been sent to <strong>{forgotEmail}</strong>. The link expires after 30 minutes.
               </p>
               <DialogFooter>
                 <Button

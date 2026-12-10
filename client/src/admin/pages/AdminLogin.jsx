@@ -122,7 +122,7 @@ export default function AdminLogin() {
       const result = await adminService.adminForgotPassword(forgotEmail.trim());
       toast({
         title: "Check your administrator email",
-        description: result.message || "If an eligible account exists, a reset link has been sent."
+        description: result.message || "If an account exists, a reset link has been sent."
       });
       setShowForgotPassword(false);
     } catch (err) {

@@ -999,13 +999,13 @@ router.post('/forgot-password', authResetLimiter, async (req, res) => {
         });
         if (!user) {
             return res.json({
-                message: 'If an eligible account exists for that email, a password reset link has been sent.'
+                message: 'If an account exists for that email, a password reset link has been sent.'
             });
         }
 
         if (isMsimamiziAccount(user)) {
             return res.json({
-                message: 'If an eligible account exists for that email, a password reset link has been sent.'
+                message: 'If an account exists for that email, a password reset link has been sent.'
             });
         }
 
@@ -1040,7 +1040,7 @@ router.post('/forgot-password', authResetLimiter, async (req, res) => {
         await logActivity(user, 'Password Reset Requested', `Password reset link requested for ${user.email} (Email: ${emailSent ? 'Sent' : 'Failed'})`, 'auth', emailSent ? 'info' : 'warning');
 
         res.json({
-            message: 'If an eligible account exists for that email, a password reset link has been sent.'
+            message: 'If an account exists for that email, a password reset link has been sent.'
         });
     } catch (error) {
         console.error('Forgot password error:', error.message);

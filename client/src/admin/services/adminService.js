@@ -105,6 +105,15 @@ export const adminService = {
     });
     return parseApiResponse(res, "Unable to update the administrator password");
   },
+  inviteAdminAccount: async (name, email, currentPassword) => {
+    const res = await smartFetch(`${API_URL}/admin/auth/account/invitations`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify({ name, email, currentPassword })
+    });
+    return parseApiResponse(res, "Unable to send the administrator setup invitation");
+  },
   getDashboard: async () => {
     const res = await smartFetch(`${API_URL}/admin/dashboard`, {
       headers: getAuthHeaders(),

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { adminService } from "../services/adminService";
-import { KeyRound, Loader2, MailCheck, ShieldCheck } from "lucide-react";
+import { KeyRound, Loader2, MailCheck, ShieldCheck, UserPlus } from "lucide-react";
 
 export default function AdminAccountSecurity() {
   const { user, logout } = useAuth();
@@ -20,6 +20,10 @@ export default function AdminAccountSecurity() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordBusy, setPasswordBusy] = useState(false);
+  const [inviteName, setInviteName] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteCurrentPassword, setInviteCurrentPassword] = useState("");
+  const [inviteBusy, setInviteBusy] = useState(false);
 
   if (!user?.isSuperAdmin && user?.role !== "superadmin") return null;
 
@@ -66,6 +70,22 @@ export default function AdminAccountSecurity() {
       toast({ variant: "destructive", title: "Password change failed", description: error.message || "Unable to update the password." });
     } finally {
       setPasswordBusy(false);
+    }
+  };
+
+  const inviteAdmin = async (event) => {
+    event.preventDefault();
+    setInviteBusy(true);
+    try {
+      const result = await adminService.inviteAdminAccount(inviteName.trim(), inviteEmail.trim(), inviteCurrentPassword);
+      toast({ title: "Setup invitation sent", description: result.message });
+      setInviteName("");
+      setInviteEmail("");
+      setInviteCurrentPassword("");
+    } catch (error) {
+      toast({ variant: "destructive", title: "Invitation failed", description: error.message || "Unable to create the administrator invitation." });
+    } finally {
+      setInviteBusy(false);
     }
   };
 
@@ -188,6 +208,59 @@ export default function AdminAccountSecurity() {
               {passwordBusy && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
               Update password
             </Button>
+          </form>
+        </section>
+
+        <section className="space-y-3 border-t border-slate-200 pt-5 dark:border-slate-800 lg:col-span-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100">
+            <UserPlus className="h-4 w-4 text-[#00a99d]" /> Create a Msimamizi administrator
+          </div>
+          <p className="text-xs text-slate-500">
+            Send a one-time setup link to a new <strong>@makaziflow.co.ke</strong> address. The recipient sets their own password and verifies their first sign-in by email OTP.
+          </p>
+          <form onSubmit={inviteAdmin} className="grid gap-3 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="invite-admin-name">Administrator name</Label>
+              <Input
+                id="invite-admin-name"
+                autoComplete="name"
+                minLength={2}
+                maxLength={120}
+                required
+                value={inviteName}
+                onChange={(event) => setInviteName(event.target.value)}
+                placeholder="Full name"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="invite-admin-email">MakaziFlow email</Label>
+              <Input
+                id="invite-admin-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={inviteEmail}
+                onChange={(event) => setInviteEmail(event.target.value)}
+                placeholder="name@makaziflow.co.ke"
+              />
+            </div>
+            <div className="space-y-1.5 md:col-span-2">
+              <Label htmlFor="invite-admin-current-password">Confirm your current password</Label>
+              <Input
+                id="invite-admin-current-password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={inviteCurrentPassword}
+                onChange={(event) => setInviteCurrentPassword(event.target.value)}
+              />
+            </div>
+            <div className="md:col-span-2">
+              <Button type="submit" size="sm" disabled={inviteBusy} className="bg-[#0d2240] hover:bg-[#132d4a]">
+                {inviteBusy && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
+                Send setup invitation
+              </Button>
+            </div>
           </form>
         </section>
       </CardContent>

@@ -117,12 +117,12 @@ router.post('/forgot-password', authResetLimiter, async (req, res) => {
   try {
     const email = normalizeAdminEmail(req.body?.email);
     if (!email || !isValidAdminEmail(email)) {
-      return res.json({ message: 'If an eligible administrator account exists, a reset link has been sent.' });
+      return res.json({ message: 'If an administrator account exists, a reset link has been sent.' });
     }
 
     const user = await User.findOne({ email: new RegExp(`^${escapeRegExp(email)}$`, 'i') });
     if (!user || !isAllowedSuperAdminUser(user)) {
-      return res.json({ message: 'If an eligible administrator account exists, a reset link has been sent.' });
+      return res.json({ message: 'If an administrator account exists, a reset link has been sent.' });
     }
 
     const { token, tokenHash } = createPasswordResetToken();
@@ -165,7 +165,7 @@ router.post('/forgot-password', authResetLimiter, async (req, res) => {
       status: 'success'
     });
 
-    return res.json({ message: 'If an eligible administrator account exists, a reset link has been sent.' });
+    return res.json({ message: 'If an administrator account exists, a reset link has been sent.' });
   } catch (err) {
     console.error('Msimamizi password reset request failed:', err.message);
     return res.status(500).json({ message: 'Unable to process the password reset request.' });
@@ -534,6 +534,115 @@ router.post('/resend-otp', authOtpLimiter, async (req, res) => {
     res.json({ success: true, emailSent, smsSent });
   } catch {
     res.status(500).json({ message: 'Failed to resend OTP.' });
+  }
+});
+
+router.post('/account/invitations', protect, authOtpLimiter, async (req, res) => {
+  let invitedAdmin;
+  try {
+    const actor = await User.findById(req.user.id);
+    if (!isAllowedSuperAdminUser(actor)) {
+      return res.status(403).json({ message: 'Administrator account access is required.' });
+    }
+
+    const name = String(req.body?.name || '').trim();
+    const email = normalizeAdminEmail(req.body?.email);
+    const currentPassword = req.body?.currentPassword;
+    if (name.length < 2 || name.length > 120 || !email || typeof currentPassword !== 'string' || !currentPassword) {
+      return res.status(400).json({ message: 'Name, administrator email, and your current password are required.' });
+    }
+    if (!isAllowedAdminEmail(email)) {
+      return res.status(400).json({ message: `Administrator email must end with ${ADMIN_EMAIL_SUFFIX}.` });
+    }
+    if (!actor.password || !await actor.matchPassword(currentPassword)) {
+      return res.status(401).json({ message: 'Current password is incorrect.' });
+    }
+
+    const existing = await User.findOne({ email: new RegExp(`^${escapeRegExp(email)}$`, 'i') }).select('_id').lean();
+    if (existing) {
+      return res.status(409).json({ message: 'That email address is already registered.' });
+    }
+
+    const { token, tokenHash } = createPasswordResetToken();
+    invitedAdmin = new User({
+      name,
+      email,
+      // A random, undisclosed password keeps the account unusable until its owner accepts the invite.
+      password: crypto.randomBytes(48).toString('base64url'),
+      role: 'superadmin',
+      isSuperAdmin: true,
+      isVerified: false,
+      accountStatus: 'pending_verification',
+      hasCompletedOnboarding: true,
+      resetPasswordToken: tokenHash,
+      resetPasswordExpires: new Date(Date.now() + PASSWORD_RESET_TTL_MS)
+    });
+
+    try {
+      await invitedAdmin.save();
+    } catch (err) {
+      if (err.code === 11000) {
+        return res.status(409).json({ message: 'That email address is already registered.' });
+      }
+      throw err;
+    }
+
+    try {
+      const baseUrl = resolvePasswordResetBaseUrl({ admin: true });
+      const baseHostname = new URL(baseUrl).hostname.toLowerCase();
+      const isLocalFrontend = baseHostname === 'localhost' || baseHostname === '127.0.0.1' || baseHostname.endsWith('.localhost');
+      const pathname = isLocalFrontend
+        ? '/msimamizi/reset-password?invite=1'
+        : '/reset-password?invite=1';
+      await sendEmail({
+        email,
+        toName: name,
+        fromEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+        replyToEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+        subject: 'Msimamizi — Set up your administrator account',
+        message: getPasswordResetEmailBody({
+          name,
+          resetUrl: createPasswordResetUrl(baseUrl, pathname, token),
+          expiryMinutes: PASSWORD_RESET_TTL_MS / (60 * 1000),
+          orgName: 'MakaziFlow · Msimamizi',
+          admin: true,
+          invitation: true
+        })
+      });
+    } catch (emailError) {
+      await User.deleteOne({ _id: invitedAdmin._id, resetPasswordToken: tokenHash });
+      await logAdminAction({
+        req,
+        admin: actor,
+        action: 'MSIMAMIZI_ADMIN_INVITATION_FAILED',
+        category: 'auth',
+        targetType: 'User',
+        targetId: String(invitedAdmin._id),
+        details: `Administrator setup email could not be delivered to ${email}.`,
+        status: 'warning'
+      });
+      console.error('Msimamizi admin invitation email failed:', emailError.message);
+      return res.status(503).json({ message: 'Unable to deliver the setup email. No new admin account was created.' });
+    }
+
+    await logAdminAction({
+      req,
+      admin: actor,
+      action: 'MSIMAMIZI_ADMIN_INVITATION_SENT',
+      category: 'auth',
+      targetType: 'User',
+      targetId: String(invitedAdmin._id),
+      details: `Msimamizi admin setup invitation sent to ${email}.`,
+      status: 'success'
+    });
+    return res.status(201).json({
+      success: true,
+      email,
+      message: `A setup link was sent to ${email}. The new administrator must set a password and verify sign-in by email OTP.`
+    });
+  } catch (err) {
+    console.error('Msimamizi admin invitation failed:', err.message);
+    return res.status(500).json({ message: 'Unable to create the administrator invitation.' });
   }
 });
 

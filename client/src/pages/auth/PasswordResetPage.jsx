@@ -12,6 +12,7 @@ import { ArrowLeft, KeyRound, Loader2, ShieldCheck } from "lucide-react";
 export default function PasswordResetPage({ admin = false }) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const isAdminInvitation = admin && new URLSearchParams(window.location.search).get("invite") === "1";
   const [token, setToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -59,7 +60,9 @@ export default function PasswordResetPage({ admin = false }) {
   };
 
   const signInPath = admin ? adminHref("/login") : "/login";
-  const heading = admin ? "Reset Msimamizi password" : "Reset your password";
+  const heading = isAdminInvitation
+    ? "Set up your Msimamizi account"
+    : admin ? "Reset Msimamizi password" : "Reset your password";
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-slate-950 px-4 py-10">
@@ -82,7 +85,9 @@ export default function PasswordResetPage({ admin = false }) {
           ) : (
             <>
               <p className="mt-2 text-sm leading-6 text-slate-600">
-                Choose a new password. It must include uppercase and lowercase letters, a number, and a special character.
+                {isAdminInvitation
+                  ? "Choose your Msimamizi password. Your first sign-in will be verified by email OTP."
+                  : "Choose a new password. It must include uppercase and lowercase letters, a number, and a special character."}
               </p>
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                 <div className="space-y-2">

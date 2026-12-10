@@ -703,15 +703,24 @@ const getPasswordResetEmailBody = ({
     resetUrl,
     expiryMinutes = 30,
     orgName = BUSINESS_CONFIG.name || 'MakaziFlow',
-    admin = false
+    admin = false,
+    invitation = false
 }) => {
     const safeName = escapeHtml(String(name || 'User').trim());
     const safeUrl = escapeHtml(String(resetUrl || ''));
     const safeOrgName = escapeHtml(String(orgName || 'MakaziFlow').trim());
-    const safeTitle = admin ? 'Reset your Msimamizi password' : 'Reset your MakaziFlow password';
-    const safeInstruction = admin
+    const safeTitle = invitation
+        ? 'You are invited to Msimamizi'
+        : admin ? 'Reset your Msimamizi password' : 'Reset your MakaziFlow password';
+    const safeInstruction = invitation
+        ? 'An existing Msimamizi administrator invited you to create an administrator account. Use the secure link below to set your password, then verify your first sign-in with an email OTP.'
+        : admin
         ? 'Use the secure link below to set a new administrator password. You will then verify your sign-in with an email OTP.'
         : 'Use the secure link below to set a new password for your MakaziFlow account.';
+    const safeButtonLabel = invitation ? 'Accept invitation and set password' : 'Set a new password';
+    const safeExpiryMessage = invitation
+        ? 'This invitation expires in'
+        : 'This link expires in';
 
     return `
 <!DOCTYPE html>
@@ -732,8 +741,8 @@ const getPasswordResetEmailBody = ({
                 <tr><td style="padding:32px;text-align:center;">
                     <p style="margin:0 0 10px;color:#fff;font-size:17px;font-weight:700;">Hello ${safeName},</p>
                     <p style="margin:0 0 24px;color:#cbd5e1;font-size:14px;line-height:1.6;">${safeInstruction}</p>
-                    <a href="${safeUrl}" style="display:inline-block;padding:13px 22px;border-radius:9px;background:#00a99d;color:#fff;text-decoration:none;font-size:14px;font-weight:700;">Set a new password</a>
-                    <p style="margin:24px 0 0;color:#94a3b8;font-size:13px;line-height:1.6;">This link expires in ${Number(expiryMinutes) || 30} minutes and can only be used once. If you did not request this, you can ignore this email.</p>
+                    <a href="${safeUrl}" style="display:inline-block;padding:13px 22px;border-radius:9px;background:#00a99d;color:#fff;text-decoration:none;font-size:14px;font-weight:700;">${safeButtonLabel}</a>
+                    <p style="margin:24px 0 0;color:#94a3b8;font-size:13px;line-height:1.6;">${safeExpiryMessage} ${Number(expiryMinutes) || 30} minutes and can only be used once. If you did not ${invitation ? 'expect this invitation' : 'request this'}, you can ignore this email.</p>
                     <p style="margin:18px 0 0;color:#64748b;font-size:11px;word-break:break-all;">If the button does not work, copy this link:<br>${safeUrl}</p>
                 </td></tr>
             </table>
