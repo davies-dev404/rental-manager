@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ShieldCheck, CheckCircle2, RefreshCw } from "lucide-react";
 
 const CF_TEST_SITEKEY = "1x00000000000000000000AA";
-const CF_PROD_SITEKEY = "0x4AAAAAAF-iaSZWg6eejfHl";
+const CF_PROD_SITEKEY = "0x4AAAAAAGpp9vZSSAALEgea";
 
 /**
  * Cloudflare Turnstile CAPTCHA Component
@@ -146,6 +146,7 @@ export default function CloudflareTurnstile({
           sitekey: siteKey,
           theme,
           size,
+          retry: "never",
           callback: (token) => {
             if (cancelled) return;
             setIsFallback(false);
