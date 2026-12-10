@@ -17,6 +17,7 @@ import CloudflareTurnstile from "@/components/auth/CloudflareTurnstile";
 import SEO from "@/components/SEO";
 import MaintenanceBanner from "@/components/MaintenanceBanner";
 import { getFlagUrl } from "@/components/public/CountryPhoneInput";
+import { BUSINESS_CONTACT } from "@/config/business";
 
 const SIGNUP_COUNTRIES = [
   { dial: "+254", code: "KE", name: "Kenya" },
@@ -1171,6 +1172,15 @@ export default function LoginPage() {
         </DialogContent>
       </Dialog>
       </div>
+      <p className="pb-5 text-center text-xs text-slate-500">
+        Need help?{" "}
+        <a
+          href={BUSINESS_CONTACT.supportEmailHref}
+          className="font-semibold text-[#0d2240] underline underline-offset-2 select-text"
+        >
+          {BUSINESS_CONTACT.supportEmail}
+        </a>
+      </p>
     </div>
   );
 }

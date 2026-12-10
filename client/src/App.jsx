@@ -1,5 +1,12 @@
 import { useEffect } from "react";
 import { Switch, Route, Redirect, useLocation } from "wouter";
+import {
+  BrowserRouter,
+  Navigate as BrowserNavigate,
+  Route as BrowserRoute,
+  Routes,
+  useLocation as useBrowserLocation
+} from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { queryClient } from "./lib/queryClient";
@@ -9,10 +16,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import LoginPage from "@/pages/auth/Login";
-import LandingPage from "@/pages/landing";
+import HomePage from "@/pages/public/HomePage";
 import AboutPage from "@/pages/public/AboutPage";
 import FeaturesPage from "@/pages/public/FeaturesPage";
 import PricingPage from "@/pages/public/PricingPage";
+import HowItWorksPage from "@/pages/public/HowItWorksPage";
+import ContactPage from "@/pages/public/ContactPage";
 import FaqsPage from "@/pages/public/FaqsPage";
 import LandlordPage from "@/pages/public/LandlordPage";
 import PropertyManagersPage from "@/pages/public/PropertyManagersPage";
@@ -192,7 +201,7 @@ function PrivateRoute({ component: Component, ...rest }) {
     </AppLayout>
   );
 }
-function Router() {
+function LegacyRouter() {
   if (isMsimamiziHost()) {
     return (
       <Switch>
@@ -209,11 +218,13 @@ function Router() {
 
     {/* Public Marketing, Support Thread & Auth Pages */}
     <Route path="/support/reply/:ticketNumber/:replyToken" component={PublicSupportReply} />
-    <Route path="/" component={LandingPage} />
-    <Route path="/home" component={LandingPage} />
+    <Route path="/" component={HomePage} />
+    <Route path="/home" component={HomePage} />
     <Route path="/about" component={AboutPage} />
     <Route path="/features" component={FeaturesPage} />
     <Route path="/pricing" component={PricingPage} />
+    <Route path="/how-it-works" component={HowItWorksPage} />
+    <Route path="/contact" component={ContactPage} />
     <Route path="/faqs" component={FaqsPage} />
     <Route path="/landlord" component={LandlordPage} />
     <Route path="/property-managers" component={PropertyManagersPage} />
@@ -293,6 +304,32 @@ function Router() {
 
     <Route component={NotFound} />
   </Switch>);
+}
+
+function Router() {
+  if (isMsimamiziHost()) {
+    return <LegacyRouter />;
+  }
+
+  return (
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Routes>
+        <BrowserRoute path="/" element={<HomePage />} />
+        <BrowserRoute path="/home" element={<BrowserNavigate to="/" replace />} />
+        <BrowserRoute path="/features" element={<FeaturesPage />} />
+        <BrowserRoute path="/how-it-works" element={<HowItWorksPage />} />
+        <BrowserRoute path="/pricing" element={<PricingPage />} />
+        <BrowserRoute path="/about" element={<AboutPage />} />
+        <BrowserRoute path="/contact" element={<ContactPage />} />
+        <BrowserRoute path="*" element={<LegacyRouteBridge />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+function LegacyRouteBridge() {
+  const { pathname } = useBrowserLocation();
+  return <LegacyRouter key={pathname} />;
 }
 function App() {
   return (<ErrorBoundary>

@@ -137,7 +137,7 @@ export function HeroDashboardPreview() {
 
           <div className="rounded-xl border border-slate-200/80 bg-white p-3">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-              <span>Collected</span>
+              <span>Monthly income</span>
               <Wallet className="w-3.5 h-3.5 text-[#00a99d]" />
             </div>
             <p className="mt-1.5 text-base font-bold text-[#0d2240] truncate">
@@ -203,6 +203,10 @@ export function HeroDashboardPreview() {
               </div>
             ))}
           </div>
+        </div>
+        <div className="flex items-center justify-between rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-3 text-xs">
+          <span className="font-semibold text-slate-700">Open maintenance requests</span>
+          <span className="font-bold text-amber-700">5 · Illustrative</span>
         </div>
       </div>
     </div>

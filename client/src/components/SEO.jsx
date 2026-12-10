@@ -5,6 +5,16 @@ const DEFAULT_TITLE = "MakaziFlow | Smart Property Management Platform";
 const DEFAULT_DESC = "Manage properties, tenants, rent payments and expenses with MakaziFlow. Simplify your property management with one centralized platform.";
 const DEFAULT_KEYWORDS = "MakaziFlow, property management software Kenya, rental management Kenya, property management platform Africa, M-Pesa rent collection, landlord software Kenya, tenant management system, property managers Kenya, AfrinexTech";
 const DEFAULT_OG_IMAGE = `${BASE_URL}/opengraph.jpg`;
+const PUBLIC_NAVIGATION = [
+  { name: "Home", path: "/" },
+  { name: "Features", path: "/features" },
+  { name: "How It Works", path: "/how-it-works" },
+  { name: "Pricing", path: "/pricing" },
+  { name: "About", path: "/about" },
+  { name: "Contact", path: "/contact" },
+  { name: "Login", path: "/login" },
+  { name: "Get Started", path: "/register" }
+];
 
 function setMetaTag(attributeName, attributeValue, content) {
   let element = document.querySelector(`meta[${attributeName}="${attributeValue}"]`);
@@ -126,7 +136,12 @@ export default function SEO({
             "contactType": "customer support",
             "areaServed": ["KE", "Africa"]
           }
-        }
+        },
+        ...PUBLIC_NAVIGATION.map(({ name, path }) => ({
+          "@type": "SiteNavigationElement",
+          "name": name,
+          "url": `${BASE_URL}${path}`
+        }))
       ]
     };
 

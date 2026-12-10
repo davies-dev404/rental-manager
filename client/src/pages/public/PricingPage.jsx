@@ -1,148 +1,186 @@
-import { useLocation } from "wouter";
-import { useAuth } from "@/lib/auth";
-import PublicNavbar from "@/components/public/PublicNavbar";
-import PublicFooter from "@/components/public/PublicFooter";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Check, CircleHelp } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import SEO from "@/components/SEO";
-import PricingPlans, { PRICING_TIERS } from "@/components/public/PricingPlans";
-import { Check, ShieldCheck, HelpCircle, PhoneCall } from "lucide-react";
-import { motion } from "framer-motion";
+import { api } from "@/lib/api";
+import PublicLayout from "@/layouts/PublicLayout";
+
+function formatPrice(value) {
+  return Number(value).toLocaleString("en-KE");
+}
+
+function getPlanRange(plan) {
+  if (plan.isCustomUnlimited) return "Custom portfolio";
+  if (plan.maxUnits) return `Up to ${plan.maxUnits} units`;
+  return "Portfolio size varies";
+}
+
+function hasConfirmedPrice(plan, cycle) {
+  return Number(plan?.pricing?.[cycle]) > 0;
+}
 
 export default function PricingPage() {
-  const [, setLocation] = useLocation();
-  const { user } = useAuth();
+  const [billingCycle, setBillingCycle] = useState("monthly");
+  const [plans, setPlans] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const navigate = useNavigate();
 
-  const handleSelectPlan = (planId, cycle = "monthly") => {
-    if (user) {
-      setLocation("/dashboard");
-    } else {
-      setLocation(`/login?mode=signup&plan=${planId}&cycle=${cycle}`);
+  useEffect(() => {
+    let active = true;
+    api.getSubscriptionPlans()
+      .then((response) => {
+        if (!active) return;
+        if (!Array.isArray(response)) {
+          throw new Error("Subscription plans are temporarily unavailable.");
+        }
+        setPlans(response.filter((plan) => plan?.isActive !== false));
+      })
+      .catch((error) => {
+        if (!active) return;
+        setLoadError(error?.message || "Subscription plans are temporarily unavailable.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const comparisonFeatures = useMemo(
+    () => [...new Set(plans.flatMap((plan) => Array.isArray(plan.features) ? plan.features : []))],
+    [plans]
+  );
+
+  const choosePlan = (plan) => {
+    if (!hasConfirmedPrice(plan, billingCycle)) {
+      navigate("/contact");
+      return;
     }
+    navigate(`/register?mode=signup&plan=${encodeURIComponent(plan.code)}&cycle=${billingCycle}`);
   };
 
-  const featureComparison = [
-    { name: "Automate Rent & Arrears Reminders", starter: true, basic: true, standard: true, premium: true, enterprise: true },
-    { name: "Real-time M-Pesa Payment Matching", starter: true, basic: true, standard: true, premium: true, enterprise: true },
-    { name: "Kenyan Standard Tenancy Agreement (PDF)", starter: true, basic: true, standard: true, premium: true, enterprise: true },
-    { name: "Branded Digital Invoices & SMS Receipts", starter: true, basic: true, standard: true, premium: true, enterprise: true },
-    { name: "Water & Power Sub-Meter Calculation", starter: false, basic: true, standard: true, premium: true, enterprise: true },
-    { name: "Late Rent Penalty Engine", starter: false, basic: true, standard: true, premium: true, enterprise: true },
-    { name: "Direct Daraja Webhook Payment Sync", starter: false, basic: false, standard: true, premium: true, enterprise: true },
-    { name: "Landlord Remittance & Payout Sheets", starter: false, basic: false, standard: true, premium: true, enterprise: true },
-    { name: "Bank Statement Parsing (KCB, Equity, Co-op)", starter: false, basic: false, standard: false, premium: true, enterprise: true },
-    { name: "KRA eTIMS Export & Tax Reports", starter: false, basic: false, standard: false, premium: true, enterprise: true },
-    { name: "Dedicated Account Manager & Phone SLA", starter: false, basic: false, standard: false, premium: false, enterprise: true }
-  ];
-
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans antialiased">
-      <SEO 
-        title="Pricing - Transparent Plans for Landlords & Property Managers"
+    <PublicLayout>
+      <SEO
+        title="MakaziFlow Pricing"
         canonicalPath="/pricing"
-        description="Affordable property management pricing starting from KES 0. No hidden setup fees. Automated M-Pesa rent matching, tenant billing, and KRA eTIMS reporting."
-        keywords="MakaziFlow pricing, rental management software Kenya cost, property management packages Nairobi, landlord software prices"
+        description="Review current MakaziFlow subscription plans and compare the features available for your property portfolio."
       />
-      <PublicNavbar />
-
-      {/* Hero Header */}
-      <section className="py-14 sm:py-20 bg-linear-to-b from-blue-50/50 via-white to-white border-b border-slate-100">
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-4xl text-center">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-100 text-[#0069d4] text-xs font-bold uppercase tracking-wider mb-4">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Simple, Transparent Kenyan Pricing
-            </span>
-            <h1 className="text-4xl font-black tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-              Plans Starting From <span className="text-[#007AFF]">KES 1,500</span>
-            </h1>
-            <p className="mx-auto mt-4 max-w-2xl text-base sm:text-lg leading-relaxed text-slate-600">
-              Pick the right tier for your rental units. All plans include automated M-Pesa payment matching, WhatsApp notices, and Kenyan law-compliant lease generator.
-            </p>
-          </div>
-
-          {/* Interactive Pricing Cards */}
-          <div className="mt-12">
-            <PricingPlans onSelectPlan={handleSelectPlan} />
-          </div>
-        </div>
-      </section>
-
-      {/* Complete Feature Matrix */}
-      <section className="py-16 sm:py-24 bg-white">
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-12">
-            <h2 className="text-3xl font-extrabold text-slate-950 tracking-tight sm:text-4xl">
-              Compare Features Side by Side
-            </h2>
-            <p className="text-slate-600 text-sm sm:text-base mt-2">
-              Everything you need to automate rental operations, from single bungalows to 200+ unit estates.
-            </p>
-          </div>
-
-          <div className="overflow-x-auto rounded-3xl border border-slate-200 shadow-sm">
-            <table className="w-full text-left border-collapse min-w-162.5">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-600">
-                  <th className="py-4 px-6">Feature</th>
-                  <th className="py-4 px-4 text-center">Starter (1.5k)</th>
-                  <th className="py-4 px-4 text-center">Basic (2.5k)</th>
-                  <th className="py-4 px-4 text-center text-blue-600">Standard (4.5k)</th>
-                  <th className="py-4 px-4 text-center">Premium (7k)</th>
-                  <th className="py-4 px-4 text-center">Enterprise</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {featureComparison.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3.5 px-6 font-medium text-slate-800">{row.name}</td>
-                    <td className="py-3.5 px-4 text-center">{row.starter ? <Check className="w-4 h-4 text-emerald-600 mx-auto" /> : <span className="text-slate-300">—</span>}</td>
-                    <td className="py-3.5 px-4 text-center">{row.basic ? <Check className="w-4 h-4 text-emerald-600 mx-auto" /> : <span className="text-slate-300">—</span>}</td>
-                    <td className="py-3.5 px-4 text-center bg-blue-50/30">{row.standard ? <Check className="w-4 h-4 text-[#007AFF] font-bold mx-auto" /> : <span className="text-slate-300">—</span>}</td>
-                    <td className="py-3.5 px-4 text-center">{row.premium ? <Check className="w-4 h-4 text-emerald-600 mx-auto" /> : <span className="text-slate-300">—</span>}</td>
-                    <td className="py-3.5 px-4 text-center">{row.enterprise ? <Check className="w-4 h-4 text-emerald-600 mx-auto" /> : <span className="text-slate-300">—</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* Frequently Asked Pricing Questions */}
-      <section className="py-16 bg-slate-50 border-t border-slate-200">
-        <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 text-center mb-10">
-            Frequently Asked Pricing Questions
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <h4 className="font-bold text-slate-900 text-base mb-2">Can I upgrade or downgrade anytime?</h4>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Yes. If your portfolio expands from 10 to 30 units, simply switch to the next tier in your settings. You will only pay the prorated difference.
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <h4 className="font-bold text-slate-900 text-base mb-2">How do M-Pesa payments work?</h4>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Tenants pay straight to your existing M-Pesa Till or Paybill number. MakaziFlow connects via Safaricom Daraja API to reconcile each payment with the tenant&apos;s unit instantly.
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <h4 className="font-bold text-slate-900 text-base mb-2">Is there any setup or onboarding fee?</h4>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Zero setup fee. All plans include 14 days of free trial and free Excel tenant portfolio migration assisted by our Nairobi support team.
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <h4 className="font-bold text-slate-900 text-base mb-2">What payment methods do you accept?</h4>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                We accept M-Pesa (Till/Paybill), Credit/Debit Cards, and direct Kenyan Bank Transfer (KCB, Equity, Stanbic, Co-op).
-              </p>
+      <main className="mf-main">
+        <section className="mf-page-hero mf-page-hero--pricing">
+          <div className="mf-container mf-page-hero-content">
+            <span className="mf-eyebrow"><span className="mf-eyebrow-dot" /> Plans for your portfolio</span>
+            <h1>Choose a plan that fits the way you manage.</h1>
+            <p>Plan names, features and pricing are loaded from the active MakaziFlow subscription catalogue.</p>
+            <div className="mf-billing-toggle" role="group" aria-label="Billing period">
+              <button type="button" aria-pressed={billingCycle === "monthly"} className={billingCycle === "monthly" ? "is-selected" : ""} onClick={() => setBillingCycle("monthly")}>
+                Monthly
+              </button>
+              <button type="button" aria-pressed={billingCycle === "annual"} className={billingCycle === "annual" ? "is-selected" : ""} onClick={() => setBillingCycle("annual")}>
+                Yearly
+              </button>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <PublicFooter />
-    </div>
+        <section className="mf-section">
+          <div className="mf-container">
+            {isLoading ? (
+              <div className="mf-pricing-state" role="status">Loading current plans…</div>
+            ) : plans.length ? (
+              <>
+                <div className="mf-pricing-grid">
+                  {plans.map((plan) => {
+                    const hasPrice = hasConfirmedPrice(plan, billingCycle);
+                    const currency = plan.currency || "KES";
+                    return (
+                      <article className={`mf-plan-card${plan.isPopular ? " is-popular" : ""}`} key={plan.code}>
+                        {plan.isPopular && <span className="mf-popular-badge">Popular</span>}
+                        {plan.badge && <span className="mf-plan-badge">{plan.badge}</span>}
+                        <h2>{plan.name}</h2>
+                        <p className="mf-plan-description">{plan.description || "A MakaziFlow plan for your property operations."}</p>
+                        <p className="mf-plan-range">{getPlanRange(plan)}</p>
+                        <div className="mf-plan-price">
+                          {hasPrice ? (
+                            <>
+                              <span className="mf-currency">{currency}</span>
+                              <strong>{formatPrice(plan.pricing[billingCycle])}</strong>
+                              <span className="mf-price-period">/ {billingCycle === "annual" ? "year" : "month"}</span>
+                            </>
+                          ) : (
+                            <strong className="mf-contact-price">Contact Us for Pricing</strong>
+                          )}
+                        </div>
+                        <ul className="mf-plan-features">
+                          {(Array.isArray(plan.features) ? plan.features : []).map((feature) => (
+                            <li key={feature}><Check size={16} aria-hidden="true" />{feature}</li>
+                          ))}
+                        </ul>
+                        <button className={`mf-btn ${plan.isPopular ? "mf-btn--primary" : "mf-btn--outline"} mf-plan-action`} type="button" onClick={() => choosePlan(plan)}>
+                          {hasPrice ? "Get Started" : "Contact Us"}
+                          <ArrowRight size={16} aria-hidden="true" />
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {comparisonFeatures.length > 0 && (
+                  <div className="mf-comparison">
+                    <div className="mf-section-heading mf-section-heading--left">
+                      <span className="mf-kicker">Compare plans</span>
+                      <h2>See what’s included.</h2>
+                    </div>
+                    <div className="mf-table-wrap">
+                      <table className="mf-pricing-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Feature</th>
+                            {plans.map((plan) => <th scope="col" key={plan.code}>{plan.name}</th>)}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {comparisonFeatures.map((feature) => (
+                            <tr key={feature}>
+                              <th scope="row">{feature}</th>
+                              {plans.map((plan) => (
+                                <td key={plan.code}>
+                                  {plan.features?.includes(feature) ? <Check size={17} aria-label="Included" /> : <span aria-label="Not listed">—</span>}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="mf-pricing-state mf-pricing-empty">
+                <span className="mf-icon-tile"><CircleHelp size={20} aria-hidden="true" /></span>
+                <h2>Contact us for pricing</h2>
+                <p>{loadError || "Current plan details are not available right now. Our team can help you find the right option."}</p>
+                <Link to="/contact" className="mf-btn mf-btn--primary">Contact Us <ArrowRight size={16} /></Link>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="mf-section mf-section--tint">
+          <div className="mf-container mf-faq-layout">
+            <div>
+              <span className="mf-kicker">Questions</span>
+              <h2>Pricing, explained clearly.</h2>
+            </div>
+            <div className="mf-faq-list">
+              <article><h3>Where do the plan details come from?</h3><p>Names, prices and listed features are loaded from the active subscription plans configured for MakaziFlow.</p></article>
+              <article><h3>What if a price isn’t shown?</h3><p>We don’t guess. Choose Contact Us and the team can confirm current pricing for your needs.</p></article>
+              <article><h3>Can you help me choose a plan?</h3><p>Share your portfolio details through the contact form and the team can help you review available options.</p></article>
+            </div>
+          </div>
+        </section>
+      </main>
+    </PublicLayout>
   );
 }
