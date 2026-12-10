@@ -44,9 +44,9 @@ const originalEnv = {
 process.env.NODE_ENV = 'production';
 process.env.FRONTEND_URL = 'http://localhost:5173';
 process.env.PUBLIC_APP_URL = 'http://localhost:5173';
-process.env.PROD_FRONTEND_URL = '';
+process.env.PROD_FRONTEND_URL = 'https://makaziflow.afrinextech.co.ke';
 process.env.CLIENT_URL = '';
-process.env.MSIMAMIZI_FRONTEND_URL = 'http://localhost:5173';
+process.env.MSIMAMIZI_FRONTEND_URL = 'https://msimamizi.afrinextech.co.ke';
 assert.strictEqual(resolvePasswordResetBaseUrl(), 'https://makaziflow.co.ke');
 assert.strictEqual(resolvePasswordResetBaseUrl({ admin: true }), 'https://msimamizi.makaziflow.co.ke');
 process.env.PROD_FRONTEND_URL = 'https://makaziflow.co.ke';

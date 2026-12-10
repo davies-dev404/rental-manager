@@ -17,7 +17,6 @@ export default function PasswordResetPage({ admin = false }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLinkMissing, setIsLinkMissing] = useState(false);
-  const [isComplete, setIsComplete] = useState(false);
 
   useEffect(() => {
     const fragment = new URLSearchParams(window.location.hash.slice(1));
@@ -39,20 +38,18 @@ export default function PasswordResetPage({ admin = false }) {
     try {
       if (admin) {
         const result = await adminService.adminResetPassword(token, newPassword);
-        setToken("");
-        setIsComplete(true);
         toast({
           title: result.emailSent ? "Password updated" : "Password updated; OTP delivery failed",
           description: result.message
         });
-        if (result.email) {
-          setLocation(adminHref(`/login?step=otp&email=${encodeURIComponent(result.email)}`));
-        }
+        const nextPath = result.email
+          ? `/login?step=otp&email=${encodeURIComponent(result.email)}`
+          : "/login";
+        setLocation(adminHref(nextPath));
       } else {
         const result = await api.resetPassword(token, newPassword);
-        setToken("");
-        setIsComplete(true);
         toast({ title: "Password updated", description: result.message });
+        setLocation("/login");
       }
     } catch (error) {
       toast({ variant: "destructive", title: "Password reset failed", description: error.message || "This link may have expired." });
@@ -73,18 +70,7 @@ export default function PasswordResetPage({ admin = false }) {
             {admin ? <ShieldCheck className="h-6 w-6" /> : <KeyRound className="h-6 w-6" />}
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">{heading}</h1>
-          {isComplete ? (
-            <div className="mt-4 space-y-4">
-              <p className="text-sm leading-6 text-slate-600">
-                {admin
-                  ? "Your password was updated. Complete OTP verification to enter Msimamizi."
-                  : "Your password was updated. You can now sign in with the new password."}
-              </p>
-              <Button onClick={() => setLocation(signInPath)} className="w-full bg-[#0d2240] hover:bg-[#132d4a]">
-                Continue to sign in
-              </Button>
-            </div>
-          ) : isLinkMissing ? (
+          {isLinkMissing ? (
             <div className="mt-4 space-y-4">
               <p className="text-sm leading-6 text-slate-600">
                 This reset link is missing or invalid. Request a new link from the sign-in page.

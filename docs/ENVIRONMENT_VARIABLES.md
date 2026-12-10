@@ -11,8 +11,8 @@ All variables belong in `server/.env` (or Render / Vercel project dashboards). N
 ## Frontend & CORS Origins
 - `FRONTEND_URL`: Local dev origin (`http://localhost:5173`).
 - `PROD_FRONTEND_URL`: Production origin (`https://makaziflow.afrinextech.co.ke`).
-- `PUBLIC_APP_URL`: Public MakaziFlow origin fallback for user password reset links. In production, `PROD_FRONTEND_URL` takes priority; local URLs are ignored.
-- `MSIMAMIZI_FRONTEND_URL`: HTTPS Msimamizi origin used to build administrator reset links; localhost is ignored in production, which defaults to `https://msimamizi.makaziflow.co.ke`.
+- `PUBLIC_APP_URL`: Public MakaziFlow origin for user password reset links in development. Production links always use `https://makaziflow.co.ke`.
+- `MSIMAMIZI_FRONTEND_URL`: Msimamizi origin for administrator reset links in development. Production links always use `https://msimamizi.makaziflow.co.ke`.
 - `CORS_EXTRA_ORIGINS`: Comma-separated extra allowed origins appended in production.
 
 ## Payment Gateways
