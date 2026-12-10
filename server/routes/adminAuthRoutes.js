@@ -15,6 +15,7 @@ const {
 } = require('../utils/adminEmailPolicy');
 const {
   PASSWORD_RESET_TTL_MS,
+  resolvePasswordResetBaseUrl,
   createPasswordResetToken,
   hashPasswordResetToken,
   createPasswordResetUrl
@@ -129,11 +130,7 @@ router.post('/forgot-password', authResetLimiter, async (req, res) => {
     user.resetPasswordExpires = new Date(Date.now() + PASSWORD_RESET_TTL_MS);
     await user.save();
 
-    const configuredAdminUrl = process.env.MSIMAMIZI_FRONTEND_URL;
-    const baseUrl = configuredAdminUrl ||
-      (process.env.NODE_ENV === 'production'
-        ? 'https://msimamizi.makaziflow.co.ke'
-        : process.env.FRONTEND_URL || 'http://localhost:5173');
+    const baseUrl = resolvePasswordResetBaseUrl({ admin: true });
     const baseHostname = new URL(baseUrl).hostname.toLowerCase();
     const isLocalFrontend = baseHostname === 'localhost' || baseHostname === '127.0.0.1' || baseHostname.endsWith('.localhost');
     const pathname = isLocalFrontend ? '/msimamizi/reset-password' : '/reset-password';

@@ -19,6 +19,7 @@ const { validatePassword } = require('../utils/passwordPolicy');
 const { isAllowedAdminEmail } = require('../utils/adminEmailPolicy');
 const {
   PASSWORD_RESET_TTL_MS,
+  resolvePasswordResetBaseUrl,
   createPasswordResetToken,
   hashPasswordResetToken,
   createPasswordResetUrl
@@ -1015,10 +1016,6 @@ router.post('/forgot-password', authResetLimiter, async (req, res) => {
 
         let emailSent = false;
         try {
-            const frontendBaseUrl = process.env.PUBLIC_APP_URL ||
-                process.env.FRONTEND_URL ||
-                process.env.CLIENT_URL ||
-                'https://makaziflow.co.ke';
             await sendEmail({
                 email: user.email,
                 toName: user.name,
@@ -1026,7 +1023,11 @@ router.post('/forgot-password', authResetLimiter, async (req, res) => {
                 subject: 'MakaziFlow — Reset your password',
                 message: getPasswordResetEmailBody({
                     name: user.name,
-                    resetUrl: createPasswordResetUrl(frontendBaseUrl, '/reset-password', token),
+                    resetUrl: createPasswordResetUrl(
+                        resolvePasswordResetBaseUrl(),
+                        '/reset-password',
+                        token
+                    ),
                     expiryMinutes: PASSWORD_RESET_TTL_MS / (60 * 1000)
                 })
             });

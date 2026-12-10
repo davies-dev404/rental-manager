@@ -8,6 +8,7 @@ const {
   createPasswordResetToken,
   hashPasswordResetToken,
   createPasswordResetUrl,
+  resolvePasswordResetBaseUrl,
   PASSWORD_RESET_TTL_MS
 } = require('../utils/passwordReset');
 
@@ -31,5 +32,28 @@ assert.throws(
   () => createPasswordResetUrl('javascript:alert(1)', '/reset-password', firstToken.token),
   /HTTP or HTTPS/
 );
+
+const originalEnv = {
+  NODE_ENV: process.env.NODE_ENV,
+  FRONTEND_URL: process.env.FRONTEND_URL,
+  PUBLIC_APP_URL: process.env.PUBLIC_APP_URL,
+  PROD_FRONTEND_URL: process.env.PROD_FRONTEND_URL,
+  CLIENT_URL: process.env.CLIENT_URL,
+  MSIMAMIZI_FRONTEND_URL: process.env.MSIMAMIZI_FRONTEND_URL
+};
+process.env.NODE_ENV = 'production';
+process.env.FRONTEND_URL = 'http://localhost:5173';
+process.env.PUBLIC_APP_URL = 'http://localhost:5173';
+process.env.PROD_FRONTEND_URL = '';
+process.env.CLIENT_URL = '';
+process.env.MSIMAMIZI_FRONTEND_URL = 'http://localhost:5173';
+assert.strictEqual(resolvePasswordResetBaseUrl(), 'https://makaziflow.co.ke');
+assert.strictEqual(resolvePasswordResetBaseUrl({ admin: true }), 'https://msimamizi.makaziflow.co.ke');
+process.env.PROD_FRONTEND_URL = 'https://makaziflow.co.ke';
+assert.strictEqual(resolvePasswordResetBaseUrl(), 'https://makaziflow.co.ke');
+for (const [key, value] of Object.entries(originalEnv)) {
+  if (value === undefined) delete process.env[key];
+  else process.env[key] = value;
+}
 
 console.log(`Password reset policy tests passed (${ADMIN_EMAIL_SUFFIX}).`);
