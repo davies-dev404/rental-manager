@@ -180,7 +180,14 @@ export const api = {
   getAuthHeaders, // Expose for direct fetch use
   logout: async () => {
     try {
-      const response = await smartFetch(`${API_URL}/auth/logout`, {
+      const host = typeof window !== 'undefined' ? (window.location.hostname || '').toLowerCase() : '';
+      const pathname = typeof window !== 'undefined' ? window.location.pathname || '' : '';
+      const isMsimamizi = host.startsWith('msimamizi.') ||
+        import.meta.env?.VITE_APP_MODE === 'msimamizi' ||
+        pathname === '/msimamizi' ||
+        pathname.startsWith('/msimamizi/');
+      const endpoint = isMsimamizi ? '/admin/auth/logout' : '/auth/logout';
+      const response = await smartFetch(`${API_URL}${endpoint}`, {
         method: 'POST',
         headers: getAuthHeaders(),
         credentials: 'include'
@@ -244,12 +251,12 @@ export const api = {
     }
   },
 
-  resetPassword: async (email, code, newPassword) => {
+  resetPassword: async (token, newPassword) => {
     try {
       const response = await smartFetch(`${API_URL}/auth/reset-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }, credentials: 'include',
-        body: JSON.stringify({ email, code, newPassword })
+        body: JSON.stringify({ token, newPassword })
       });
       if (!response.ok) {
         const error = await response.json();

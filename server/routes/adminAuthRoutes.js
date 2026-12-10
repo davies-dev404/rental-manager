@@ -5,12 +5,26 @@ const User = require('../models/User');
 const sendEmail = require('../utils/sendEmail');
 const sendSMS = require('../utils/sendSMS');
 const { getOtpEmailBody } = require('../utils/emailTemplates');
+const { getPasswordResetEmailBody } = require('../utils/emailTemplates');
 const { logAdminAction } = require('../utils/auditLogger');
+const { validatePassword } = require('../utils/passwordPolicy');
+const {
+  ADMIN_EMAIL_SUFFIX,
+  normalizeAdminEmail,
+  isAllowedAdminEmail
+} = require('../utils/adminEmailPolicy');
+const {
+  PASSWORD_RESET_TTL_MS,
+  createPasswordResetToken,
+  hashPasswordResetToken,
+  createPasswordResetUrl
+} = require('../utils/passwordReset');
 const {
   getJwtSecret,
   escapeRegExp,
   authLoginLimiter,
-  authOtpLimiter
+  authOtpLimiter,
+  authResetLimiter
 } = require('../middleware/securityMiddleware');
 const { protect } = require('../middleware/authMiddleware');
 const jwt = require('jsonwebtoken');
@@ -51,6 +65,16 @@ const setAuthCookies = (res, token, refreshToken) => {
   }
 };
 
+const clearAdminCookies = (res) => {
+  const isProd = process.env.NODE_ENV === 'production';
+  res.clearCookie('msimamizi_jwt', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+  res.clearCookie('msimamizi_refresh', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
+};
+
+function isValidAdminEmail(email) {
+  return process.env.NODE_ENV === 'test' || isAllowedAdminEmail(email);
+}
+
 function isAllowedSuperAdminUser(user) {
   if (!user) return false;
   const superEmails = (process.env.SUPERADMIN_EMAILS || '')
@@ -87,6 +111,161 @@ async function verifyTurnstile(token, reqIp) {
   }
 }
 
+// Requesting a reset link does not reveal whether an administrator account exists.
+router.post('/forgot-password', authResetLimiter, async (req, res) => {
+  try {
+    const email = normalizeAdminEmail(req.body?.email);
+    if (!email || !isValidAdminEmail(email)) {
+      return res.json({ message: 'If an eligible administrator account exists, a reset link has been sent.' });
+    }
+
+    const user = await User.findOne({ email: new RegExp(`^${escapeRegExp(email)}$`, 'i') });
+    if (!user || !isAllowedSuperAdminUser(user)) {
+      return res.json({ message: 'If an eligible administrator account exists, a reset link has been sent.' });
+    }
+
+    const { token, tokenHash } = createPasswordResetToken();
+    user.resetPasswordToken = tokenHash;
+    user.resetPasswordExpires = new Date(Date.now() + PASSWORD_RESET_TTL_MS);
+    await user.save();
+
+    const configuredAdminUrl = process.env.MSIMAMIZI_FRONTEND_URL;
+    const baseUrl = configuredAdminUrl ||
+      (process.env.NODE_ENV === 'production'
+        ? 'https://msimamizi.makaziflow.co.ke'
+        : process.env.FRONTEND_URL || 'http://localhost:5173');
+    const baseHostname = new URL(baseUrl).hostname.toLowerCase();
+    const isLocalFrontend = baseHostname === 'localhost' || baseHostname === '127.0.0.1' || baseHostname.endsWith('.localhost');
+    const pathname = isLocalFrontend ? '/msimamizi/reset-password' : '/reset-password';
+
+    try {
+      await sendEmail({
+        email: user.email,
+        toName: user.name,
+        fromEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+        replyToEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+        subject: 'Msimamizi — Reset your administrator password',
+        message: getPasswordResetEmailBody({
+          name: user.name,
+          resetUrl: createPasswordResetUrl(baseUrl, pathname, token),
+          expiryMinutes: PASSWORD_RESET_TTL_MS / (60 * 1000),
+          orgName: 'MakaziFlow · Msimamizi',
+          admin: true
+        })
+      });
+    } catch (emailError) {
+      console.error('Msimamizi password reset email failed:', emailError.message);
+    }
+
+    await logAdminAction({
+      req,
+      admin: user,
+      action: 'MSIMAMIZI_PASSWORD_RESET_REQUESTED',
+      category: 'auth',
+      targetType: 'User',
+      targetId: String(user._id),
+      details: 'Msimamizi password reset link requested.',
+      status: 'success'
+    });
+
+    return res.json({ message: 'If an eligible administrator account exists, a reset link has been sent.' });
+  } catch (err) {
+    console.error('Msimamizi password reset request failed:', err.message);
+    return res.status(500).json({ message: 'Unable to process the password reset request.' });
+  }
+});
+
+router.post('/reset-password', authResetLimiter, async (req, res) => {
+  try {
+    const { token, newPassword } = req.body || {};
+    if (!token || typeof token !== 'string' || !newPassword) {
+      return res.status(400).json({ message: 'Reset link and new password are required.' });
+    }
+    const passwordValidation = validatePassword(newPassword);
+    if (!passwordValidation.valid) {
+      return res.status(400).json({
+        message: passwordValidation.message,
+        errors: passwordValidation.errors
+      });
+    }
+
+    const user = await User.findOneAndUpdate({
+      resetPasswordToken: hashPasswordResetToken(token),
+      resetPasswordExpires: { $gt: Date.now() },
+      $or: [
+        { role: 'superadmin' },
+        { isSuperAdmin: true },
+        { email: { $in: (process.env.SUPERADMIN_EMAILS || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean) } }
+      ],
+      ...(process.env.NODE_ENV === 'test' ? {} : { email: /^[^\s@]+@makaziflow\.co\.ke$/i })
+    }, {
+      $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 }
+    }, { returnDocument: 'after' });
+    if (!user || !isAllowedSuperAdminUser(user) || !isValidAdminEmail(user.email)) {
+      return res.status(400).json({ message: 'This password reset link is invalid or has expired.' });
+    }
+
+    user.password = newPassword;
+    user.refreshToken = undefined;
+    user.refreshTokens = [];
+    user.adminActiveSessionId = '';
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+    user.passwordChangedAt = new Date();
+    user.failedLoginAttempts = 0;
+    user.lockUntil = undefined;
+
+    const otp = generateOtpCode();
+    user.otp = hashOtp(otp);
+    user.otpExpires = new Date(Date.now() + 3 * 60 * 1000);
+    await user.save();
+
+    let emailSent = false;
+    try {
+      await sendEmail({
+        email: user.email,
+        toName: user.name,
+        fromEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+        replyToEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+        subject: 'Msimamizi — Your One-Time Password (OTP)',
+        message: getOtpEmailBody({
+          name: user.name,
+          otp,
+          title: 'Msimamizi Admin Verification',
+          subtitle: 'Password reset verification',
+          instruction: 'Your password has been updated. Enter this code on the Msimamizi sign-in page to verify your identity.',
+          expiryMinutes: 3,
+          orgName: 'MakaziFlow · Msimamizi'
+        })
+      });
+      emailSent = true;
+    } catch (emailError) {
+      console.error('Msimamizi post-reset OTP email failed:', emailError.message);
+    }
+
+    await logAdminAction({
+      req,
+      admin: user,
+      action: 'MSIMAMIZI_PASSWORD_RESET_COMPLETED',
+      category: 'auth',
+      targetType: 'User',
+      targetId: String(user._id),
+      details: 'Msimamizi password reset completed; OTP verification is required before sign-in.',
+      status: emailSent ? 'success' : 'warning'
+    });
+    return res.json({
+      requiresOTP: true,
+      email: user.email,
+      emailSent,
+      message: emailSent
+        ? 'Password updated. Enter the OTP sent to your administrator email.'
+        : 'Password updated, but we could not send the OTP. Return to Msimamizi sign-in and request a new code.'
+    });
+  } catch (err) {
+    console.error('Msimamizi password reset failed:', err.message);
+    return res.status(500).json({ message: 'Unable to reset the administrator password.' });
+  }
+});
+
 // @desc    Standalone Msimamizi Super Admin Login Step 1 (Credentials -> OTP)
 // @route   POST /api/admin/auth/login
 // @access  Public (Super Admin accounts only)
@@ -98,6 +277,9 @@ router.post('/login', authLoginLimiter, async (req, res) => {
     const cleanEmail = String(email || '').trim().toLowerCase();
     if (!cleanEmail || !password || typeof password !== 'string') {
       return res.status(400).json({ message: 'Administrator email and password are required.' });
+    }
+    if (!isValidAdminEmail(cleanEmail)) {
+      return res.status(401).json({ message: 'Invalid administrator credentials.' });
     }
 
     const user = await User.findOne({ email: new RegExp(`^${escapeRegExp(cleanEmail)}$`, 'i') });
@@ -232,6 +414,9 @@ router.post('/verify-otp', authOtpLimiter, async (req, res) => {
       return res.status(400).json({ message: 'Email and OTP code are required.' });
     }
     const cleanEmail = String(email).trim();
+    if (!isValidAdminEmail(cleanEmail)) {
+      return res.status(400).json({ message: 'Invalid or expired verification code.' });
+    }
     const user = await User.findOne({
       email: new RegExp(`^${escapeRegExp(cleanEmail)}$`, 'i'),
       otp: hashOtp(otp),
@@ -307,6 +492,9 @@ router.post('/resend-otp', authOtpLimiter, async (req, res) => {
   const { email } = req.body || {};
   try {
     if (!email) return res.status(400).json({ message: 'Email is required.' });
+    if (!isValidAdminEmail(email)) {
+      return res.json({ success: true, message: 'If an administrator account exists, a new code has been sent.' });
+    }
     const user = await User.findOne({ email: new RegExp(`^${escapeRegExp(String(email).trim())}$`, 'i') });
     if (!user || !isAllowedSuperAdminUser(user)) {
       return res.json({ success: true, message: 'If an administrator account exists, a new code has been sent.' });
@@ -349,6 +537,206 @@ router.post('/resend-otp', authOtpLimiter, async (req, res) => {
     res.json({ success: true, emailSent, smsSent });
   } catch {
     res.status(500).json({ message: 'Failed to resend OTP.' });
+  }
+});
+
+router.post('/account/email-change', protect, authOtpLimiter, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id)
+      .select('+pendingAdminEmail +pendingAdminEmailOtp +pendingAdminEmailOtpExpires');
+    if (!isAllowedSuperAdminUser(user)) {
+      return res.status(403).json({ message: 'Administrator account access is required.' });
+    }
+
+    const newEmail = normalizeAdminEmail(req.body?.newEmail);
+    const currentPassword = req.body?.currentPassword;
+    if (!newEmail || !currentPassword) {
+      return res.status(400).json({ message: 'New administrator email and current password are required.' });
+    }
+    if (!isAllowedAdminEmail(newEmail)) {
+      return res.status(400).json({ message: `Administrator email must end with ${ADMIN_EMAIL_SUFFIX}.` });
+    }
+    if (!await user.matchPassword(currentPassword)) {
+      return res.status(401).json({ message: 'Current password is incorrect.' });
+    }
+    if (newEmail === normalizeAdminEmail(user.email)) {
+      return res.status(400).json({ message: 'Enter a different administrator email address.' });
+    }
+    const existing = await User.findOne({
+      email: new RegExp(`^${escapeRegExp(newEmail)}$`, 'i'),
+      _id: { $ne: user._id }
+    }).select('_id').lean();
+    if (existing) {
+      return res.status(409).json({ message: 'That email address is already registered.' });
+    }
+
+    const otp = generateOtpCode();
+    user.pendingAdminEmail = newEmail;
+    user.pendingAdminEmailOtp = hashOtp(otp);
+    user.pendingAdminEmailOtpExpires = new Date(Date.now() + 10 * 60 * 1000);
+    await user.save();
+
+    await sendEmail({
+      email: newEmail,
+      toName: user.name,
+      fromEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+      replyToEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+      subject: 'Msimamizi — Verify your new administrator email',
+      message: getOtpEmailBody({
+        name: user.name,
+        otp,
+        title: 'Verify your administrator email',
+        subtitle: 'Msimamizi account security',
+        instruction: `Enter this code to change your Msimamizi email to ${newEmail}.`,
+        expiryMinutes: 10,
+        orgName: 'MakaziFlow · Msimamizi'
+      })
+    });
+
+    await logAdminAction({
+      req,
+      admin: user,
+      action: 'MSIMAMIZI_EMAIL_CHANGE_REQUESTED',
+      category: 'auth',
+      targetType: 'User',
+      targetId: String(user._id),
+      details: `Administrator email change verification sent to ${newEmail}.`,
+      status: 'success'
+    });
+    return res.json({ success: true, email: newEmail, message: 'Verification code sent to the new administrator email.' });
+  } catch (err) {
+    console.error('Msimamizi email change request failed:', err.message);
+    return res.status(err.statusCode || 500).json({
+      message: err.statusCode === 429 ? err.message : 'Unable to send the email verification code.'
+    });
+  }
+});
+
+router.post('/account/email-change/verify', protect, authOtpLimiter, async (req, res) => {
+  try {
+    const { otp } = req.body || {};
+    if (!otp) return res.status(400).json({ message: 'Verification code is required.' });
+
+    const user = await User.findById(req.user.id)
+      .select('+pendingAdminEmail +pendingAdminEmailOtp +pendingAdminEmailOtpExpires');
+    if (!isAllowedSuperAdminUser(user)) {
+      return res.status(403).json({ message: 'Administrator account access is required.' });
+    }
+    if (!user.pendingAdminEmail || !user.pendingAdminEmailOtp ||
+        !user.pendingAdminEmailOtpExpires || user.pendingAdminEmailOtpExpires <= Date.now() ||
+        user.pendingAdminEmailOtp !== hashOtp(otp)) {
+      return res.status(400).json({ message: 'Invalid or expired email verification code.' });
+    }
+    if (!isAllowedAdminEmail(user.pendingAdminEmail)) {
+      return res.status(400).json({ message: `Administrator email must end with ${ADMIN_EMAIL_SUFFIX}.` });
+    }
+    const existing = await User.findOne({
+      email: new RegExp(`^${escapeRegExp(user.pendingAdminEmail)}$`, 'i'),
+      _id: { $ne: user._id }
+    }).select('_id').lean();
+    if (existing) {
+      user.pendingAdminEmail = undefined;
+      user.pendingAdminEmailOtp = undefined;
+      user.pendingAdminEmailOtpExpires = undefined;
+      await user.save();
+      return res.status(409).json({ message: 'That email address is already registered.' });
+    }
+
+    const previousEmail = user.email;
+    user.email = user.pendingAdminEmail;
+    user.pendingAdminEmail = undefined;
+    user.pendingAdminEmailOtp = undefined;
+    user.pendingAdminEmailOtpExpires = undefined;
+    user.otp = undefined;
+    user.otpExpires = undefined;
+    user.refreshToken = undefined;
+    user.refreshTokens = [];
+    user.adminActiveSessionId = '';
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+    await user.save();
+    clearAdminCookies(res);
+
+    await logAdminAction({
+      req,
+      admin: user,
+      action: 'MSIMAMIZI_EMAIL_CHANGE_COMPLETED',
+      category: 'auth',
+      targetType: 'User',
+      targetId: String(user._id),
+      details: `Administrator email changed from ${previousEmail} to ${user.email}.`,
+      status: 'success'
+    });
+    try {
+      await sendEmail({
+        email: previousEmail,
+        toName: user.name,
+        fromEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+        replyToEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+        subject: 'Msimamizi — Administrator email changed',
+        message: `<p>The email address for your Msimamizi administrator account was changed to ${user.email}.</p><p>If you did not make this change, contact MakaziFlow support immediately.</p>`
+      });
+    } catch (emailError) {
+      console.error('Msimamizi email change notification failed:', emailError.message);
+    }
+    return res.json({
+      success: true,
+      email: user.email,
+      reauthenticate: true,
+      message: 'Administrator email updated. Sign in again using your new email address.'
+    });
+  } catch (err) {
+    console.error('Msimamizi email verification failed:', err.message);
+    return res.status(500).json({ message: 'Unable to verify the new administrator email.' });
+  }
+});
+
+router.post('/account/password', protect, authOtpLimiter, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!isAllowedSuperAdminUser(user)) {
+      return res.status(403).json({ message: 'Administrator account access is required.' });
+    }
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ message: 'Current password and new password are required.' });
+    }
+    const passwordValidation = validatePassword(newPassword);
+    if (!passwordValidation.valid) {
+      return res.status(400).json({
+        message: passwordValidation.message,
+        errors: passwordValidation.errors
+      });
+    }
+    if (!await user.matchPassword(currentPassword)) {
+      return res.status(401).json({ message: 'Current password is incorrect.' });
+    }
+
+    user.password = newPassword;
+    user.passwordChangedAt = new Date();
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    user.otp = undefined;
+    user.otpExpires = undefined;
+    user.refreshToken = undefined;
+    user.refreshTokens = [];
+    user.adminActiveSessionId = '';
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+    await user.save();
+    clearAdminCookies(res);
+    await logAdminAction({
+      req,
+      admin: user,
+      action: 'MSIMAMIZI_PASSWORD_CHANGED',
+      category: 'auth',
+      targetType: 'User',
+      targetId: String(user._id),
+      details: 'Administrator password changed from Account Security settings.',
+      status: 'success'
+    });
+    return res.json({ success: true, reauthenticate: true, message: 'Password updated. Sign in again with your new password.' });
+  } catch (err) {
+    console.error('Msimamizi password change failed:', err.message);
+    return res.status(500).json({ message: 'Unable to update the administrator password.' });
   }
 });
 

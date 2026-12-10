@@ -750,6 +750,17 @@ exports.updateUserProfile = async (req, res) => {
   try {
     const target = await User.findById(req.params.id);
     if (!target) return res.status(404).json({ message: 'User not found' });
+    const superAdminEmails = (process.env.SUPERADMIN_EMAILS || '')
+      .split(',')
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean);
+    if (req.body.email !== undefined && (
+      target.role === 'superadmin' ||
+      target.isSuperAdmin === true ||
+      superAdminEmails.includes(String(target.email || '').trim().toLowerCase())
+    )) {
+      return res.status(403).json({ message: 'Msimamizi administrator email changes must be verified in Account Security settings.' });
+    }
 
     const allowed = [
       'name',

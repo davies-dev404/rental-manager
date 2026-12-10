@@ -60,6 +60,51 @@ export const adminService = {
     });
     return parseApiResponse(res, "Failed to resend OTP");
   },
+  adminForgotPassword: async (email) => {
+    const res = await smartFetch(`${API_URL}/admin/auth/forgot-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ email })
+    });
+    return parseApiResponse(res, "Unable to process the password reset request");
+  },
+  adminResetPassword: async (token, newPassword) => {
+    const res = await smartFetch(`${API_URL}/admin/auth/reset-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ token, newPassword })
+    });
+    return parseApiResponse(res, "Unable to reset the administrator password");
+  },
+  requestAdminEmailChange: async (newEmail, currentPassword) => {
+    const res = await smartFetch(`${API_URL}/admin/auth/account/email-change`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify({ newEmail, currentPassword })
+    });
+    return parseApiResponse(res, "Unable to send the email verification code");
+  },
+  verifyAdminEmailChange: async (otp) => {
+    const res = await smartFetch(`${API_URL}/admin/auth/account/email-change/verify`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify({ otp })
+    });
+    return parseApiResponse(res, "Unable to verify the new administrator email");
+  },
+  changeAdminPassword: async (currentPassword, newPassword) => {
+    const res = await smartFetch(`${API_URL}/admin/auth/account/password`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+    return parseApiResponse(res, "Unable to update the administrator password");
+  },
   getDashboard: async () => {
     const res = await smartFetch(`${API_URL}/admin/dashboard`, {
       headers: getAuthHeaders(),

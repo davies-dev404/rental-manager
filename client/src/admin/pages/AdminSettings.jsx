@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Settings, ShieldCheck, Save, AlertTriangle, CalendarClock, Send, Loader2 } from "lucide-react";
+import AdminAccountSecurity from "../components/AdminAccountSecurity";
 
 function toLocalDateTimeInput(isoValue) {
   if (!isoValue) return "";
@@ -151,6 +152,8 @@ export default function AdminSettings() {
           <Save className="w-3.5 h-3.5 mr-1.5" /> Save Settings
         </Button>
       </div>
+
+      <AdminAccountSecurity />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* General Platform Info */}

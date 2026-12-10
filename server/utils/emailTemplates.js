@@ -698,6 +698,51 @@ const getOtpEmailBody = ({
     `;
 };
 
+const getPasswordResetEmailBody = ({
+    name = 'User',
+    resetUrl,
+    expiryMinutes = 30,
+    orgName = BUSINESS_CONFIG.name || 'MakaziFlow',
+    admin = false
+}) => {
+    const safeName = escapeHtml(String(name || 'User').trim());
+    const safeUrl = escapeHtml(String(resetUrl || ''));
+    const safeOrgName = escapeHtml(String(orgName || 'MakaziFlow').trim());
+    const safeTitle = admin ? 'Reset your Msimamizi password' : 'Reset your MakaziFlow password';
+    const safeInstruction = admin
+        ? 'Use the secure link below to set a new administrator password. You will then verify your sign-in with an email OTP.'
+        : 'Use the secure link below to set a new password for your MakaziFlow account.';
+
+    return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${safeTitle}</title>
+</head>
+<body style="margin:0;padding:24px 10px;background:#0b1120;font-family:Arial,sans-serif;color:#e2e8f0;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+        <tr><td align="center">
+            <table role="presentation" width="540" cellspacing="0" cellpadding="0" border="0" style="max-width:540px;width:100%;background:#131823;border:1px solid #263042;border-radius:16px;overflow:hidden;">
+                <tr><td style="padding:28px 32px;text-align:center;background:linear-gradient(135deg,#0a1e35 0%,#0d2240 58%,#00a99d 100%);border-bottom:3px solid #00d4c8;">
+                    <p style="margin:0 0 8px;color:#99f6e4;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;">${safeOrgName}</p>
+                    <h1 style="margin:0;color:#fff;font-size:22px;">${safeTitle}</h1>
+                </td></tr>
+                <tr><td style="padding:32px;text-align:center;">
+                    <p style="margin:0 0 10px;color:#fff;font-size:17px;font-weight:700;">Hello ${safeName},</p>
+                    <p style="margin:0 0 24px;color:#cbd5e1;font-size:14px;line-height:1.6;">${safeInstruction}</p>
+                    <a href="${safeUrl}" style="display:inline-block;padding:13px 22px;border-radius:9px;background:#00a99d;color:#fff;text-decoration:none;font-size:14px;font-weight:700;">Set a new password</a>
+                    <p style="margin:24px 0 0;color:#94a3b8;font-size:13px;line-height:1.6;">This link expires in ${Number(expiryMinutes) || 30} minutes and can only be used once. If you did not request this, you can ignore this email.</p>
+                    <p style="margin:18px 0 0;color:#64748b;font-size:11px;word-break:break-all;">If the button does not work, copy this link:<br>${safeUrl}</p>
+                </td></tr>
+            </table>
+        </td></tr>
+    </table>
+</body>
+</html>`;
+};
+
 module.exports = {
     getEmailTemplate,
     renderShaDocumentEmail,
@@ -705,5 +750,6 @@ module.exports = {
     getInvoiceEmailBody,
     getCorporateReminderEmailBody,
     getOtpEmailBody,
+    getPasswordResetEmailBody,
     renderDetailRow
 };

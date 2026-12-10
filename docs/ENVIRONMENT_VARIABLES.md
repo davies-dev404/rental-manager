@@ -11,6 +11,8 @@ All variables belong in `server/.env` (or Render / Vercel project dashboards). N
 ## Frontend & CORS Origins
 - `FRONTEND_URL`: Local dev origin (`http://localhost:5173`).
 - `PROD_FRONTEND_URL`: Production origin (`https://makaziflow.afrinextech.co.ke`).
+- `PUBLIC_APP_URL`: Public MakaziFlow origin used to build user password reset links.
+- `MSIMAMIZI_FRONTEND_URL`: Msimamizi origin used to build administrator reset links; defaults to `https://msimamizi.makaziflow.co.ke` in production and the local `/msimamizi` route in development.
 - `CORS_EXTRA_ORIGINS`: Comma-separated extra allowed origins appended in production.
 
 ## Payment Gateways
@@ -25,6 +27,7 @@ All variables belong in `server/.env` (or Render / Vercel project dashboards). N
 
 ## Security & Notifications
 - `SUPERADMIN_EMAILS`: Comma-separated Super Admin allowlist for Msimamizi portal access.
+- Msimamizi administrator emails must end in `@makaziflow.co.ke`. Create or migrate an administrator with `server/scripts/provisionSuperAdmin.js`; use `--current-email` when changing an existing account's email and provide a new password.
 - `CLOUDFLARE_TURNSTILE_SECRET_KEY`: Turnstile verification secret (fail-closed after repeated failed logins).
 - `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SMS_SENDER`: Transactional email/SMS delivery.
 

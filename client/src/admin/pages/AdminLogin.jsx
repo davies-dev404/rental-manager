@@ -22,11 +22,20 @@ export default function AdminLogin() {
   const [turnstileToken, setTurnstileToken] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [isOtpStep, setIsOtpStep] = useState(false);
-  const [otpEmail, setOtpEmail] = useState("");
+  const [isOtpStep, setIsOtpStep] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("step") === "otp";
+  });
+  const [otpEmail, setOtpEmail] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("email") || "";
+  });
   const [otpCode, setOtpCode] = useState("");
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [isRequestingReset, setIsRequestingReset] = useState(false);
   const [sessionNotice, setSessionNotice] = useState("");
 
   useEffect(() => {
@@ -106,6 +115,23 @@ export default function AdminLogin() {
     }
   };
 
+  const handleForgotPassword = async (event) => {
+    event.preventDefault();
+    setIsRequestingReset(true);
+    try {
+      const result = await adminService.adminForgotPassword(forgotEmail.trim());
+      toast({
+        title: "Check your administrator email",
+        description: result.message || "If an eligible account exists, a reset link has been sent."
+      });
+      setShowForgotPassword(false);
+    } catch (err) {
+      toast({ variant: "destructive", title: "Request failed", description: err.message || "Unable to request a reset link." });
+    } finally {
+      setIsRequestingReset(false);
+    }
+  };
+
   return (
     <div className="min-h-screen w-full bg-[#f4f6fa] dark:bg-slate-950 flex flex-col justify-center items-center p-4">
       <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-lg overflow-hidden">
@@ -128,7 +154,42 @@ export default function AdminLogin() {
               {sessionNotice}
             </div>
           )}
-          {!isOtpStep ? (
+          {!isOtpStep && showForgotPassword ? (
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div className="space-y-1.5">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">Reset administrator password</h2>
+                <p className="text-xs leading-5 text-slate-500">
+                  A secure reset link will be sent if this is an eligible Msimamizi account.
+                </p>
+                <Label htmlFor="msimamizi-reset-email" className="text-xs font-semibold">Administrator Email</Label>
+                <Input
+                  id="msimamizi-reset-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={forgotEmail}
+                  onChange={(event) => setForgotEmail(event.target.value)}
+                  placeholder="owner@makaziflow.co.ke"
+                  className="h-10 text-sm"
+                />
+              </div>
+              <Button
+                type="submit"
+                disabled={isRequestingReset}
+                className="w-full h-10 bg-[#0d2240] hover:bg-[#132d4a] text-white font-semibold text-sm"
+              >
+                {isRequestingReset && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Send reset link
+              </Button>
+              <button
+                type="button"
+                onClick={() => setShowForgotPassword(false)}
+                className="w-full text-xs text-slate-500 hover:text-slate-800"
+              >
+                Return to sign in
+              </button>
+            </form>
+          ) : !isOtpStep ? (
             <form onSubmit={handleCredentialsSubmit} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="msimamizi-email" className="text-xs font-semibold">Administrator Email</Label>
@@ -139,9 +200,10 @@ export default function AdminLogin() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="owner@afrinextech.co.ke"
+                  placeholder="owner@makaziflow.co.ke"
                   className="h-10 text-sm"
                 />
+                <p className="text-[11px] text-slate-500">Msimamizi accounts must use an email ending in @makaziflow.co.ke.</p>
               </div>
 
               <div className="space-y-1.5">
@@ -180,6 +242,16 @@ export default function AdminLogin() {
                 {isSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 Sign In to Msimamizi
               </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotEmail(email.trim());
+                  setShowForgotPassword(true);
+                }}
+                className="w-full text-xs font-medium text-[#008f85] hover:underline"
+              >
+                Forgot password?
+              </button>
             </form>
           ) : (
             <form onSubmit={handleOtpSubmit} className="space-y-4">
@@ -221,7 +293,11 @@ export default function AdminLogin() {
               <div className="flex items-center justify-between text-xs pt-1">
                 <button
                   type="button"
-                  onClick={() => { setIsOtpStep(false); setOtpCode(""); }}
+                  onClick={() => {
+                    setIsOtpStep(false);
+                    setOtpCode("");
+                    setLocation(adminHref("/login"));
+                  }}
                   className="text-slate-500 hover:text-slate-800 cursor-pointer"
                 >
                   ← Use different account

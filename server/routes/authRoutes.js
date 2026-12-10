@@ -16,6 +16,13 @@ const {
   authResetLimiter
 } = require('../middleware/securityMiddleware');
 const { validatePassword } = require('../utils/passwordPolicy');
+const { isAllowedAdminEmail } = require('../utils/adminEmailPolicy');
+const {
+  PASSWORD_RESET_TTL_MS,
+  createPasswordResetToken,
+  hashPasswordResetToken,
+  createPasswordResetUrl
+} = require('../utils/passwordReset');
 
 const hashOtp = (value) => crypto.createHash('sha256').update(String(value || '').trim()).digest('hex');
 
@@ -70,7 +77,7 @@ const clearAuthCookies = (res) => {
 const logActivity = require('../utils/logActivity');
 const { logAdminAction } = require('../utils/auditLogger');
 const { seedDemoDataForUser, clearDemoDataForUser } = require('../utils/seedDemoData');
-const { getOtpEmailBody, getEmailTemplate } = require('../utils/emailTemplates');
+const { getOtpEmailBody, getEmailTemplate, getPasswordResetEmailBody } = require('../utils/emailTemplates');
 
 // Branded email header — corporate banner, centered layout
 const getEmailHeader = () => {
@@ -156,6 +163,16 @@ router.post('/login', authLoginLimiter, async (req, res) => {
     const user = await User.findOne({ 
       email: new RegExp(`^${escapeRegExp(cleanEmail)}$`, 'i') 
     });
+
+    const superEmails = (process.env.SUPERADMIN_EMAILS || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean);
+    const isSuperAdminAccount = Boolean(user && (
+      user.role === 'superadmin' ||
+      user.isSuperAdmin === true ||
+      superEmails.includes(String(user.email || '').trim().toLowerCase())
+    ));
+    if (isSuperAdminAccount && process.env.NODE_ENV !== 'test' && !isAllowedAdminEmail(cleanEmail)) {
+      return res.status(401).json({ message: 'Invalid administrator credentials.' });
+    }
 
     if (!user) {
       await logActivity('System', 'Login Failed', `Failed login attempt from ${reqIp}`, 'auth', 'warning');
@@ -428,6 +445,12 @@ router.post('/verify-login-otp', authOtpLimiter, async (req, res) => {
       otp: hashedInputOtp,
       otpExpires: { $gt: Date.now() }
     });
+    const superAdminEmailAllowlist = (process.env.SUPERADMIN_EMAILS || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean);
+    if (user && (user.role === 'superadmin' || user.isSuperAdmin === true ||
+        superAdminEmailAllowlist.includes(String(user.email || '').trim().toLowerCase())) &&
+        process.env.NODE_ENV !== 'test' && !isAllowedAdminEmail(cleanEmail)) {
+      return res.status(400).json({ message: 'Invalid or expired verification code.' });
+    }
 
     if (!user) {
       return res.status(400).json({ message: 'Invalid or expired verification code' });
@@ -953,7 +976,13 @@ router.post('/2fa/disable', protect, async (req, res) => {
     }
 });
 
-// @desc    Forgot Password - Request reset code (anti-enumeration)
+function isMsimamiziAccount(user) {
+  const superEmails = (process.env.SUPERADMIN_EMAILS || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean);
+  return user?.role === 'superadmin' || user?.isSuperAdmin === true ||
+    superEmails.includes(String(user?.email || '').trim().toLowerCase());
+}
+
+// @desc    Forgot Password - Request a single-use reset link (anti-enumeration)
 // @route   POST /api/auth/forgot-password
 // @access  Public
 router.post('/forgot-password', authResetLimiter, async (req, res) => {
@@ -969,61 +998,48 @@ router.post('/forgot-password', authResetLimiter, async (req, res) => {
         });
         if (!user) {
             return res.json({
-                message: 'If an account exists for that email, a 3-minute one-time password reset code has been sent.'
+                message: 'If an eligible account exists for that email, a password reset link has been sent.'
             });
         }
 
-        // Generate random code, store hashed with SHA-256 in DB, 3 mins expiry
-        const resetCode = generateOtpCode();
-        user.resetPasswordToken = hashOtp(resetCode);
-        user.resetPasswordExpires = new Date(Date.now() + 3 * 60 * 1000);
+        if (isMsimamiziAccount(user)) {
+            return res.json({
+                message: 'If an eligible account exists for that email, a password reset link has been sent.'
+            });
+        }
+
+        const { token, tokenHash } = createPasswordResetToken();
+        user.resetPasswordToken = tokenHash;
+        user.resetPasswordExpires = new Date(Date.now() + PASSWORD_RESET_TTL_MS);
         await user.save();
 
-        // Send reset code email (NEVER send plain passwords)
         let emailSent = false;
-        let emailError = null;
         try {
+            const frontendBaseUrl = process.env.PUBLIC_APP_URL ||
+                process.env.FRONTEND_URL ||
+                process.env.CLIENT_URL ||
+                'https://makaziflow.co.ke';
             await sendEmail({
                 email: user.email,
                 toName: user.name,
                 fromEmail: process.env.SUPPORT_EMAIL || 'support@makaziflow.co.ke',
-                subject: 'MakaziFlow — Your Password Reset Code (OTP)',
-                message: getOtpEmailBody({
+                subject: 'MakaziFlow — Reset your password',
+                message: getPasswordResetEmailBody({
                     name: user.name,
-                    otp: resetCode,
-                    title: 'Your One-Time Password (OTP)',
-                    subtitle: 'Password reset verification',
-                    instruction: 'Use the one-time verification code below to reset your password securely.',
-                    expiryMinutes: 3,
-                    warningText: 'If you did not request a password reset, please ignore this email or contact support immediately.'
+                    resetUrl: createPasswordResetUrl(frontendBaseUrl, '/reset-password', token),
+                    expiryMinutes: PASSWORD_RESET_TTL_MS / (60 * 1000)
                 })
             });
             emailSent = true;
-            console.log(`📧 Password reset OTP email dispatched to ${user.email}`);
+            console.log(`Password reset link email dispatched to ${user.email}`);
         } catch (emailErr) {
-            emailError = emailErr.message;
-            console.error('Email send failed for forgot-password:', emailErr.message);
+            console.error('Password reset link email failed:', emailErr.message);
         }
 
-        let smsSent = false;
-        if (user.phone) {
-            try {
-                const smsRes = await sendSMS({
-                    phone: user.phone,
-                    message: `Your MakaziFlow password reset code is: ${resetCode}. Expires in 3 minutes.`
-                });
-                smsSent = Boolean(smsRes?.success);
-            } catch (smsErr) {
-                console.warn('Password reset SMS failed (non-fatal):', smsErr.message);
-            }
-        }
-
-        await logActivity(user, 'Password Reset Requested', `Password reset code sent to ${user.email} (Email: ${emailSent ? 'Sent' : 'Failed'}${smsSent ? ', SMS: Sent' : ''})`, 'auth', (emailSent || smsSent) ? 'info' : 'warning');
+        await logActivity(user, 'Password Reset Requested', `Password reset link requested for ${user.email} (Email: ${emailSent ? 'Sent' : 'Failed'})`, 'auth', emailSent ? 'info' : 'warning');
 
         res.json({
-            message: 'If an account exists for that email, a 3-minute one-time password reset code has been sent.',
-            emailSent,
-            smsSent
+            message: 'If an eligible account exists for that email, a password reset link has been sent.'
         });
     } catch (error) {
         console.error('Forgot password error:', error.message);
@@ -1032,10 +1048,10 @@ router.post('/forgot-password', authResetLimiter, async (req, res) => {
 });
 
 router.post('/reset-password', authResetLimiter, async (req, res) => {
-    const { email, code, newPassword } = req.body;
+    const { token, newPassword } = req.body;
     try {
-        if (!email || !code || !newPassword) {
-            return res.status(400).json({ message: 'Email, code, and new password are required' });
+        if (!token || !newPassword || typeof token !== 'string') {
+            return res.status(400).json({ message: 'Reset link and new password are required' });
         }
 
         // Password policy validation
@@ -1047,25 +1063,22 @@ router.post('/reset-password', authResetLimiter, async (req, res) => {
             });
         }
 
-        const cleanEmail = String(email || '').trim();
-        const cleanCode = String(code || '').trim();
-        const hashedInput = hashOtp(cleanCode);
+        const user = await User.findOneAndUpdate({
+          resetPasswordToken: hashPasswordResetToken(token),
+          resetPasswordExpires: { $gt: Date.now() },
+          role: { $ne: 'superadmin' },
+          isSuperAdmin: { $ne: true },
+          email: { $nin: (process.env.SUPERADMIN_EMAILS || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean) }
+        }, {
+          $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 }
+        }, { returnDocument: 'after' });
 
-        // Match strictly against SHA-256 hashed token in DB
-        const user = await User.findOne({
-          email: new RegExp(`^${escapeRegExp(cleanEmail)}$`, 'i'),
-          resetPasswordToken: hashedInput,
-          resetPasswordExpires: { $gt: Date.now() }
-        });
-
-        if (!user) {
-          return res.status(400).json({ message: 'Invalid or expired reset code (codes expire in 3 minutes)' });
+        if (!user || isMsimamiziAccount(user)) {
+          return res.status(400).json({ message: 'This password reset link is invalid or has expired.' });
         }
 
         // Update password, clear token (one-time use) & invalidate all active sessions across devices
         user.password = newPassword;
-        user.resetPasswordToken = undefined;
-        user.resetPasswordExpires = undefined;
         user.refreshToken = undefined;
         user.refreshTokens = [];
         user.tokenVersion = (user.tokenVersion || 0) + 1;
@@ -1172,7 +1185,7 @@ router.post('/apple', (req, res) => {
 router.get('/me', protect, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select(
-      '-password -otp -otpExpires -twoFactorSecret -resetPasswordToken -resetPasswordExpires -refreshToken -refreshTokens'
+      '-password -otp -otpExpires -twoFactorSecret -resetPasswordToken -resetPasswordExpires -pendingAdminEmail -pendingAdminEmailOtp -pendingAdminEmailOtpExpires -refreshToken -refreshTokens'
     );
     if (!user) return res.status(404).json({ message: 'User not found' });
     const superEmails = (process.env.SUPERADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
@@ -1195,6 +1208,9 @@ router.put('/profile', protect, async (req, res) => {
     if (!user) return res.status(404).json({ message: 'User not found' });
 
     const { name, email, phone } = req.body;
+    if (email !== undefined && isMsimamiziAccount(user)) {
+      return res.status(403).json({ message: 'Msimamizi administrator email changes must be verified in Account Security settings.' });
+    }
     if (typeof name === 'string' && name.trim()) {
       user.name = name.trim();
     }
@@ -1236,6 +1252,9 @@ router.put('/profile', protect, async (req, res) => {
     delete safeUser.twoFactorSecret;
     delete safeUser.resetPasswordToken;
     delete safeUser.resetPasswordExpires;
+    delete safeUser.pendingAdminEmail;
+    delete safeUser.pendingAdminEmailOtp;
+    delete safeUser.pendingAdminEmailOtpExpires;
     delete safeUser.refreshToken;
     delete safeUser.refreshTokens;
     res.json(safeUser);

@@ -16,6 +16,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import LoginPage from "@/pages/auth/Login";
+import PasswordResetPage from "@/pages/auth/PasswordResetPage";
 import HomePage from "@/pages/public/HomePage";
 import AboutPage from "@/pages/public/AboutPage";
 import FeaturesPage from "@/pages/public/FeaturesPage";
@@ -99,6 +100,14 @@ function AdminLoginRoute() {
   );
 }
 
+function AdminPasswordResetRoute() {
+  return (
+    <ErrorBoundary>
+      <PasswordResetPage admin />
+    </ErrorBoundary>
+  );
+}
+
 function renderMsimamiziRoutes(prefix = "") {
   const p = (sub) => {
     if (!prefix) return sub;
@@ -106,6 +115,7 @@ function renderMsimamiziRoutes(prefix = "") {
   };
   return [
     <Route key={`${prefix}-login`} path={p("/login")} component={AdminLoginRoute} />,
+    <Route key={`${prefix}-reset-password`} path={p("/reset-password")} component={AdminPasswordResetRoute} />,
     <Route key={`${prefix}-home`} path={p("/")}>{() => <AdminRoute component={AdminDashboard} />}</Route>,
     <Route key={`${prefix}-user-edit`} path={p("/users/:id/edit")}>{(params) => <AdminRoute component={() => <AdminUserEdit id={params.id} />} />}</Route>,
     <Route key={`${prefix}-user-new`} path={p("/users/new")}>{() => <AdminRoute component={AdminUserNew} />}</Route>,
@@ -231,6 +241,7 @@ function LegacyRouter() {
     <Route path="/login" component={LoginPage} />
     <Route path="/signup" component={LoginPage} />
     <Route path="/register" component={LoginPage} />
+    <Route path="/reset-password" component={PasswordResetPage} />
 
     {/* Protected Routes */}
     <Route path="/dashboard">

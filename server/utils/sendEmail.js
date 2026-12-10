@@ -18,7 +18,7 @@ const { logCommunication } = require('./logCommunication');
 const sendEmail = async (options) => {
   // Suppress emails to demo, placeholder, and test addresses
   const targetEmail = (options.email || '').toLowerCase().trim();
-  const isDemoOrFake =
+  const isDemoOrFake = process.env.NODE_ENV === 'test' ||
     targetEmail.endsWith('@example.com') ||
     targetEmail.endsWith('@test.com') ||
     targetEmail.endsWith('@demo.com') ||
