@@ -906,17 +906,18 @@
 
 .mf-page-hero-content {
   position: relative;
+  text-align: center;
 }
 
 .mf-page-hero h1 {
   max-width: 820px;
-  margin: 20px 0 15px;
+  margin: 20px auto 15px;
   font-size: clamp(42px, 5.2vw, 64px);
 }
 
 .mf-page-hero-content > p {
   max-width: 650px;
-  margin-bottom: 25px;
+  margin: 0 auto 25px;
 }
 
 .mf-feature-spotlight {
