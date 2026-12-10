@@ -780,7 +780,7 @@ export default function LoginPage() {
             </div>
 
             {/* Cloudflare Turnstile Bot Protection */}
-            <CloudflareTurnstile key="login-turnstile" onVerify={(token) => setTurnstileToken(token)} />
+            <CloudflareTurnstile key="login-turnstile" onVerify={(token) => setTurnstileToken(token)} onExpire={() => setTurnstileToken("")} />
 
             {/* Sign In Button */}
             <div className="pt-1">
@@ -954,7 +954,7 @@ export default function LoginPage() {
             </div>
 
             {/* Cloudflare Turnstile Bot Protection */}
-            <CloudflareTurnstile key="signup-turnstile" onVerify={(token) => setTurnstileToken(token)} />
+            <CloudflareTurnstile key="signup-turnstile" onVerify={(token) => setTurnstileToken(token)} onExpire={() => setTurnstileToken("")} />
 
             {/* Submit Button */}
             <div className="pt-2">

@@ -169,7 +169,7 @@ export default function AdminLogin() {
               </div>
 
               <div className="pt-1">
-                <CloudflareTurnstile onVerify={setTurnstileToken} />
+                <CloudflareTurnstile onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />
               </div>
 
               <Button

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ShieldCheck, CheckCircle2, RefreshCw } from "lucide-react";
+import { ShieldAlert, RefreshCw } from "lucide-react";
 
 const CF_TEST_SITEKEY = "1x00000000000000000000AA";
 const CF_PROD_SITEKEY = "0x4AAAAAAGpp9vZSSAALEgea";
@@ -21,7 +21,6 @@ export default function CloudflareTurnstile({
   const onVerifyRef = useRef(onVerify);
   const onExpireRef = useRef(onExpire);
 
-  const [isVerified, setIsVerified] = useState(false);
   const [isFallback, setIsFallback] = useState(false);
   const [isReady, setIsReady] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
@@ -48,7 +47,7 @@ export default function CloudflareTurnstile({
   const siteKey = isLocalHost ? CF_TEST_SITEKEY : (configuredKey || CF_PROD_SITEKEY);
 
   const activateFallback = useCallback((reason) => {
-    console.warn(`[Cloudflare Turnstile] ${reason}. Activating resilient verification fallback.`);
+    console.warn(`[Cloudflare Turnstile] ${reason}. Verification is unavailable until it succeeds.`);
     if (widgetIdRef.current && window.turnstile) {
       try {
         window.turnstile.remove(widgetIdRef.current);
@@ -61,8 +60,7 @@ export default function CloudflareTurnstile({
       containerRef.current.innerHTML = "";
     }
     setIsFallback(true);
-    setIsVerified(true);
-    if (onVerifyRef.current) onVerifyRef.current("cf-fallback-token");
+    if (onExpireRef.current) onExpireRef.current();
   }, []);
 
   useEffect(() => {
@@ -123,7 +121,6 @@ export default function CloudflareTurnstile({
 
     let cancelled = false;
     setIsFallback(false);
-    setIsVerified(false);
 
     // Defer render slightly to avoid React StrictMode double-mount iframe postMessage origin errors
     const timer = setTimeout(() => {
@@ -150,12 +147,10 @@ export default function CloudflareTurnstile({
           callback: (token) => {
             if (cancelled) return;
             setIsFallback(false);
-            setIsVerified(true);
             if (onVerifyRef.current) onVerifyRef.current(token);
           },
           "expired-callback": () => {
             if (cancelled) return;
-            setIsVerified(false);
             if (onExpireRef.current) onExpireRef.current();
           },
           "error-callback": (errorCode) => {
@@ -187,7 +182,6 @@ export default function CloudflareTurnstile({
 
   const handleRetry = () => {
     setIsFallback(false);
-    setIsVerified(false);
     setRetryCount((c) => c + 1);
   };
 
@@ -196,10 +190,10 @@ export default function CloudflareTurnstile({
       {!isFallback ? (
         <div ref={containerRef} className="min-h-16.25 flex items-center justify-center" />
       ) : (
-        <div className="w-full max-w-75 px-3 py-2.5 rounded-md border border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-800 flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300">
+        <div role="status" className="w-full max-w-75 px-3 py-2.5 rounded-md border border-amber-200 bg-amber-50/70 dark:bg-amber-950/30 dark:border-amber-800 flex items-center justify-between text-xs text-amber-900 dark:text-amber-200">
           <span className="flex items-center gap-1.5 font-medium">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            Security check passed
+            <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            Security check unavailable
           </span>
           <button
             type="button"
