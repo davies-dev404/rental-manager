@@ -329,7 +329,7 @@ class EtimsService {
     if (
       actorUser &&
       !actorUser.isSuperAdmin &&
-      actorUser.role !== 'superadmin' &&
+      !['superadmin', 'SUPER_ADMIN'].includes(actorUser.role) &&
       String(prev.landlordId) !== String(actorUser._id || actorUser.id)
     ) {
       const err = new Error('Unauthorized to retry this tax submission');

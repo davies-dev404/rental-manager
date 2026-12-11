@@ -58,7 +58,7 @@ exports.listTickets = async (req, res) => {
         { $sort: { total: -1 } }
       ]),
       SupportTicket.find({ resolvedAt: { $exists: true, $ne: null } }).select('createdAt resolvedAt').limit(200).lean(),
-      User.find({ $or: [{ role: 'superadmin' }, { isSuperAdmin: true }] }).select('name email').lean()
+      User.find({ $or: [{ role: { $in: ['superadmin', 'SUPER_ADMIN'] } }, { isSuperAdmin: true }] }).select('name email').lean()
     ]);
 
     const statusCounts = {};

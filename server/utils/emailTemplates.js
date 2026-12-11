@@ -704,21 +704,30 @@ const getPasswordResetEmailBody = ({
     expiryMinutes = 30,
     orgName = BUSINESS_CONFIG.name || 'MakaziFlow',
     admin = false,
-    invitation = false
+    invitation = false,
+    bootstrap = false
 }) => {
     const safeName = escapeHtml(String(name || 'User').trim());
     const safeUrl = escapeHtml(String(resetUrl || ''));
     const safeOrgName = escapeHtml(String(orgName || 'MakaziFlow').trim());
-    const safeTitle = invitation
+    const safeTitle = bootstrap
+        ? 'Initialize your Msimamizi Super Admin account'
+        : invitation
         ? 'You are invited to Msimamizi'
         : admin ? 'Reset your Msimamizi password' : 'Reset your MakaziFlow password';
-    const safeInstruction = invitation
+    const safeInstruction = bootstrap
+        ? 'Platform bootstrap authorization succeeded. Use the single-use verification link below to confirm your official email address, set your password, and create the initial MakaziFlow Super Admin account.'
+        : invitation
         ? 'An existing Msimamizi administrator invited you to create an administrator account. Use the secure link below to set your password, then verify your first sign-in with an email OTP.'
         : admin
         ? 'Use the secure link below to set a new administrator password. You will then verify your sign-in with an email OTP.'
         : 'Use the secure link below to set a new password for your MakaziFlow account.';
-    const safeButtonLabel = invitation ? 'Accept invitation and set password' : 'Set a new password';
-    const safeExpiryMessage = invitation
+    const safeButtonLabel = bootstrap
+        ? 'Verify email and create Super Admin'
+        : invitation ? 'Accept invitation and set password' : 'Set a new password';
+    const safeExpiryMessage = bootstrap
+        ? 'This initial setup link expires in'
+        : invitation
         ? 'This invitation expires in'
         : 'This link expires in';
 
@@ -742,7 +751,7 @@ const getPasswordResetEmailBody = ({
                     <p style="margin:0 0 10px;color:#fff;font-size:17px;font-weight:700;">Hello ${safeName},</p>
                     <p style="margin:0 0 24px;color:#cbd5e1;font-size:14px;line-height:1.6;">${safeInstruction}</p>
                     <a href="${safeUrl}" style="display:inline-block;padding:13px 22px;border-radius:9px;background:#00a99d;color:#fff;text-decoration:none;font-size:14px;font-weight:700;">${safeButtonLabel}</a>
-                    <p style="margin:24px 0 0;color:#94a3b8;font-size:13px;line-height:1.6;">${safeExpiryMessage} ${Number(expiryMinutes) || 30} minutes and can only be used once. If you did not ${invitation ? 'expect this invitation' : 'request this'}, you can ignore this email.</p>
+                    <p style="margin:24px 0 0;color:#94a3b8;font-size:13px;line-height:1.6;">${safeExpiryMessage} ${Number(expiryMinutes) || 30} minutes and can only be used once. If you did not ${bootstrap ? 'initiate this setup' : invitation ? 'expect this invitation' : 'request this'}, you can ignore this email.</p>
                     <p style="margin:18px 0 0;color:#64748b;font-size:11px;word-break:break-all;">If the button does not work, copy this link:<br>${safeUrl}</p>
                 </td></tr>
             </table>

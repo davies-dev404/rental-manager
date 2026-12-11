@@ -550,7 +550,7 @@ exports.updateUserStatus = async (req, res) => {
     if (String(target._id) === String(req.user._id) && targetStatus !== 'active') {
       return res.status(400).json({ message: 'You cannot suspend or deactivate your own administrator account.' });
     }
-    if ((target.role === 'superadmin' || target.isSuperAdmin) && targetStatus !== 'active') {
+    if ((['superadmin', 'SUPER_ADMIN'].includes(target.role) || target.isSuperAdmin) && targetStatus !== 'active') {
       return res.status(403).json({ message: 'Super Admin accounts cannot be suspended via UI controls.' });
     }
 

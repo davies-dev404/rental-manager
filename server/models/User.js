@@ -40,7 +40,7 @@ const userSchema = new mongoose.Schema({
   authProvider: { type: String, enum: ['local', 'google', 'apple'], default: 'local' },
   googleId: { type: String },
   appleId: { type: String },
-  role: { type: String, enum: ['superadmin', 'admin', 'caretaker', 'landlord', 'tenant', 'manager'], default: 'admin' },
+  role: { type: String, enum: ['superadmin', 'SUPER_ADMIN', 'admin', 'caretaker', 'landlord', 'tenant', 'manager'], default: 'admin' },
   isSuperAdmin: { type: Boolean, default: false },
   avatar: { type: String, default: 'https://github.com/shadcn.png' },
   isVerified: { type: Boolean, default: false },

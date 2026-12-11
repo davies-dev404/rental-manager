@@ -416,7 +416,7 @@ exports.getOverviewDashboard = async (req, res) => {
       const r = String(u.role || '').toLowerCase();
       return {
         ...u,
-        roleLabel: r === 'admin' || r === 'landlord' ? 'Landlord' : r === 'superadmin' ? 'Super Admin' : u.role
+        roleLabel: r === 'admin' || r === 'landlord' ? 'Landlord' : (r === 'superadmin' || r === 'super_admin') ? 'Super Admin' : u.role
       };
     });
 

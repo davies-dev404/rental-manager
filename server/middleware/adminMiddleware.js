@@ -2,6 +2,7 @@ const rateLimit = require('express-rate-limit');
 const { protect, superAdmin } = require('./authMiddleware');
 const { logAdminAction } = require('../utils/auditLogger');
 const { getLiveMaintenanceStatus, invalidateMaintenanceCache } = require('../services/maintenanceService');
+const { isSuperAdminUser } = require('../utils/superAdminRole');
 
 const IS_TEST = () => process.env.NODE_ENV === 'test';
 
@@ -20,11 +21,7 @@ const adminActionLimiter = rateLimit({
 const requireSuperAdmin = [
   protect,
   (req, res, next) => {
-    const isSuper = Boolean(
-      req.user &&
-      (req.user.role === 'superadmin' || req.user.isSuperAdmin === true)
-    );
-    if (isSuper) {
+    if (isSuperAdminUser(req.user)) {
       return next();
     }
     logAdminAction({
@@ -65,7 +62,7 @@ async function enforceMaintenanceMode(req, res, next) {
       return next();
     }
 
-    if (req.user && (req.user.role === 'superadmin' || req.user.isSuperAdmin === true)) {
+    if (isSuperAdminUser(req.user)) {
       return next();
     }
 

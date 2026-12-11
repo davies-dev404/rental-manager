@@ -2,12 +2,18 @@ const express = require('express');
 const router = express.Router();
 const crypto = require('crypto');
 const User = require('../models/User');
+const SuperAdminBootstrap = require('../models/SuperAdminBootstrap');
 const sendEmail = require('../utils/sendEmail');
 const sendSMS = require('../utils/sendSMS');
 const { getOtpEmailBody } = require('../utils/emailTemplates');
 const { getPasswordResetEmailBody } = require('../utils/emailTemplates');
 const { logAdminAction } = require('../utils/auditLogger');
 const { validatePassword } = require('../utils/passwordPolicy');
+const {
+  isSuperAdminRole,
+  isSuperAdminUser,
+  getConfiguredSuperAdminEmails
+} = require('../utils/superAdminRole');
 const {
   ADMIN_EMAIL_SUFFIX,
   normalizeAdminEmail,
@@ -72,21 +78,53 @@ const clearAdminCookies = (res) => {
   res.clearCookie('msimamizi_refresh', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
 };
 
+const sha256Buffer = (value) => crypto.createHash('sha256').update(String(value || '')).digest();
+
 function isValidAdminEmail(email) {
   return process.env.NODE_ENV === 'test' || isAllowedAdminEmail(email);
 }
 
 function isAllowedSuperAdminUser(user) {
-  if (!user) return false;
-  const superEmails = (process.env.SUPERADMIN_EMAILS || '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return Boolean(
-    user.role === 'superadmin' ||
-    user.isSuperAdmin === true ||
-    superEmails.includes((user.email || '').toLowerCase())
-  );
+  return isSuperAdminUser(user);
+}
+
+function verifyBootstrapSecret(providedSecret) {
+  const configured = (process.env.MSIMAMIZI_BOOTSTRAP_SECRET || process.env.SUPERADMIN_BOOTSTRAP_SECRET || '').trim();
+  const provided = String(providedSecret || '').trim();
+  if (!configured || !provided) return false;
+  if (process.env.NODE_ENV === 'production' && configured.length < 16) {
+    return false;
+  }
+  return crypto.timingSafeEqual(sha256Buffer(provided), sha256Buffer(configured));
+}
+
+async function isPlatformSuperAdminInitialized() {
+  const [existingSuper, bootstrapDoc] = await Promise.all([
+    User.exists({
+      $or: [{ role: { $in: ['superadmin', 'SUPER_ADMIN'] } }, { isSuperAdmin: true }]
+    }),
+    SuperAdminBootstrap.findOne({ key: 'msimamizi_bootstrap' }).lean()
+  ]);
+
+  if (existingSuper && bootstrapDoc && !bootstrapDoc.initialized) {
+    await SuperAdminBootstrap.updateOne(
+      { key: 'msimamizi_bootstrap' },
+      { $set: { initialized: true, initializedAt: new Date(), setupTokenHash: '', setupTokenExpires: null } }
+    ).catch(() => {});
+  }
+
+  return Boolean(existingSuper || bootstrapDoc?.initialized);
+}
+
+function resolveMsimamiziPaths() {
+  const baseUrl = resolvePasswordResetBaseUrl({ admin: true });
+  const baseHostname = new URL(baseUrl).hostname.toLowerCase();
+  const isLocalFrontend = baseHostname === 'localhost' || baseHostname === '127.0.0.1' || baseHostname.endsWith('.localhost');
+  return {
+    baseUrl,
+    resetPathname: isLocalFrontend ? '/msimamizi/reset-password' : '/reset-password',
+    setupPathname: isLocalFrontend ? '/msimamizi/setup' : '/setup'
+  };
 }
 
 async function verifyTurnstile(token, reqIp) {
@@ -111,6 +149,403 @@ async function verifyTurnstile(token, reqIp) {
     return false;
   }
 }
+
+// Explicitly reject any public registration attempts against Msimamizi
+router.post('/register', (req, res) => {
+  return res.status(403).json({ message: 'Public Super Admin registration is disabled.' });
+});
+router.post('/signup', (req, res) => {
+  return res.status(403).json({ message: 'Public Super Admin registration is disabled.' });
+});
+
+const GENERIC_INITIATE_MESSAGE =
+  'If the address is registered or authorized for platform setup, verification instructions have been sent. The link expires after 30 minutes.';
+
+// Unified Super Admin Access Initiation:
+// - If email exists -> initiates password recovery via single-use reset link
+// - If email does not exist -> initiates one-time Super Admin bootstrap ONLY if uninitialized & authorized with bootstrap secret
+router.post('/initiate-access', authResetLimiter, async (req, res) => {
+  const reqIp = req.ip || 'unknown';
+  try {
+    const email = normalizeAdminEmail(req.body?.email);
+    const bootstrapSecret = req.body?.bootstrapSecret;
+    const turnstileToken = req.body?.turnstileToken;
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ message: 'Please enter a valid official email address.' });
+    }
+
+    if ((process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY || '').trim() && turnstileToken) {
+      const captchaOk = await verifyTurnstile(turnstileToken, reqIp);
+      if (!captchaOk) {
+        return res.status(403).json({ message: 'Security verification failed. Please retry.' });
+      }
+    }
+
+    const existingUser = await User.findOne({ email: new RegExp(`^${escapeRegExp(email)}$`, 'i') });
+    const { baseUrl, resetPathname, setupPathname } = resolveMsimamiziPaths();
+
+    // Case 1: Email exists -> Password recovery for Super Admin only
+    if (existingUser) {
+      if (!isAllowedSuperAdminUser(existingUser) || !isValidAdminEmail(existingUser.email)) {
+        await logAdminAction({
+          req,
+          admin: existingUser,
+          action: 'MSIMAMIZI_UNAUTHORIZED_RECOVERY_ATTEMPT',
+          category: 'security',
+          targetType: 'User',
+          targetId: String(existingUser._id),
+          details: `Blocked Msimamizi recovery attempt for non-SuperAdmin account ${email} from ${reqIp}`,
+          status: 'warning'
+        });
+        return res.json({ success: true, message: GENERIC_INITIATE_MESSAGE });
+      }
+
+      if (['suspended', 'deactivated'].includes(existingUser.accountStatus)) {
+        await logAdminAction({
+          req,
+          admin: existingUser,
+          action: 'MSIMAMIZI_DISABLED_ADMIN_RECOVERY_BLOCKED',
+          category: 'security',
+          targetType: 'User',
+          targetId: String(existingUser._id),
+          details: `Blocked recovery for disabled Super Admin ${email}`,
+          status: 'warning'
+        });
+        return res.json({ success: true, message: GENERIC_INITIATE_MESSAGE });
+      }
+
+      const { token, tokenHash } = createPasswordResetToken();
+      existingUser.resetPasswordToken = tokenHash;
+      existingUser.resetPasswordExpires = new Date(Date.now() + PASSWORD_RESET_TTL_MS);
+      await existingUser.save();
+
+      let emailSent = false;
+      try {
+        await sendEmail({
+          email: existingUser.email,
+          toName: existingUser.name,
+          fromEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+          replyToEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+          subject: 'Msimamizi — Reset your administrator password',
+          message: getPasswordResetEmailBody({
+            name: existingUser.name,
+            resetUrl: createPasswordResetUrl(baseUrl, resetPathname, token),
+            expiryMinutes: PASSWORD_RESET_TTL_MS / (60 * 1000),
+            orgName: 'MakaziFlow · Msimamizi',
+            admin: true
+          })
+        });
+        emailSent = true;
+      } catch (emailError) {
+        console.error('Msimamizi password reset email failed:', emailError.message);
+      }
+
+      await logAdminAction({
+        req,
+        admin: existingUser,
+        action: 'MSIMAMIZI_PASSWORD_RESET_REQUESTED',
+        category: 'auth',
+        targetType: 'User',
+        targetId: String(existingUser._id),
+        details: `Msimamizi password reset link requested (Email: ${emailSent ? 'Sent' : 'Failed'}) from ${reqIp}`,
+        status: emailSent ? 'success' : 'warning'
+      });
+
+      return res.json({ success: true, message: GENERIC_INITIATE_MESSAGE });
+    }
+
+    // Case 2: Email does NOT exist -> One-time initial Super Admin bootstrap ONLY
+    const alreadyInitialized = await isPlatformSuperAdminInitialized();
+    if (alreadyInitialized) {
+      await logAdminAction({
+        req,
+        admin: { email, name: 'Unknown', role: 'anonymous' },
+        action: 'MSIMAMIZI_BOOTSTRAP_BLOCKED_ALREADY_INITIALIZED',
+        category: 'security',
+        details: `Blocked Super Admin bootstrap for ${email} from ${reqIp}: already initialized`,
+        status: 'warning'
+      });
+      return res.json({ success: true, message: GENERIC_INITIATE_MESSAGE });
+    }
+
+    if (!verifyBootstrapSecret(bootstrapSecret)) {
+      await SuperAdminBootstrap.findOneAndUpdate(
+        { key: 'msimamizi_bootstrap' },
+        {
+          $setOnInsert: { key: 'msimamizi_bootstrap', initialized: false },
+          $inc: { attemptCount: 1 },
+          $set: { lastAttemptAt: new Date() }
+        },
+        { upsert: true }
+      ).catch(() => {});
+
+      await logAdminAction({
+        req,
+        admin: { email, name: 'Unknown', role: 'anonymous' },
+        action: 'MSIMAMIZI_BOOTSTRAP_INVALID_SECRET',
+        category: 'security',
+        details: `Rejected unverified Super Admin bootstrap for ${email} from ${reqIp}`,
+        status: 'warning'
+      });
+      return res.json({ success: true, message: GENERIC_INITIATE_MESSAGE });
+    }
+
+    if (!isValidAdminEmail(email)) {
+      await logAdminAction({
+        req,
+        admin: { email, name: 'Unknown', role: 'anonymous' },
+        action: 'MSIMAMIZI_BOOTSTRAP_EMAIL_DISALLOWED',
+        category: 'security',
+        details: `Rejected bootstrap for ${email}: must use authorized MakaziFlow domain`,
+        status: 'warning'
+      });
+      return res.json({ success: true, message: GENERIC_INITIATE_MESSAGE });
+    }
+
+    const allowlistedEmails = getConfiguredSuperAdminEmails();
+    if (allowlistedEmails.length > 0 && !allowlistedEmails.includes(email)) {
+      await logAdminAction({
+        req,
+        admin: { email, name: 'Unknown', role: 'anonymous' },
+        action: 'MSIMAMIZI_BOOTSTRAP_EMAIL_NOT_ALLOWLISTED',
+        category: 'security',
+        details: `Rejected bootstrap for ${email}: not in SUPERADMIN_EMAILS allowlist`,
+        status: 'warning'
+      });
+      return res.json({ success: true, message: GENERIC_INITIATE_MESSAGE });
+    }
+
+    const { token, tokenHash } = createPasswordResetToken();
+    await SuperAdminBootstrap.findOneAndUpdate(
+      { key: 'msimamizi_bootstrap', initialized: false },
+      {
+        $set: {
+          key: 'msimamizi_bootstrap',
+          initialized: false,
+          pendingEmail: email,
+          setupTokenHash: tokenHash,
+          setupTokenExpires: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
+          consumedAt: null,
+          lastAttemptAt: new Date()
+        }
+      },
+      { upsert: true, new: true }
+    );
+
+    const setupUrl = createPasswordResetUrl(
+      baseUrl,
+      `${setupPathname}?email=${encodeURIComponent(email)}`,
+      token
+    );
+
+    let setupEmailSent = false;
+    try {
+      await sendEmail({
+        email,
+        toName: 'Platform Super Administrator',
+        fromEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+        replyToEmail: process.env.NO_REPLY_EMAIL || 'no-reply@makaziflow.co.ke',
+        subject: 'Msimamizi — Verify official email & initialize Super Admin',
+        message: getPasswordResetEmailBody({
+          name: 'Platform Super Administrator',
+          resetUrl: setupUrl,
+          expiryMinutes: PASSWORD_RESET_TTL_MS / (60 * 1000),
+          orgName: 'MakaziFlow · Msimamizi',
+          admin: true,
+          bootstrap: true
+        })
+      });
+      setupEmailSent = true;
+    } catch (emailError) {
+      console.error('Msimamizi bootstrap verification email failed:', emailError.message);
+    }
+
+    await logAdminAction({
+      req,
+      admin: { email, name: 'Bootstrap Initiator', role: 'SUPER_ADMIN' },
+      action: 'MSIMAMIZI_BOOTSTRAP_INITIATED',
+      category: 'security',
+      details: `Initial Super Admin verification link generated for ${email} (Email: ${setupEmailSent ? 'Sent' : 'Failed'}) from ${reqIp}`,
+      status: setupEmailSent ? 'success' : 'warning'
+    });
+
+    return res.json({ success: true, message: GENERIC_INITIATE_MESSAGE });
+  } catch (err) {
+    console.error('Msimamizi initiate-access failed:', err.message);
+    return res.status(500).json({ message: 'Unable to process administrator verification request.' });
+  }
+});
+
+// Verify one-time Super Admin initial bootstrap token before showing setup form
+router.post('/verify-setup-token', authResetLimiter, async (req, res) => {
+  try {
+    const email = normalizeAdminEmail(req.body?.email);
+    const token = String(req.body?.token || '').trim();
+    if (!email || !token) {
+      return res.status(400).json({ valid: false, message: 'Invalid or expired setup verification link.' });
+    }
+
+    if (await isPlatformSuperAdminInitialized()) {
+      return res.status(400).json({ valid: false, message: 'Invalid or expired setup verification link.' });
+    }
+
+    const bootstrapDoc = await SuperAdminBootstrap.findOne({
+      key: 'msimamizi_bootstrap',
+      initialized: false,
+      pendingEmail: email,
+      setupTokenHash: hashPasswordResetToken(token),
+      setupTokenExpires: { $gt: new Date() },
+      consumedAt: null
+    }).lean();
+
+    if (!bootstrapDoc) {
+      return res.status(400).json({ valid: false, message: 'Invalid or expired setup verification link.' });
+    }
+
+    return res.json({ valid: true, email: bootstrapDoc.pendingEmail });
+  } catch {
+    return res.status(500).json({ valid: false, message: 'Unable to verify setup link.' });
+  }
+});
+
+// Complete one-time initial Super Admin creation (role: SUPER_ADMIN) and lock bootstrap forever
+router.post('/complete-setup', authResetLimiter, async (req, res) => {
+  const reqIp = req.ip || 'unknown';
+  try {
+    const email = normalizeAdminEmail(req.body?.email);
+    const token = String(req.body?.token || '').trim();
+    const name = String(req.body?.name || '').trim();
+    const phone = String(req.body?.phone || '').trim();
+    const password = req.body?.password;
+    const confirmPassword = req.body?.confirmPassword;
+    const bootstrapSecret = req.body?.bootstrapSecret;
+
+    if (!email || !token || !name || !password || !bootstrapSecret) {
+      return res.status(400).json({
+        message: 'Official email, setup token, full name, bootstrap secret, and password are required.'
+      });
+    }
+    if (confirmPassword !== undefined && password !== confirmPassword) {
+      return res.status(400).json({ message: 'Passwords do not match.' });
+    }
+    if (!isValidAdminEmail(email)) {
+      return res.status(400).json({ message: `Administrator email must end with ${ADMIN_EMAIL_SUFFIX}.` });
+    }
+
+    const passwordValidation = validatePassword(password);
+    if (!passwordValidation.valid) {
+      return res.status(400).json({
+        message: passwordValidation.message,
+        errors: passwordValidation.errors
+      });
+    }
+
+    if (!verifyBootstrapSecret(bootstrapSecret)) {
+      await logAdminAction({
+        req,
+        admin: { email, name, role: 'anonymous' },
+        action: 'MSIMAMIZI_BOOTSTRAP_COMPLETION_REJECTED_SECRET',
+        category: 'security',
+        details: `Rejected Super Admin setup completion for ${email} from ${reqIp}: invalid bootstrap secret`,
+        status: 'warning'
+      });
+      return res.status(403).json({ message: 'Invalid platform bootstrap authorization secret.' });
+    }
+
+    const [alreadyInitialized, existingEmail] = await Promise.all([
+      isPlatformSuperAdminInitialized(),
+      User.findOne({ email: new RegExp(`^${escapeRegExp(email)}$`, 'i') }).select('_id').lean()
+    ]);
+
+    if (alreadyInitialized || existingEmail) {
+      await logAdminAction({
+        req,
+        admin: { email, name, role: 'anonymous' },
+        action: 'MSIMAMIZI_BOOTSTRAP_DUPLICATE_BLOCKED',
+        category: 'security',
+        details: `Blocked duplicate Super Admin creation for ${email} from ${reqIp}`,
+        status: 'warning'
+      });
+      return res.status(403).json({
+        message: 'Initial Super Admin setup has already been completed or this email is already registered.'
+      });
+    }
+
+    const lockedBootstrap = await SuperAdminBootstrap.findOneAndUpdate(
+      {
+        key: 'msimamizi_bootstrap',
+        initialized: false,
+        pendingEmail: email,
+        setupTokenHash: hashPasswordResetToken(token),
+        setupTokenExpires: { $gt: new Date() },
+        consumedAt: null
+      },
+      {
+        $set: {
+          initialized: true,
+          initializedAt: new Date(),
+          consumedAt: new Date(),
+          setupTokenHash: '',
+          setupTokenExpires: null
+        }
+      },
+      { returnDocument: 'after' }
+    );
+
+    if (!lockedBootstrap) {
+      return res.status(400).json({
+        message: 'Setup verification link is invalid, expired, or has already been used.'
+      });
+    }
+
+    let createdUser;
+    try {
+      createdUser = await User.create({
+        name,
+        email,
+        phone: phone || undefined,
+        password,
+        authProvider: 'local',
+        role: 'SUPER_ADMIN',
+        isSuperAdmin: true,
+        isVerified: true,
+        accountStatus: 'active',
+        hasCompletedOnboarding: true
+      });
+    } catch (createErr) {
+      await SuperAdminBootstrap.updateOne(
+        { key: 'msimamizi_bootstrap' },
+        { $set: { initialized: false, consumedAt: null, initializedAt: null } }
+      ).catch(() => {});
+      throw createErr;
+    }
+
+    await SuperAdminBootstrap.updateOne(
+      { key: 'msimamizi_bootstrap' },
+      { $set: { superAdminUserId: createdUser._id } }
+    ).catch(() => {});
+
+    await logAdminAction({
+      req,
+      admin: createdUser,
+      action: 'MSIMAMIZI_SUPERADMIN_BOOTSTRAPPED',
+      category: 'security',
+      targetType: 'User',
+      targetId: String(createdUser._id),
+      details: `Initial SUPER_ADMIN account (${createdUser.email}) created via verified email link from ${reqIp}; bootstrap permanently disabled`,
+      status: 'success'
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: 'Initial Super Admin account created successfully. Please sign in to Msimamizi.'
+    });
+  } catch (err) {
+    console.error('Msimamizi complete-setup failed:', err.message);
+    return res.status(500).json({ message: 'Unable to complete initial Super Admin setup.' });
+  }
+});
 
 // Requesting a reset link does not reveal whether an administrator account exists.
 router.post('/forgot-password', authResetLimiter, async (req, res) => {
@@ -190,7 +625,7 @@ router.post('/reset-password', authResetLimiter, async (req, res) => {
       resetPasswordToken: hashPasswordResetToken(token),
       resetPasswordExpires: { $gt: Date.now() },
       $or: [
-        { role: 'superadmin' },
+        { role: { $in: ['superadmin', 'SUPER_ADMIN'] } },
         { isSuperAdmin: true },
         { email: { $in: (process.env.SUPERADMIN_EMAILS || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean) } }
       ],
@@ -198,7 +633,7 @@ router.post('/reset-password', authResetLimiter, async (req, res) => {
     }, {
       $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 }
     }, { returnDocument: 'after' });
-    if (!user || !isAllowedSuperAdminUser(user) || !isValidAdminEmail(user.email)) {
+    if (!user || !isAllowedSuperAdminUser(user) || !isValidAdminEmail(user.email) || ['suspended', 'deactivated'].includes(user.accountStatus)) {
       return res.status(400).json({ message: 'This password reset link is invalid or has expired.' });
     }
 
@@ -215,6 +650,7 @@ router.post('/reset-password', authResetLimiter, async (req, res) => {
     user.otp = hashOtp(otp);
     user.otpExpires = new Date(Date.now() + 3 * 60 * 1000);
     await user.save();
+    clearAdminCookies(res);
 
     let emailSent = false;
     try {
@@ -470,7 +906,7 @@ router.post('/verify-otp', authOtpLimiter, async (req, res) => {
       id: user._id,
       name: user.name,
       email: user.email,
-      role: 'superadmin',
+      role: isSuperAdminRole(user.role) ? user.role : 'SUPER_ADMIN',
       isSuperAdmin: true,
       avatar: user.avatar,
       token: accessToken,
@@ -847,6 +1283,9 @@ router.post('/account/password', protect, authOtpLimiter, async (req, res) => {
 });
 
 router.get('/session-check', protect, (req, res) => {
+  if (!isAllowedSuperAdminUser(req.user)) {
+    return res.status(403).json({ message: 'Super Admin authorization required.' });
+  }
   res.json({
     ok: true,
     idleTimeoutMs: Number(process.env.MSIMAMIZI_IDLE_TIMEOUT_MS || ADMIN_IDLE_TIMEOUT_MS)
@@ -854,6 +1293,9 @@ router.get('/session-check', protect, (req, res) => {
 });
 
 router.post('/ping', protect, (req, res) => {
+  if (!isAllowedSuperAdminUser(req.user)) {
+    return res.status(403).json({ message: 'Super Admin authorization required.' });
+  }
   res.json({
     ok: true,
     adminLastActiveAt: new Date().toISOString(),

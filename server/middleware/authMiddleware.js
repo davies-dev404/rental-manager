@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { getJwtSecret } = require('./securityMiddleware');
+const { isSuperAdminUser } = require('../utils/superAdminRole');
 
 const protect = async (req, res, next) => {
   let token;
@@ -149,7 +150,7 @@ const protect = async (req, res, next) => {
 };
 
 const admin = (req, res, next) => {
-  if (req.user && (['admin', 'landlord', 'superadmin'].includes(req.user.role) || req.user.isSuperAdmin)) {
+  if (req.user && (['admin', 'landlord'].includes(req.user.role) || isSuperAdminUser(req.user))) {
     next();
   } else {
     res.status(403).json({ message: 'Not authorized as a landlord or administrator' });
@@ -157,7 +158,7 @@ const admin = (req, res, next) => {
 };
 
 const superAdmin = (req, res, next) => {
-  if (req.user && (req.user.role === 'superadmin' || req.user.isSuperAdmin === true)) {
+  if (isSuperAdminUser(req.user)) {
     next();
   } else {
     res.status(403).json({ message: 'Super Admin authorization required' });

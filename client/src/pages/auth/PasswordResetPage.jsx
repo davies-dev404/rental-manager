@@ -7,27 +7,51 @@ import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { adminService } from "@/admin/services/adminService";
 import { adminHref } from "@/admin/utils/msimamiziMode";
-import { ArrowLeft, KeyRound, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, KeyRound, Loader2, ShieldCheck, AlertTriangle } from "lucide-react";
 
-export default function PasswordResetPage({ admin = false }) {
+export default function PasswordResetPage({ admin = false, bootstrap = false }) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const isAdminInvitation = admin && new URLSearchParams(window.location.search).get("invite") === "1";
+  const isAdminInvitation = admin && !bootstrap && new URLSearchParams(window.location.search).get("invite") === "1";
   const [token, setToken] = useState("");
+  const [setupEmail, setSetupEmail] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [bootstrapSecret, setBootstrapSecret] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLinkMissing, setIsLinkMissing] = useState(false);
+  const [isVerifyingSetup, setIsVerifyingSetup] = useState(bootstrap);
+  const [setupTokenError, setSetupTokenError] = useState("");
 
   useEffect(() => {
     const fragment = new URLSearchParams(window.location.hash.slice(1));
+    const query = new URLSearchParams(window.location.search);
     const resetToken = fragment.get("token") || "";
+    const emailParam = (query.get("email") || "").trim();
     setToken(resetToken);
-    setIsLinkMissing(!resetToken);
+    setSetupEmail(emailParam);
+    setIsLinkMissing(!resetToken || (bootstrap && !emailParam));
     if (resetToken) {
       window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
     }
-  }, []);
+
+    if (bootstrap && resetToken && emailParam) {
+      setIsVerifyingSetup(true);
+      setSetupTokenError("");
+      adminService
+        .adminVerifySetupToken({ email: emailParam, token: resetToken })
+        .catch((error) => {
+          setSetupTokenError(error.message || "This setup link is invalid, expired, or has already been completed.");
+        })
+        .finally(() => {
+          setIsVerifyingSetup(false);
+        });
+    } else if (bootstrap) {
+      setIsVerifyingSetup(false);
+    }
+  }, [bootstrap]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -37,7 +61,22 @@ export default function PasswordResetPage({ admin = false }) {
     }
     setIsSubmitting(true);
     try {
-      if (admin) {
+      if (admin && bootstrap) {
+        const result = await adminService.adminCompleteSetup({
+          email: setupEmail,
+          token,
+          name: fullName.trim(),
+          phone: phone.trim(),
+          password: newPassword,
+          confirmPassword,
+          bootstrapSecret
+        });
+        toast({
+          title: "Super Admin initialized",
+          description: result.message || "Initial Super Admin account created. Please sign in to Msimamizi."
+        });
+        setLocation(adminHref("/login"));
+      } else if (admin) {
         const result = await adminService.adminResetPassword(token, newPassword);
         toast({
           title: result.emailSent ? "Password updated" : "Password updated; OTP delivery failed",
@@ -53,14 +92,20 @@ export default function PasswordResetPage({ admin = false }) {
         setLocation("/login");
       }
     } catch (error) {
-      toast({ variant: "destructive", title: "Password reset failed", description: error.message || "This link may have expired." });
+      toast({
+        variant: "destructive",
+        title: bootstrap ? "Super Admin setup failed" : "Password reset failed",
+        description: error.message || "This link may have expired."
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const signInPath = admin ? adminHref("/login") : "/login";
-  const heading = isAdminInvitation
+  const heading = bootstrap
+    ? "Initialize Platform Super Admin"
+    : isAdminInvitation
     ? "Set up your Msimamizi account"
     : admin ? "Reset Msimamizi password" : "Reset your password";
 
@@ -73,10 +118,23 @@ export default function PasswordResetPage({ admin = false }) {
             {admin ? <ShieldCheck className="h-6 w-6" /> : <KeyRound className="h-6 w-6" />}
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">{heading}</h1>
-          {isLinkMissing ? (
+          {isVerifyingSetup ? (
+            <div className="mt-6 py-8 text-center space-y-2">
+              <Loader2 className="h-6 w-6 animate-spin text-[#008f85] mx-auto" />
+              <p className="text-sm text-slate-600">Verifying official bootstrap link...</p>
+            </div>
+          ) : isLinkMissing || setupTokenError ? (
             <div className="mt-4 space-y-4">
+              {setupTokenError && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{setupTokenError}</span>
+                </div>
+              )}
               <p className="text-sm leading-6 text-slate-600">
-                This reset link is missing or invalid. Request a new link from the sign-in page.
+                {bootstrap
+                  ? "This initial setup link is missing, invalid, or bootstrap has already been completed."
+                  : "This reset link is missing or invalid. Request a new link from the sign-in page."}
               </p>
               <Button variant="outline" onClick={() => setLocation(signInPath)} className="w-full">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Return to sign in
@@ -85,13 +143,54 @@ export default function PasswordResetPage({ admin = false }) {
           ) : (
             <>
               <p className="mt-2 text-sm leading-6 text-slate-600">
-                {isAdminInvitation
+                {bootstrap
+                  ? `Verified official email: ${setupEmail}. Confirm your platform bootstrap secret and set a strong Super Admin password.`
+                  : isAdminInvitation
                   ? "Choose your Msimamizi password. Your first sign-in will be verified by email OTP."
                   : "Choose a new password. It must include uppercase and lowercase letters, a number, and a special character."}
               </p>
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+                {bootstrap && (
+                  <>
+                    <div className="space-y-2">
+                      <Label htmlFor="setup-admin-name">Full name</Label>
+                      <Input
+                        id="setup-admin-name"
+                        type="text"
+                        required
+                        minLength={2}
+                        maxLength={120}
+                        value={fullName}
+                        onChange={(event) => setFullName(event.target.value)}
+                        placeholder="Platform Super Administrator"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="setup-admin-phone">Phone number (optional, for OTP)</Label>
+                      <Input
+                        id="setup-admin-phone"
+                        type="tel"
+                        value={phone}
+                        onChange={(event) => setPhone(event.target.value)}
+                        placeholder="+2547..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="setup-bootstrap-secret">Confirm bootstrap authorization secret</Label>
+                      <Input
+                        id="setup-bootstrap-secret"
+                        type="password"
+                        autoComplete="off"
+                        required
+                        value={bootstrapSecret}
+                        onChange={(event) => setBootstrapSecret(event.target.value)}
+                        placeholder="Enter deployment bootstrap secret"
+                      />
+                    </div>
+                  </>
+                )}
                 <div className="space-y-2">
-                  <Label htmlFor="reset-new-password">New password</Label>
+                  <Label htmlFor="reset-new-password">{bootstrap ? "Password" : "New password"}</Label>
                   <Input
                     id="reset-new-password"
                     type="password"
@@ -104,7 +203,7 @@ export default function PasswordResetPage({ admin = false }) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="reset-confirm-password">Confirm new password</Label>
+                  <Label htmlFor="reset-confirm-password">{bootstrap ? "Confirm password" : "Confirm new password"}</Label>
                   <Input
                     id="reset-confirm-password"
                     type="password"
@@ -118,7 +217,7 @@ export default function PasswordResetPage({ admin = false }) {
                 </div>
                 <Button type="submit" disabled={isSubmitting} className="w-full bg-[#0d2240] hover:bg-[#132d4a]">
                   {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Set new password
+                  {bootstrap ? "Create Super Admin account" : "Set new password"}
                 </Button>
               </form>
             </>

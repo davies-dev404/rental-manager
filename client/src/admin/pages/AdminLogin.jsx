@@ -35,6 +35,9 @@ export default function AdminLogin() {
   const [isResending, setIsResending] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
+  const [useBootstrapSecret, setUseBootstrapSecret] = useState(false);
+  const [bootstrapSecret, setBootstrapSecret] = useState("");
+  const [accessNotice, setAccessNotice] = useState("");
   const [isRequestingReset, setIsRequestingReset] = useState(false);
   const [sessionNotice, setSessionNotice] = useState("");
 
@@ -49,7 +52,11 @@ export default function AdminLogin() {
   }, []);
 
   useEffect(() => {
-    if (user && !authLoading && (user.isSuperAdmin || user.role === "superadmin")) {
+    if (
+      user &&
+      !authLoading &&
+      (user.isSuperAdmin || ["superadmin", "SUPER_ADMIN"].includes(user.role))
+    ) {
       setLocation(adminHref("/"));
     }
   }, [user, authLoading, setLocation]);
@@ -118,15 +125,24 @@ export default function AdminLogin() {
   const handleForgotPassword = async (event) => {
     event.preventDefault();
     setIsRequestingReset(true);
+    setAccessNotice("");
     try {
-      const result = await adminService.adminForgotPassword(forgotEmail.trim());
+      const result = await adminService.adminInitiateAccess({
+        email: forgotEmail.trim(),
+        bootstrapSecret: useBootstrapSecret ? bootstrapSecret : "",
+        turnstileToken
+      });
+      const msg =
+        result.message ||
+        "If the address is registered or authorized for platform setup, verification instructions have been sent. The link expires after 30 minutes.";
+      setAccessNotice(msg);
+      setBootstrapSecret("");
       toast({
         title: "Check your administrator email",
-        description: result.message || "If an account exists, a reset link has been sent."
+        description: msg
       });
-      setShowForgotPassword(false);
     } catch (err) {
-      toast({ variant: "destructive", title: "Request failed", description: err.message || "Unable to request a reset link." });
+      toast({ variant: "destructive", title: "Request failed", description: err.message || "Unable to process your request." });
     } finally {
       setIsRequestingReset(false);
     }
@@ -157,11 +173,18 @@ export default function AdminLogin() {
           {!isOtpStep && showForgotPassword ? (
             <form onSubmit={handleForgotPassword} className="space-y-4">
               <div className="space-y-1.5">
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">Reset administrator password</h2>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Super Admin recovery &amp; initial setup
+                </h2>
                 <p className="text-xs leading-5 text-slate-500">
-                  A secure reset link will be sent if this is an eligible Msimamizi account.
+                  Submit your official @makaziflow.co.ke email for password recovery, or provide the one-time deployment bootstrap secret for first-time Super Admin initialization.
                 </p>
-                <Label htmlFor="msimamizi-reset-email" className="text-xs font-semibold">Administrator Email</Label>
+                {accessNotice && (
+                  <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs leading-5">
+                    {accessNotice}
+                  </div>
+                )}
+                <Label htmlFor="msimamizi-reset-email" className="text-xs font-semibold">Official Administrator Email</Label>
                 <Input
                   id="msimamizi-reset-email"
                   type="email"
@@ -173,18 +196,55 @@ export default function AdminLogin() {
                   className="h-10 text-sm"
                 />
               </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-2.5 bg-slate-50/50 dark:bg-slate-950/40">
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={useBootstrapSecret}
+                    onChange={(event) => setUseBootstrapSecret(event.target.checked)}
+                    className="rounded border-slate-300 text-[#00a99d] focus:ring-[#00a99d]"
+                  />
+                  <span>First-time Super Admin bootstrap initialization</span>
+                </label>
+
+                {useBootstrapSecret && (
+                  <div className="space-y-1.5 pt-1">
+                    <Label htmlFor="msimamizi-bootstrap-secret" className="text-xs font-semibold">
+                      One-Time Bootstrap Authorization Secret
+                    </Label>
+                    <Input
+                      id="msimamizi-bootstrap-secret"
+                      type="password"
+                      required={useBootstrapSecret}
+                      autoComplete="off"
+                      value={bootstrapSecret}
+                      onChange={(event) => setBootstrapSecret(event.target.value)}
+                      placeholder="Enter deployment bootstrap secret"
+                      className="h-10 text-sm"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <CloudflareTurnstile onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />
+
               <Button
                 type="submit"
                 disabled={isRequestingReset}
-                className="w-full h-10 bg-[#0d2240] hover:bg-[#132d4a] text-white font-semibold text-sm"
+                className="w-full h-10 bg-[#0d2240] hover:bg-[#132d4a] text-white font-semibold text-sm cursor-pointer"
               >
                 {isRequestingReset && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                Send reset link
+                Send verification link
               </Button>
               <button
                 type="button"
-                onClick={() => setShowForgotPassword(false)}
-                className="w-full text-xs text-slate-500 hover:text-slate-800"
+                onClick={() => {
+                  setShowForgotPassword(false);
+                  setAccessNotice("");
+                  setBootstrapSecret("");
+                }}
+                className="w-full text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
               >
                 Return to sign in
               </button>
@@ -246,11 +306,12 @@ export default function AdminLogin() {
                 type="button"
                 onClick={() => {
                   setForgotEmail(email.trim());
+                  setAccessNotice("");
                   setShowForgotPassword(true);
                 }}
-                className="w-full text-xs font-medium text-[#008f85] hover:underline"
+                className="w-full text-xs font-medium text-[#008f85] hover:underline cursor-pointer"
               >
-                Forgot password?
+                Forgot password or initial platform setup?
               </button>
             </form>
           ) : (

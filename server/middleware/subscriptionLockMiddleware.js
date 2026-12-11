@@ -43,6 +43,7 @@ async function requireActiveSubscription(req, res, next) {
       .filter(Boolean);
     if (
       role === 'superadmin' ||
+      role === 'super_admin' ||
       role === 'tenant' ||
       activeUser.isSuperAdmin === true ||
       superEmails.includes((activeUser.email || '').toLowerCase())

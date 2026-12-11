@@ -70,7 +70,7 @@ async function getDemoExclusionScope() {
     userExcludeFilter: {
       ...(demoUserIds.length > 0 ? { _id: { $nin: demoUserIds } } : {}),
       email: { $not: DEMO_EMAIL_REGEX },
-      role: { $ne: 'superadmin' },
+      role: { $nin: ['superadmin', 'SUPER_ADMIN'] },
       isSuperAdmin: { $ne: true }
     },
     propertyExcludeFilter: {
@@ -167,7 +167,7 @@ async function purgeTestAccountsExcept(keepEmails = ['kipsoidavis@gmail.com']) {
   }
 
   const allNonSuper = await User.find({
-    role: { $ne: 'superadmin' },
+    role: { $nin: ['superadmin', 'SUPER_ADMIN'] },
     isSuperAdmin: { $ne: true }
   })
     .select('_id email')
