@@ -545,7 +545,7 @@ async function ensureLandlordEntitlement(landlordId, { resyncCount = false } = {
 
 async function getSubscriptionLockState(landlordId, user = null, { resyncCount = false } = {}) {
   const role = String(user?.role || '').toLowerCase();
-  if (role === 'superadmin' || role === 'tenant' || user?.isSuperAdmin === true) {
+  if (role === 'superadmin' || role === 'super_admin' || role === 'tenant' || user?.isSuperAdmin === true) {
     return { isLocked: false, lockReason: '', daysRemaining: null, isTrialExpiringSoon: false };
   }
 
@@ -928,7 +928,7 @@ async function processSubscriptionExpirations() {
     processedLandlords.add(landlordKey);
 
     const user = await User.findById(sub.landlordId);
-    if (!user || user.role === 'superadmin' || user.isSuperAdmin) continue;
+    if (!user || ['superadmin', 'SUPER_ADMIN'].includes(user.role) || user.isSuperAdmin) continue;
 
     const exp = sub.expiryDate ? new Date(sub.expiryDate) : null;
     const graceEnd = sub.status === 'trial'

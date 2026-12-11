@@ -25,7 +25,7 @@ export default function AdminAccountSecurity() {
   const [inviteCurrentPassword, setInviteCurrentPassword] = useState("");
   const [inviteBusy, setInviteBusy] = useState(false);
 
-  if (!user?.isSuperAdmin && user?.role !== "superadmin") return null;
+  if (!user?.isSuperAdmin && !["superadmin", "SUPER_ADMIN"].includes(user?.role)) return null;
 
   const requestEmailChange = async (event) => {
     event.preventDefault();

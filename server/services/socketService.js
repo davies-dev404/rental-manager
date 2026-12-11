@@ -66,7 +66,7 @@ function initSocketServer(httpServer, corsOptions = {}) {
 
     socket.join(`user:${uid}`);
 
-    if (role === 'superadmin' || u.isSuperAdmin) {
+    if (role === 'superadmin' || role === 'super_admin' || u.isSuperAdmin) {
       socket.join('superadmin:global');
     } else if (role === 'caretaker' && u.organizationOwner) {
       socket.join(`landlord:${String(u.organizationOwner)}`);
@@ -81,6 +81,7 @@ function initSocketServer(httpServer, corsOptions = {}) {
       const targetId = String(targetLandlordId || '');
       const allowed =
         role === 'superadmin' ||
+        role === 'super_admin' ||
         u.isSuperAdmin === true ||
         targetId === uid ||
         (role === 'caretaker' && u.organizationOwner && targetId === String(u.organizationOwner));

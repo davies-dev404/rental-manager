@@ -124,7 +124,7 @@ async function broadcastMaintenanceEmailNotice(settingDoc) {
 
   const users = await User.find({
     accountStatus: { $in: ['active', 'pending_verification'] },
-    role: { $ne: 'superadmin' },
+    role: { $nin: ['superadmin', 'SUPER_ADMIN'] },
     email: { $exists: true, $ne: '' }
   })
     .select('name email role')

@@ -108,6 +108,14 @@ function AdminPasswordResetRoute() {
   );
 }
 
+function AdminSetupRoute() {
+  return (
+    <ErrorBoundary>
+      <PasswordResetPage admin bootstrap />
+    </ErrorBoundary>
+  );
+}
+
 function renderMsimamiziRoutes(prefix = "") {
   const p = (sub) => {
     if (!prefix) return sub;
@@ -116,6 +124,7 @@ function renderMsimamiziRoutes(prefix = "") {
   return [
     <Route key={`${prefix}-login`} path={p("/login")} component={AdminLoginRoute} />,
     <Route key={`${prefix}-reset-password`} path={p("/reset-password")} component={AdminPasswordResetRoute} />,
+    <Route key={`${prefix}-setup`} path={p("/setup")} component={AdminSetupRoute} />,
     <Route key={`${prefix}-home`} path={p("/")}>{() => <AdminRoute component={AdminDashboard} />}</Route>,
     <Route key={`${prefix}-user-edit`} path={p("/users/:id/edit")}>{(params) => <AdminRoute component={() => <AdminUserEdit id={params.id} />} />}</Route>,
     <Route key={`${prefix}-user-new`} path={p("/users/new")}>{() => <AdminRoute component={AdminUserNew} />}</Route>,
@@ -163,7 +172,7 @@ function PrivateRoute({ component: Component, ...rest }) {
   const { user, isLoading } = useAuth();
   const [location] = useLocation();
 
-  const isSuperAdmin = Boolean(user?.isSuperAdmin || user?.role === "superadmin");
+  const isSuperAdmin = Boolean(user?.isSuperAdmin || ["superadmin", "SUPER_ADMIN"].includes(user?.role));
   const { data: subState } = useQuery({
     queryKey: ["my-subscription"],
     queryFn: api.getMySubscription,

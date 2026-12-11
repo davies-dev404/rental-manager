@@ -225,7 +225,7 @@ export default function AdminSupportDetail({ id }) {
 
           {/* Live chronological conversation bubbles */}
           {(ticket.responses || []).map((r, i) => {
-            const isAdminMsg = r.authorRole === "superadmin";
+            const isAdminMsg = ["superadmin", "SUPER_ADMIN"].includes(r.authorRole);
             const timeStr = r.createdAt
               ? new Date(r.createdAt).toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit" })
               : "";

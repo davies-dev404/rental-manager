@@ -252,7 +252,7 @@ exports.globalSearch = async (req, res) => {
     const [users, properties, transactions, invoices, tickets, blogs, projects] = await Promise.all([
       User.find({
         ...scope.userExcludeFilter,
-        role: { $ne: 'superadmin' },
+        role: { $nin: ['superadmin', 'SUPER_ADMIN'] },
         $or: [{ name: rx }, { email: rx }, { phone: rx }, { companyName: rx }]
       })
         .select('name email phone companyName accountStatus role')

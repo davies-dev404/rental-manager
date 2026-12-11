@@ -16,6 +16,7 @@ const {
   authResetLimiter
 } = require('../middleware/securityMiddleware');
 const { validatePassword } = require('../utils/passwordPolicy');
+const { isSuperAdminUser } = require('../utils/superAdminRole');
 const { isAllowedAdminEmail } = require('../utils/adminEmailPolicy');
 const {
   PASSWORD_RESET_TTL_MS,
@@ -165,12 +166,7 @@ router.post('/login', authLoginLimiter, async (req, res) => {
       email: new RegExp(`^${escapeRegExp(cleanEmail)}$`, 'i') 
     });
 
-    const superEmails = (process.env.SUPERADMIN_EMAILS || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean);
-    const isSuperAdminAccount = Boolean(user && (
-      user.role === 'superadmin' ||
-      user.isSuperAdmin === true ||
-      superEmails.includes(String(user.email || '').trim().toLowerCase())
-    ));
+    const isSuperAdminAccount = isSuperAdminUser(user);
     if (isSuperAdminAccount && process.env.NODE_ENV !== 'test' && !isAllowedAdminEmail(cleanEmail)) {
       return res.status(401).json({ message: 'Invalid administrator credentials.' });
     }
@@ -496,8 +492,7 @@ router.post('/verify-login-otp', authOtpLimiter, async (req, res) => {
 
     await logActivity(user, 'User Logged In', `User ${user.name} completed OTP login`, 'auth', 'success');
 
-    const superEmails = (process.env.SUPERADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
-    const isSuperAdmin = Boolean(user.isSuperAdmin || user.role === 'superadmin' || superEmails.includes((user.email || '').toLowerCase()));
+    const isSuperAdmin = isSuperAdminUser(user);
 
     if (isSuperAdmin) {
       await logAdminAction({
@@ -978,9 +973,7 @@ router.post('/2fa/disable', protect, async (req, res) => {
 });
 
 function isMsimamiziAccount(user) {
-  const superEmails = (process.env.SUPERADMIN_EMAILS || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean);
-  return user?.role === 'superadmin' || user?.isSuperAdmin === true ||
-    superEmails.includes(String(user?.email || '').trim().toLowerCase());
+  return isSuperAdminUser(user);
 }
 
 // @desc    Forgot Password - Request a single-use reset link (anti-enumeration)
@@ -1067,7 +1060,7 @@ router.post('/reset-password', authResetLimiter, async (req, res) => {
         const user = await User.findOneAndUpdate({
           resetPasswordToken: hashPasswordResetToken(token),
           resetPasswordExpires: { $gt: Date.now() },
-          role: { $ne: 'superadmin' },
+          role: { $nin: ['superadmin', 'SUPER_ADMIN'] },
           isSuperAdmin: { $ne: true },
           email: { $nin: (process.env.SUPERADMIN_EMAILS || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean) }
         }, {
@@ -1308,8 +1301,7 @@ router.post('/onboarding', protect, async (req, res) => {
     );
 
     const freshUser = await User.findById(user._id);
-    const superEmails = (process.env.SUPERADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
-    const isSuperAdmin = Boolean(freshUser.isSuperAdmin || freshUser.role === 'superadmin' || superEmails.includes((freshUser.email || '').toLowerCase()));
+    const isSuperAdmin = isSuperAdminUser(freshUser);
 
     res.json({
       _id: freshUser._id,
