@@ -879,36 +879,14 @@ export default function LoginPage() {
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
               <KeyRound className="w-5 h-5 text-[#00a99d]" />
-              {forgotLinkSent ? "Check Your Email" : "Reset Your Password"}
+              Reset Your Password
             </DialogTitle>
-            {!forgotLinkSent && (
-              <DialogDescription className="text-xs text-slate-500">
-                Enter your registered email address to receive a secure password reset link.
-              </DialogDescription>
-            )}
+            <DialogDescription className="text-xs text-slate-500">
+              Enter your registered email address to receive a secure password reset link.
+            </DialogDescription>
           </DialogHeader>
 
-          {forgotLinkSent ? (
-            <div className="space-y-4 pt-3">
-              <p className="text-sm leading-6 text-slate-600">
-                If the address is registered, a reset link has been sent to <strong>{forgotEmail}</strong>. The link expires after 30 minutes.
-              </p>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setShowForgotDialog(false);
-                    resetForgotState();
-                  }}
-                  className="bg-[#00a99d] hover:bg-[#008f85] text-white text-xs font-semibold"
-                >
-                  Close
-                </Button>
-              </DialogFooter>
-            </div>
-          ) : (
-            <form onSubmit={handleForgotSubmit} className="space-y-4 pt-2">
+          <form onSubmit={handleForgotSubmit} className="space-y-4 pt-2">
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block" htmlFor="forgot-password-email">
                   Email Address

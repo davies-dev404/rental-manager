@@ -144,8 +144,16 @@ async function verifyTurnstile(token, reqIp) {
       body: formData
     });
     const outcome = await result.json();
+    if (!result.ok || !outcome?.success) {
+      console.warn('Cloudflare Turnstile verification failed:', {
+        status: result.status,
+        errorCodes: outcome?.['error-codes'] || [],
+        hostname: outcome?.hostname || null
+      });
+    }
     return Boolean(outcome?.success);
-  } catch {
+  } catch (err) {
+    console.warn('Cloudflare Turnstile verification request failed:', err.message);
     return false;
   }
 }

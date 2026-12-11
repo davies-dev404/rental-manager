@@ -29,7 +29,7 @@ All variables belong in `server/.env` (or Render / Vercel project dashboards). N
 - `SUPERADMIN_EMAILS`: Comma-separated Super Admin allowlist for Msimamizi portal access.
 - `MSIMAMIZI_BOOTSTRAP_SECRET`: Deployment-time one-time authorization secret (>= 16 characters in production) required to initiate and complete initial `SUPER_ADMIN` bootstrap when no Super Admin exists yet. Permanently disabled after bootstrap completion.
 - Msimamizi administrator emails must end in `@makaziflow.co.ke`. Create or migrate an administrator with `server/scripts/provisionSuperAdmin.js`; use `--current-email` when changing an existing account's email and provide a new password.
-- `CLOUDFLARE_TURNSTILE_SECRET_KEY`: Turnstile verification secret (fail-closed after repeated failed logins).
+- `CLOUDFLARE_TURNSTILE_SECRET_KEY`: Turnstile verification secret. It must match the widget configured by `VITE_CLOUDFLARE_TURNSTILE_SITE_KEY`, and the widget's allowed hostnames must include the deployed portal hostname (for example, `msimamizi.makaziflow.co.ke`).
 - `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SMS_SENDER`: Transactional email/SMS delivery.
 
 ## Reliability, Caching, Workers & Observability (Optional)

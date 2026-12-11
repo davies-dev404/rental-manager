@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { adminService } from "../services/adminService";
@@ -38,8 +38,9 @@ export default function AdminLogin() {
   const [forgotEmail, setForgotEmail] = useState("");
   const [useBootstrapSecret, setUseBootstrapSecret] = useState(false);
   const [bootstrapSecret, setBootstrapSecret] = useState("");
-  const [accessNotice, setAccessNotice] = useState("");
   const [isRequestingReset, setIsRequestingReset] = useState(false);
+  const accessRequestInFlightRef = useRef(false);
+  const [accessCaptchaKey, setAccessCaptchaKey] = useState(0);
   const [sessionNotice, setSessionNotice] = useState("");
 
   useEffect(() => {
@@ -125,8 +126,11 @@ export default function AdminLogin() {
 
   const handleForgotPassword = async (event) => {
     event.preventDefault();
+    // A Turnstile token is single-use. Guard synchronously against a fast
+    // double-submit while React is still rendering the disabled button.
+    if (accessRequestInFlightRef.current) return;
+    accessRequestInFlightRef.current = true;
     setIsRequestingReset(true);
-    setAccessNotice("");
     try {
       const result = await adminService.adminInitiateAccess({
         email: forgotEmail.trim(),
@@ -136,8 +140,8 @@ export default function AdminLogin() {
       const msg =
         result.message ||
         "If the address is registered or authorized for platform setup, verification instructions have been sent. The link expires after 30 minutes.";
-      setAccessNotice(msg);
       setBootstrapSecret("");
+      setShowForgotPassword(false);
       toast({
         title: "Check your administrator email",
         description: msg
@@ -146,6 +150,9 @@ export default function AdminLogin() {
       toast({ variant: "destructive", title: "Request failed", description: err.message || "Unable to process your request." });
     } finally {
       setIsRequestingReset(false);
+      accessRequestInFlightRef.current = false;
+      setTurnstileToken("");
+      setAccessCaptchaKey((key) => key + 1);
     }
   };
 
@@ -172,29 +179,6 @@ export default function AdminLogin() {
             </div>
           )}
           {!isOtpStep && showForgotPassword ? (
-            accessNotice ? (
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Check your email
-                  </h2>
-                  <p className="text-xs leading-5 text-slate-600 dark:text-slate-300">
-                    If <strong className="text-slate-900 dark:text-white">{maskEmail(forgotEmail)}</strong> is registered or authorized for platform setup, verification instructions have been sent. The link expires after 30 minutes.
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    setShowForgotPassword(false);
-                    setAccessNotice("");
-                    setBootstrapSecret("");
-                  }}
-                  className="w-full h-10 bg-[#0d2240] hover:bg-[#132d4a] text-white font-semibold text-sm cursor-pointer"
-                >
-                  Return to sign in
-                </Button>
-              </div>
-            ) : (
             <form onSubmit={handleForgotPassword} className="space-y-4">
               <div className="space-y-1.5">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -246,7 +230,7 @@ export default function AdminLogin() {
                 )}
               </div>
 
-              <CloudflareTurnstile onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />
+              <CloudflareTurnstile key={`admin-access-turnstile-${accessCaptchaKey}`} onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />
 
               <Button
                 type="submit"
@@ -260,7 +244,6 @@ export default function AdminLogin() {
                 type="button"
                 onClick={() => {
                   setShowForgotPassword(false);
-                  setAccessNotice("");
                   setBootstrapSecret("");
                 }}
                 className="w-full text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
@@ -268,7 +251,6 @@ export default function AdminLogin() {
                 Return to sign in
               </button>
             </form>
-            )
           ) : !isOtpStep ? (
             <form onSubmit={handleCredentialsSubmit} className="space-y-4">
               <div className="space-y-1.5">
@@ -326,7 +308,7 @@ export default function AdminLogin() {
                 type="button"
                 onClick={() => {
                   setForgotEmail(email.trim());
-                  setAccessNotice("");
+                  setTurnstileToken("");
                   setShowForgotPassword(true);
                 }}
                 className="w-full text-xs font-medium text-[#008f85] hover:underline cursor-pointer"
