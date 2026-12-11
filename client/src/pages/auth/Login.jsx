@@ -127,7 +127,6 @@ export default function LoginPage() {
   const [showForgotDialog, setShowForgotDialog] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [isForgotLoading, setIsForgotLoading] = useState(false);
-  const [forgotLinkSent, setForgotLinkSent] = useState(false);
 
   // Countdown timer for OTP
   useEffect(() => {
@@ -405,7 +404,6 @@ export default function LoginPage() {
   const resetForgotState = () => {
     setForgotEmail("");
     setIsForgotLoading(false);
-    setForgotLinkSent(false);
   };
 
   const handleForgotSubmit = async (e) => {
@@ -423,7 +421,8 @@ export default function LoginPage() {
     setIsForgotLoading(true);
     try {
       const res = await api.forgotPassword(cleanEmail);
-      setForgotLinkSent(true);
+      resetForgotState();
+      setShowForgotDialog(false);
       toast({
         title: "Check your email",
         description: res?.message || "If an account exists for that address, a password reset link has been sent."
@@ -885,27 +884,7 @@ export default function LoginPage() {
             </DialogDescription>
           </DialogHeader>
 
-          {forgotLinkSent ? (
-            <div className="space-y-4 pt-3">
-              <p className="text-sm leading-6 text-slate-600">
-                If the address is registered, a reset link has been sent to <strong>{forgotEmail}</strong>. The link expires after 30 minutes.
-              </p>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setShowForgotDialog(false);
-                    resetForgotState();
-                  }}
-                  className="bg-[#00a99d] hover:bg-[#008f85] text-white text-xs font-semibold"
-                >
-                  Close
-                </Button>
-              </DialogFooter>
-            </div>
-          ) : (
-            <form onSubmit={handleForgotSubmit} className="space-y-4 pt-2">
+          <form onSubmit={handleForgotSubmit} className="space-y-4 pt-2">
               <div>
                 <label className="text-xs font-semibold text-slate-700 mb-1 block" htmlFor="forgot-password-email">
                   Email Address
@@ -944,8 +923,7 @@ export default function LoginPage() {
                   Send Reset Link
                 </Button>
               </DialogFooter>
-            </form>
-          )}
+          </form>
         </DialogContent>
       </Dialog>
       </div>
