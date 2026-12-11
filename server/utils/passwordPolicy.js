@@ -33,15 +33,15 @@ const PASSWORD_POLICY = {
  * @param {string} password 
  * @returns {{ valid: boolean, errors: string[], message?: string }}
  */
-function validatePassword(password) {
+function validatePassword(password, { minLength = PASSWORD_POLICY.minLength } = {}) {
   const errors = [];
 
   if (!password || typeof password !== 'string') {
     return { valid: false, errors: ['Password is required'], message: 'Password is required' };
   }
 
-  if (password.length < PASSWORD_POLICY.minLength) {
-    errors.push(`Password must be at least ${PASSWORD_POLICY.minLength} characters long`);
+  if (password.length < minLength) {
+    errors.push(`Password must be at least ${minLength} characters long`);
   }
 
   if (password.length > PASSWORD_POLICY.maxLength) {

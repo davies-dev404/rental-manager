@@ -14,6 +14,7 @@ All variables belong in `server/.env` (or Render / Vercel project dashboards). N
 - `PUBLIC_APP_URL`: Public MakaziFlow origin for user password reset links in development. Production links always use `https://makaziflow.co.ke`.
 - `MSIMAMIZI_FRONTEND_URL`: Msimamizi origin for administrator reset links in development. Production links always use `https://msimamizi.makaziflow.co.ke`.
 - `CORS_EXTRA_ORIGINS`: Comma-separated extra allowed origins appended in production.
+- `VITE_CLOUDFLARE_TURNSTILE_SITE_KEY`: Public Turnstile site key used by the frontend build. Configure it in Vercel and allow `msimamizi.makaziflow.co.ke` in the matching Turnstile widget.
 
 ## Payment Gateways
 - `PAYMENT_DEFAULT_PROVIDER`: `pesapal`, `intasend`, or `pesaflow`.
@@ -27,10 +28,14 @@ All variables belong in `server/.env` (or Render / Vercel project dashboards). N
 
 ## Security & Notifications
 - `SUPERADMIN_EMAILS`: Comma-separated Super Admin allowlist for Msimamizi portal access.
-- `MSIMAMIZI_BOOTSTRAP_SECRET`: Deployment-time one-time authorization secret (>= 16 characters in production) required to initiate and complete initial `SUPER_ADMIN` bootstrap when no Super Admin exists yet. Permanently disabled after bootstrap completion.
+- `OWNER_EMAIL`: Exact official owner address authorized for first-time Msimamizi setup. Set this in Render to the same address included in `SUPERADMIN_EMAILS`; the server only issues the initial setup link to this address. If it is absent, first setup can use `SUPERADMIN_EMAILS` only when exactly one address is configured.
+- `OWNER_NAME` (optional): Display name assigned when first-time setup creates the Super Admin record.
 - Msimamizi administrator emails must end in `@makaziflow.co.ke`. Create or migrate an administrator with `server/scripts/provisionSuperAdmin.js`; use `--current-email` when changing an existing account's email and provide a new password.
-- `CLOUDFLARE_TURNSTILE_SECRET_KEY`: Turnstile verification secret. It must match the widget configured by `VITE_CLOUDFLARE_TURNSTILE_SITE_KEY`, and the widget's allowed hostnames must include the deployed portal hostname (for example, `msimamizi.makaziflow.co.ke`).
+- `CLOUDFLARE_TURNSTILE_SECRET_KEY`: Turnstile verification secret set in Render. It must be the secret for the widget configured by `VITE_CLOUDFLARE_TURNSTILE_SITE_KEY`; link requests fail closed if the server cannot verify the token.
+- `NO_REPLY_EMAIL` (optional): Verified sender address for setup and recovery messages; defaults to `no-reply@makaziflow.co.ke`.
 - `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SMS_SENDER`: Transactional email/SMS delivery.
+
+Remove `MSIMAMIZI_BOOTSTRAP_SECRET` from Render; the public setup flow no longer accepts or requires it. Password link emails use the existing configured mail delivery, expire after 30 minutes, and always point to `https://msimamizi.makaziflow.co.ke` in production.
 
 ## Reliability, Caching, Workers & Observability (Optional)
 - `REQUEST_TIMEOUT_MS`: Default HTTP timeout (`30000`).

@@ -111,7 +111,7 @@ function AdminPasswordResetRoute() {
 function AdminSetupRoute() {
   return (
     <ErrorBoundary>
-      <PasswordResetPage admin bootstrap />
+      <PasswordResetPage admin />
     </ErrorBoundary>
   );
 }

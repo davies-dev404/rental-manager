@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
 
 function resolvePasswordResetBaseUrl({ admin = false } = {}) {
-  const isProduction = process.env.NODE_ENV === 'production';
+  const isProduction = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER || process.env.VERCEL);
   if (isProduction) {
     return admin ? 'https://msimamizi.makaziflow.co.ke' : 'https://makaziflow.co.ke';
   }

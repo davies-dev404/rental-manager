@@ -60,48 +60,39 @@ export const adminService = {
     });
     return parseApiResponse(res, "Failed to resend OTP");
   },
-  adminForgotPassword: async (email) => {
-    const res = await smartFetch(`${API_URL}/admin/auth/forgot-password`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ email })
+  getAccessSetupStatus: async () => {
+    const res = await smartFetch(`${API_URL}/admin/auth/access-status`, {
+      method: "GET",
+      headers: { "Cache-Control": "no-cache" },
+      cache: "no-store",
+      credentials: "include"
     });
-    return parseApiResponse(res, "Unable to process the password reset request");
+    return parseApiResponse(res, "Unable to load sign-in options");
   },
-  adminInitiateAccess: async ({ email, bootstrapSecret = "", turnstileToken = "" }) => {
+  adminInitiateAccess: async ({ email, turnstileToken = "" }) => {
     const res = await smartFetch(`${API_URL}/admin/auth/initiate-access`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ email, bootstrapSecret, turnstileToken })
+      body: JSON.stringify({ email, turnstileToken })
     });
     return parseApiResponse(res, "Unable to process administrator verification request");
   },
-  adminVerifySetupToken: async ({ email, token }) => {
-    const res = await smartFetch(`${API_URL}/admin/auth/verify-setup-token`, {
+  adminVerifyAccessToken: async (token) => {
+    const res = await smartFetch(`${API_URL}/admin/auth/verify-access-token`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ email, token })
+      body: JSON.stringify({ token })
     });
-    return parseApiResponse(res, "Invalid or expired setup verification link");
+    return parseApiResponse(res, "This link is expired or has already been used. Request a new link to continue.");
   },
-  adminCompleteSetup: async ({ email, token, name, phone, password, confirmPassword, bootstrapSecret }) => {
-    const res = await smartFetch(`${API_URL}/admin/auth/complete-setup`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ email, token, name, phone, password, confirmPassword, bootstrapSecret })
-    });
-    return parseApiResponse(res, "Failed to initialize Super Admin account");
-  },
-  adminResetPassword: async (token, newPassword) => {
+  adminResetPassword: async (token, newPassword, confirmPassword) => {
     const res = await smartFetch(`${API_URL}/admin/auth/reset-password`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ token, newPassword })
+      body: JSON.stringify({ token, newPassword, confirmPassword })
     });
     return parseApiResponse(res, "Unable to reset the administrator password");
   },

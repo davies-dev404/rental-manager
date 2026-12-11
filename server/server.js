@@ -385,6 +385,7 @@ app.use('/api/activity-logs', require('./routes/activityLogRoutes'));
 app.use('/api/mpesa', require('./routes/mpesaRoutes'));
 app.use('/api/subscriptions', require('./routes/subscriptionRoutes'));
 app.use('/api/v2/payments', require('./routes/v2PaymentRoutes'));
+app.use('/api/admin/auth', require('./routes/adminAccessRecoveryRoutes'));
 app.use('/api/admin/auth', require('./routes/adminAuthRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/super-admin', require('./routes/superAdminRoutes'));

@@ -714,17 +714,17 @@ const getPasswordResetEmailBody = ({
         ? 'Initialize your Msimamizi Super Admin account'
         : invitation
         ? 'You are invited to Msimamizi'
-        : admin ? 'Reset your Msimamizi password' : 'Reset your MakaziFlow password';
+        : admin ? 'Set or reset your Msimamizi password' : 'Reset your MakaziFlow password';
     const safeInstruction = bootstrap
         ? 'Platform bootstrap authorization succeeded. Use the single-use verification link below to confirm your official email address, set your password, and create the initial MakaziFlow Super Admin account.'
         : invitation
         ? 'An existing Msimamizi administrator invited you to create an administrator account. Use the secure link below to set your password, then verify your first sign-in with an email OTP.'
         : admin
-        ? 'Use the secure link below to set a new administrator password. You will then verify your sign-in with an email OTP.'
+        ? 'Use the secure, single-use link below to set or reset your Msimamizi password.'
         : 'Use the secure link below to set a new password for your MakaziFlow account.';
     const safeButtonLabel = bootstrap
         ? 'Verify email and create Super Admin'
-        : invitation ? 'Accept invitation and set password' : 'Set a new password';
+        : invitation ? 'Accept invitation and set password' : admin ? 'Set or reset password' : 'Set a new password';
     const safeExpiryMessage = bootstrap
         ? 'This initial setup link expires in'
         : invitation

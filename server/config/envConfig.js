@@ -1,6 +1,7 @@
 const { validateSecurityConfig } = require('../middleware/securityMiddleware');
 const { getRedisUrl } = require('./redisClient');
 const logger = require('../utils/logger');
+const { isAllowedAdminEmail, normalizeAdminEmail } = require('../utils/adminEmailPolicy');
 
 function isValidUrlOptional(val) {
   if (!val) return true;
@@ -29,6 +30,11 @@ function validateEnvironment() {
     throw new Error(`FATAL CONFIG: FRONTEND_URL "${frontendUrl}" is not a valid HTTP/HTTPS URL.`);
   }
 
+  const ownerEmail = normalizeAdminEmail(process.env.OWNER_EMAIL);
+  if (ownerEmail && !isAllowedAdminEmail(ownerEmail)) {
+    throw new Error('FATAL CONFIG: OWNER_EMAIL must be an official @makaziflow.co.ke address.');
+  }
+
   const isProd = Boolean(
     process.env.NODE_ENV === 'production' ||
     process.env.RENDER ||
@@ -36,6 +42,13 @@ function validateEnvironment() {
   );
 
   if (isProd && process.env.NODE_ENV !== 'test') {
+    const fallbackOwnerCount = [...new Set((process.env.SUPERADMIN_EMAILS || '')
+      .split(',')
+      .map(normalizeAdminEmail)
+      .filter(isAllowedAdminEmail))].length;
+    if (!ownerEmail && fallbackOwnerCount !== 1) {
+      logger.warn('OWNER_EMAIL is not configured; first-time Msimamizi password setup cannot issue an owner link.');
+    }
     if (!getRedisUrl()) {
       logger.warn('REDIS_URL not configured; running with graceful in-memory/MongoDB fallbacks.');
     }
