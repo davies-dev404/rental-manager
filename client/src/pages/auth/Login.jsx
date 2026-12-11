@@ -18,6 +18,7 @@ import SEO from "@/components/SEO";
 import MaintenanceBanner from "@/components/MaintenanceBanner";
 import { getFlagUrl } from "@/components/public/CountryPhoneInput";
 import { BUSINESS_CONTACT } from "@/config/business";
+import { maskEmail } from "@/lib/maskEmail";
 
 const SIGNUP_COUNTRIES = [
   { dial: "+254", code: "KE", name: "Kenya" },
@@ -463,13 +464,14 @@ export default function LoginPage() {
             <ShieldCheck className="w-6 h-6" />
           </div>
 
-          <h2 className="text-base font-semibold text-slate-900 mb-1">
-            Two-Factor Verification
+          <h2 className="text-lg font-bold text-slate-900 mb-1.5">
+            Verify it&apos;s you
           </h2>
-          <p className="text-xs text-slate-500 text-center mb-6 max-w-xs leading-relaxed">
-            We sent a 6-digit verification code to{" "}
-            <span className="font-semibold text-slate-800 break-all">{otpEmail}</span>.
-            Please enter it below to sign in.
+          <p className="text-xs text-slate-500 text-center mb-1 max-w-xs leading-relaxed">
+            For your security we sent a 6-digit login code to
+          </p>
+          <p className="text-sm font-bold text-slate-900 mb-6 break-all text-center">
+            {maskEmail(otpEmail)}
           </p>
 
           {/* OTP Form */}
@@ -878,17 +880,20 @@ export default function LoginPage() {
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
               <KeyRound className="w-5 h-5 text-[#00a99d]" />
-              Reset Your Password
+              {forgotLinkSent ? "Check Your Email" : "Reset Your Password"}
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              Enter your registered email address. If an account exists, we will send a secure password reset link.
-            </DialogDescription>
+            {!forgotLinkSent && (
+              <DialogDescription className="text-xs text-slate-500">
+                Enter your registered email address to receive a secure password reset link.
+              </DialogDescription>
+            )}
           </DialogHeader>
 
           {forgotLinkSent ? (
-            <div className="space-y-4 pt-3">
+            <div className="space-y-4 pt-2">
               <p className="text-sm leading-6 text-slate-600">
-                If the address is registered, a reset link has been sent to <strong>{forgotEmail}</strong>. The link expires after 30 minutes.
+                If an account is registered for{" "}
+                <strong className="text-slate-900">{maskEmail(forgotEmail)}</strong>, a reset link has been sent. The link expires after 30 minutes.
               </p>
               <DialogFooter>
                 <Button

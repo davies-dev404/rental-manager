@@ -6,6 +6,7 @@ import { adminHref } from "../utils/msimamiziMode";
 import { useToast } from "@/hooks/use-toast";
 import DwelloLogo from "@/components/DwelloLogo";
 import CloudflareTurnstile from "@/components/auth/CloudflareTurnstile";
+import { maskEmail } from "@/lib/maskEmail";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -171,6 +172,29 @@ export default function AdminLogin() {
             </div>
           )}
           {!isOtpStep && showForgotPassword ? (
+            accessNotice ? (
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Check your email
+                  </h2>
+                  <p className="text-xs leading-5 text-slate-600 dark:text-slate-300">
+                    If <strong className="text-slate-900 dark:text-white">{maskEmail(forgotEmail)}</strong> is registered or authorized for platform setup, verification instructions have been sent. The link expires after 30 minutes.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setShowForgotPassword(false);
+                    setAccessNotice("");
+                    setBootstrapSecret("");
+                  }}
+                  className="w-full h-10 bg-[#0d2240] hover:bg-[#132d4a] text-white font-semibold text-sm cursor-pointer"
+                >
+                  Return to sign in
+                </Button>
+              </div>
+            ) : (
             <form onSubmit={handleForgotPassword} className="space-y-4">
               <div className="space-y-1.5">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -179,11 +203,6 @@ export default function AdminLogin() {
                 <p className="text-xs leading-5 text-slate-500">
                   Submit your official @makaziflow.co.ke email for password recovery, or provide the one-time deployment bootstrap secret for first-time Super Admin initialization.
                 </p>
-                {accessNotice && (
-                  <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs leading-5">
-                    {accessNotice}
-                  </div>
-                )}
                 <Label htmlFor="msimamizi-reset-email" className="text-xs font-semibold">Official Administrator Email</Label>
                 <Input
                   id="msimamizi-reset-email"
@@ -249,6 +268,7 @@ export default function AdminLogin() {
                 Return to sign in
               </button>
             </form>
+            )
           ) : !isOtpStep ? (
             <form onSubmit={handleCredentialsSubmit} className="space-y-4">
               <div className="space-y-1.5">
@@ -320,9 +340,12 @@ export default function AdminLogin() {
                 <div className="w-10 h-10 rounded-full bg-[#00a99d]/15 text-[#00a99d] flex items-center justify-center mx-auto">
                   <KeyRound className="w-5 h-5" />
                 </div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">Two-Factor OTP Required</h2>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">Verify it&apos;s you</h2>
                 <p className="text-xs text-slate-500">
-                  Enter the 6-digit verification code dispatched to <strong>{otpEmail}</strong>.
+                  For your security we sent a 6-digit login code to
+                </p>
+                <p className="text-sm font-bold text-slate-900 dark:text-white break-all">
+                  {maskEmail(otpEmail)}
                 </p>
               </div>
 
