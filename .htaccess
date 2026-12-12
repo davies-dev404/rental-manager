@@ -3,6 +3,9 @@
   RewriteEngine On
   RewriteBase /
 
+  # Allow cPanel AutoSSL / ACME verification over HTTP without redirecting
+  RewriteRule ^\.well-known/ - [L]
+
   # Redirect HTTP to HTTPS
   RewriteCond %{HTTPS} !=on
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
