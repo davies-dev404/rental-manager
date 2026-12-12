@@ -3,10 +3,9 @@ deployment:
   tasks:
     # -------------------------------------------------------------
     # MakaziFlow cPanel Git Deployment Configuration
-    # Deploys to the makaziflow.co.ke folder
-    # (Never overwrite main public_html if it belongs to another domain)
+    # Deploys to /public_html (shared Document Root for makaziflow.co.ke & msimamizi.makaziflow.co.ke)
     # -------------------------------------------------------------
-    - export DEPLOYPATH=${DEPLOYPATH:-/home/$(whoami)/makaziflow.co.ke/}
+    - export DEPLOYPATH=${DEPLOYPATH:-/home/$(whoami)/public_html/}
     - /bin/mkdir -p $DEPLOYPATH
     - /bin/cp -a client/dist/. $DEPLOYPATH
     - /bin/cp client/public/.htaccess $DEPLOYPATH 2>/dev/null || true
