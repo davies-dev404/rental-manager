@@ -63,7 +63,6 @@ export const adminService = {
   getAccessSetupStatus: async () => {
     const res = await smartFetch(`${API_URL}/admin/auth/access-status`, {
       method: "GET",
-      headers: { "Cache-Control": "no-cache" },
       cache: "no-store",
       credentials: "include"
     });
