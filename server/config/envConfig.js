@@ -32,7 +32,7 @@ function validateEnvironment() {
 
   const ownerEmail = normalizeAdminEmail(process.env.OWNER_EMAIL);
   if (ownerEmail && !isAllowedAdminEmail(ownerEmail)) {
-    throw new Error('FATAL CONFIG: OWNER_EMAIL must be an official @makaziflow.co.ke address.');
+    throw new Error('FATAL CONFIG: OWNER_EMAIL must be a valid email address.');
   }
 
   const isProd = Boolean(

@@ -18,6 +18,20 @@ assert.strictEqual(isAllowedAdminEmail('owner@notmakaziflow.co.ke'), false);
 assert.strictEqual(isAllowedAdminEmail('owner@makaziflow.co.ke.attacker.test'), false);
 assert.strictEqual(isAllowedAdminEmail('owner@makaziflow.test'), false);
 
+const originalAdminEnv = {
+  OWNER_EMAIL: process.env.OWNER_EMAIL,
+  SUPERADMIN_EMAILS: process.env.SUPERADMIN_EMAILS
+};
+process.env.OWNER_EMAIL = 'external.owner@gmail.com';
+process.env.SUPERADMIN_EMAILS = 'backup.admin@outlook.com';
+assert.strictEqual(isAllowedAdminEmail('external.owner@gmail.com'), true);
+assert.strictEqual(isAllowedAdminEmail('backup.admin@outlook.com'), true);
+assert.strictEqual(isAllowedAdminEmail('unlisted@gmail.com'), false);
+for (const [key, value] of Object.entries(originalAdminEnv)) {
+  if (value === undefined) delete process.env[key];
+  else process.env[key] = value;
+}
+
 const firstToken = createPasswordResetToken();
 const secondToken = createPasswordResetToken();
 assert.notStrictEqual(firstToken.token, secondToken.token);
