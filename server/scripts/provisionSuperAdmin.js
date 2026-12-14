@@ -15,7 +15,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const AdminLog = require('../models/AdminLog');
 const { validatePassword } = require('../utils/passwordPolicy');
-const { ADMIN_EMAIL_SUFFIX, normalizeAdminEmail, isAllowedAdminEmail } = require('../utils/adminEmailPolicy');
+const { normalizeAdminEmail } = require('../utils/adminEmailPolicy');
 
 function parseArgs(argv) {
   const args = {};
@@ -43,8 +43,8 @@ async function run() {
     console.error('❌ Missing --email or SUPERADMIN_EMAIL');
     process.exit(1);
   }
-  if (!isAllowedAdminEmail(email)) {
-    console.error(`❌ Superadmin email must be a valid address ending in ${ADMIN_EMAIL_SUFFIX}.`);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    console.error('❌ --email must be a valid email address.');
     process.exit(1);
   }
   if (currentEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(currentEmail)) {
