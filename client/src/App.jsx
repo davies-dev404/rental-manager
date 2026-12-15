@@ -55,6 +55,7 @@ import UnitsPage from "@/pages/properties/UnitsPage";
 import StatementsPage from "@/pages/reports/StatementsPage";
 import InsightsPage from "@/pages/reports/InsightsPage";
 import BillingDashboardPage from "@/pages/billing";
+import SmsTopupPage from "@/pages/communication/SmsTopupPage";
 import { isMsimamiziHost, isLocalDevHost } from "@/admin/utils/msimamiziMode";
 import AdminLogin from "@/admin/pages/AdminLogin";
 import AdminLayout from "@/admin/layouts/AdminLayout";
@@ -326,6 +327,9 @@ function LegacyRouter() {
     </Route>
     <Route path="/billing">
       {() => <PrivateRoute component={BillingDashboardPage} />}
+    </Route>
+    <Route path="/sms-topup">
+      {() => <PrivateRoute component={SmsTopupPage} />}
     </Route>
 
     <Route component={NotFound} />

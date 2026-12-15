@@ -230,7 +230,7 @@ export default function Dashboard() {
           <div className="h-4 w-48 bg-slate-100 dark:bg-slate-800 rounded animate-pulse" />
         ) : properties.length === 0 ? (
           <button 
-            onClick={() => openModal("add_property")}
+            onClick={() => setLocation("/properties?action=add")}
             className="flex items-center justify-between w-full text-left font-medium text-blue-600 hover:text-blue-700 cursor-pointer"
           >
             <span>No properties yet — click here to add your first property</span>
@@ -254,7 +254,7 @@ export default function Dashboard() {
               </select>
             </div>
             <button
-              onClick={() => openModal("add_property")}
+              onClick={() => setLocation("/properties?action=add")}
               className="text-xs text-blue-600 hover:underline font-medium cursor-pointer"
             >
               + Add Property
@@ -274,10 +274,10 @@ export default function Dashboard() {
               {onboardingPercent < 100 && (
                 <button
                   onClick={() => {
-                    if (!hasProperties) openModal("add_property");
-                    else if (!hasUnits) openModal("add_unit");
-                    else if (!hasTenants) openModal("add_tenant");
-                    else openModal("record_payment");
+                    if (!hasProperties) setLocation("/properties?action=add");
+                    else if (!hasUnits) setLocation("/units?action=add");
+                    else if (!hasTenants) setLocation("/tenants?action=add");
+                    else setLocation("/financials/payments");
                   }}
                   className="text-xs text-blue-600 hover:underline font-medium cursor-pointer"
                 >
@@ -348,7 +348,7 @@ export default function Dashboard() {
                   View Details
                 </button>
                 <button
-                  onClick={() => openModal("send_reminders")}
+                  onClick={() => setLocation("/communication")}
                   className="px-4 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 border border-blue-500/50 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-md transition cursor-pointer w-full text-center"
                 >
                   Send Reminders
@@ -513,7 +513,7 @@ export default function Dashboard() {
               {/* Right button */}
               <div>
                 <button
-                  onClick={() => openModal("record_payment")}
+                  onClick={() => setLocation("/financials/payments")}
                   className="px-4 py-2 text-xs font-medium text-blue-600 dark:text-blue-400 border border-blue-500/50 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-md transition cursor-pointer text-center"
                 >
                   Record Payments
@@ -709,7 +709,7 @@ export default function Dashboard() {
                         </td>
                         <td className="py-3 text-center">
                           <button
-                            onClick={() => openModal("remind_tenant", tenant)}
+                            onClick={() => setLocation("/communication")}
                             className="px-3.5 py-1 text-[11px] font-medium text-blue-600 dark:text-blue-400 border border-blue-500/40 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-full transition cursor-pointer"
                           >
                             Remind
@@ -766,7 +766,7 @@ export default function Dashboard() {
                 Bulk Add Invoices
               </button>
               <button
-                onClick={() => openModal("upload_bank_statement")}
+                onClick={() => setLocation("/financials/payments")}
                 className="py-2.5 px-3 font-medium text-blue-600 dark:text-blue-400 border border-blue-500/40 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-lg transition cursor-pointer text-center"
               >
                 Upload Bank Statement
@@ -812,7 +812,7 @@ export default function Dashboard() {
               </button>
 
               <button
-                onClick={() => openModal("send_message")}
+                onClick={() => setLocation("/communication")}
                 className="py-2.5 px-3 font-medium text-blue-600 dark:text-blue-400 border border-blue-500/40 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-lg transition cursor-pointer text-center"
               >
                 Send Message
@@ -926,7 +926,7 @@ export default function Dashboard() {
 
               <div>
                 <button
-                  onClick={() => openModal("buy_sms")}
+                  onClick={() => setLocation("/sms-topup")}
                   className="px-4 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 border border-blue-500/50 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-md transition cursor-pointer"
                 >
                   Buy SMS
