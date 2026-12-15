@@ -82,6 +82,8 @@ import AdminSettings from "@/admin/pages/AdminSettings";
 import AdminActivityLogs from "@/admin/pages/AdminActivityLogs";
 import AdminSystemHealth from "@/admin/pages/AdminSystemHealth";
 import AdminTeamRoles from "@/admin/pages/AdminTeamRoles";
+import AdminWallets from "@/admin/pages/AdminWallets";
+import AdminBroadcasts from "@/admin/pages/AdminBroadcasts";
 
 function AdminRoute({ component: Component }) {
   return (
@@ -166,6 +168,8 @@ function renderMsimamiziRoutes(prefix = "") {
     <Route key={`${prefix}-settings`} path={p("/settings")}>{() => <AdminRoute component={AdminSettings} />}</Route>,
     <Route key={`${prefix}-system-health`} path={p("/system-health")}>{() => <AdminRoute component={AdminSystemHealth} />}</Route>,
     <Route key={`${prefix}-team`} path={p("/team")}>{() => <AdminRoute component={AdminTeamRoles} />}</Route>,
+    <Route key={`${prefix}-wallets`} path={p("/wallets")}>{() => <AdminRoute component={AdminWallets} />}</Route>,
+    <Route key={`${prefix}-broadcasts`} path={p("/broadcasts")}>{() => <AdminRoute component={AdminBroadcasts} />}</Route>,
     <Route key={`${prefix}-activity`} path={p("/activity")}>{() => <AdminRoute component={AdminActivityLogs} />}</Route>
   ];
 }

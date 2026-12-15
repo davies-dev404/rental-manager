@@ -849,5 +849,56 @@ export const adminService = {
       credentials: "include"
     });
     return parseApiResponse(res, "Failed to end portal impersonation");
+  },
+
+  // SMS/WhatsApp Credit Wallets, Daraja Verification & Broadcasts
+  getWalletsAndGateways: async (params = {}) => {
+    const res = await smartFetch(`${API_URL}/admin/wallets${buildQueryString(params)}`, {
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to load wallets and gateways");
+  },
+  creditWallet: async (landlordId, payload) => {
+    const res = await smartFetch(`${API_URL}/admin/wallets/${landlordId}/credit`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to credit wallet");
+  },
+  savePaymentConfig: async (landlordId, payload) => {
+    const res = await smartFetch(`${API_URL}/admin/payment-configs/${landlordId}`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to save payment configuration");
+  },
+  testDarajaConnection: async (landlordId) => {
+    const res = await smartFetch(`${API_URL}/admin/payment-configs/${landlordId}/test-daraja`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Daraja connection test failed");
+  },
+  getBroadcastHistory: async () => {
+    const res = await smartFetch(`${API_URL}/admin/broadcasts`, {
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to load broadcast history");
+  },
+  sendBroadcast: async (payload) => {
+    const res = await smartFetch(`${API_URL}/admin/broadcasts`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to send broadcast");
   }
 };

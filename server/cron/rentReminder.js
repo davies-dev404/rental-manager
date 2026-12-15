@@ -123,18 +123,36 @@ async function sendNotification(tenant, reminder, settings) {
 
     if (notifications.sms === true && tenant.phone) {
       const sendSMS = require('../utils/sendSMS');
-      await sendSMS({
+      const smsRes = await sendSMS({
         phone: tenant.phone,
         message: `${reminder.title}: ${reminder.description || ''} - Rental Management`
       });
+      if (smsRes?.success !== false && tenant.landlordId) {
+        const { deductCommunicationCredit } = require('../services/walletService');
+        await deductCommunicationCredit({
+          landlordId: tenant.landlordId,
+          channel: 'sms',
+          referenceId: reminder._id,
+          note: `Rent reminder SMS to ${tenant.name || tenant.phone}`
+        }).catch(() => {});
+      }
     }
 
     if (notifications.whatsapp === true && tenant.phone) {
       const sendWhatsApp = require('../utils/sendWhatsApp');
-      await sendWhatsApp({
+      const waRes = await sendWhatsApp({
         phone: tenant.phone,
         message: `*${reminder.title}*\n\n${reminder.description || ''}\n\n_Rental Management_`
       });
+      if (waRes?.success !== false && tenant.landlordId) {
+        const { deductCommunicationCredit } = require('../services/walletService');
+        await deductCommunicationCredit({
+          landlordId: tenant.landlordId,
+          channel: 'whatsapp',
+          referenceId: reminder._id,
+          note: `Rent reminder WhatsApp to ${tenant.name || tenant.phone}`
+        }).catch(() => {});
+      }
     }
   } catch (err) {
     logger.warn('reminder_notification_failed', { tenantId: String(tenant._id), error: err.message });

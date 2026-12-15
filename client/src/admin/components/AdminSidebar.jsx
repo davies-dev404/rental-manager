@@ -24,7 +24,9 @@ import {
   UsersRound,
   MessageSquareText,
   PlusCircle,
-  AlertTriangle
+  AlertTriangle,
+  Wallet,
+  Megaphone
 } from "lucide-react";
 
 export const ADMIN_NAV_GROUPS = [
@@ -56,14 +58,16 @@ export const ADMIN_NAV_GROUPS = [
           { id: "reconciliation", label: "Discrepancies", path: "/payments?tab=reconciliation", icon: AlertTriangle },
           { id: "reports", label: "Reports & Exports", path: "/reports", icon: BarChart3 }
         ]
-      }
+      },
+      { id: "wallets", label: "SMS & API Wallets", path: "/wallets", icon: Wallet }
     ]
   },
   {
     group: "Support & Outreach",
     items: [
       { id: "support", label: "Contacts & Support", path: "/support", icon: LifeBuoy },
-      { id: "support-log", label: "Support Activity Log", path: "/support/log", icon: MessageSquareText }
+      { id: "support-log", label: "Support Activity Log", path: "/support/log", icon: MessageSquareText },
+      { id: "broadcasts", label: "Broadcasts", path: "/broadcasts", icon: Megaphone }
     ]
   },
   {
