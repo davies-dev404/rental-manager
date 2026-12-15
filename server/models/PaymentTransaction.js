@@ -30,7 +30,7 @@ const paymentTransactionSchema = new mongoose.Schema({
   paymentMethodDetail: { type: String, default: '' },
   paymentCategory: {
     type: String,
-    enum: ['subscription', 'unit_upgrade', 'subscription_renewal', 'rent', 'water', 'electricity', 'service_charge', 'penalty', 'deposit', 'combined'],
+    enum: ['subscription', 'unit_upgrade', 'subscription_renewal', 'sms_topup', 'rent', 'water', 'electricity', 'service_charge', 'penalty', 'deposit', 'combined'],
     required: true,
     index: true
   },

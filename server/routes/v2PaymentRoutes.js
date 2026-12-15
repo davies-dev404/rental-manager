@@ -1249,4 +1249,79 @@ router.post('/paybill/:transactionId/confirm', protect, admin, validateObjectId(
   }
 });
 
+const SMS_PACKAGES = {
+  '500': { id: '500', label: '500 SMS', units: 500, amount: 1000 },
+  '1000': { id: '1000', label: '1,000 SMS', units: 1000, amount: 1800 },
+  '5000': { id: '5000', label: '5,000 SMS', units: 5000, amount: 7500 }
+};
+
+// @desc    Get landlord SMS wallet balance and recent topups
+// @route   GET /api/v2/payments/sms-wallet
+// @access  Private
+router.get('/sms-wallet', protect, async (req, res) => {
+  try {
+    const landlordId = req.user.organizationOwner || req.user._id || req.user.id;
+    const CommunicationWallet = require('../models/CommunicationWallet');
+    const WalletLedger = require('../models/WalletLedger');
+    const [wallet, ledger] = await Promise.all([
+      CommunicationWallet.findOne({ landlordId }).lean(),
+      WalletLedger.find({ landlordId, channel: 'sms' }).sort({ createdAt: -1 }).limit(15).lean()
+    ]);
+    return res.json({
+      smsBalance: wallet?.smsBalance || 0,
+      whatsappBalance: wallet?.whatsappBalance || 0,
+      lowBalanceThreshold: wallet?.lowBalanceThreshold ?? 25,
+      ledger
+    });
+  } catch (err) {
+    return res.status(500).json({ message: 'Failed to load SMS wallet' });
+  }
+});
+
+// @desc    Initiate Pesapal checkout for SMS credit topup
+// @route   POST /api/v2/payments/sms-topup
+// @access  Private
+router.post('/sms-topup', protect, paymentCheckoutLimiter, async (req, res) => {
+  try {
+    const landlordId = req.user.organizationOwner || req.user._id || req.user.id;
+    const pkg = SMS_PACKAGES[String(req.body?.packageId || '1000')];
+    if (!pkg) {
+      return res.status(400).json({ message: 'Invalid SMS package selected.' });
+    }
+    const phone = String(req.body?.phone || req.user.phone || '').trim();
+    const frontendOrigin = process.env.NODE_ENV === 'production'
+      ? 'https://makaziflow.co.ke'
+      : (req.headers.origin || process.env.FRONTEND_URL || 'http://localhost:5173');
+
+    const result = await PaymentService.initiatePayment({
+      landlordId,
+      provider: 'pesapal',
+      paymentChannel: 'hosted_checkout',
+      paymentCategory: 'sms_topup',
+      amount: pkg.amount,
+      currency: 'KES',
+      phone,
+      email: req.user.email,
+      description: `MakaziFlow ${pkg.label} Credit Bundle`,
+      callbackUrl: `${frontendOrigin.replace(/\/$/, '')}/sms-topup?status=callback`,
+      metadata: {
+        packageId: pkg.id,
+        units: pkg.units,
+        initiatedBy: String(req.user._id || req.user.id)
+      }
+    });
+
+    return res.json({
+      success: true,
+      checkoutUrl: result.checkoutUrl || result.redirectUrl || '',
+      transactionId: result.transaction?._id,
+      trackingId: result.trackingId || result.transaction?.trackingId || '',
+      internalTransactionId: result.transaction?.internalTransactionId || ''
+    });
+  } catch (err) {
+    console.error('Pesapal SMS topup initiation error:', err);
+    return res.status(400).json({ message: err.message || 'Unable to initiate Pesapal checkout' });
+  }
+});
+
 module.exports = router;

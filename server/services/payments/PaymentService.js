@@ -638,7 +638,27 @@ class PaymentService {
         }
       }
 
-      if (isSubCategory && transaction.subscriptionId) {
+      if (transaction.paymentCategory === 'sms_topup' && transaction.landlordId) {
+        const CommunicationWallet = require('../../models/CommunicationWallet');
+        const WalletLedger = require('../../models/WalletLedger');
+        const units = Math.max(1, Number(transaction.metadata?.units || 0));
+        if (units > 0) {
+          const wallet = await CommunicationWallet.findOneAndUpdate(
+            { landlordId: transaction.landlordId },
+            { $inc: { smsBalance: units }, $setOnInsert: { landlordId: transaction.landlordId, lowBalanceThreshold: 25 } },
+            { upsert: true, returnDocument: 'after', ...sOpt }
+          );
+          await WalletLedger.create([{
+            walletId: wallet._id,
+            landlordId: transaction.landlordId,
+            type: 'topup',
+            channel: 'sms',
+            units,
+            referenceId: transaction.providerReference || transaction.internalTransactionId,
+            note: `Pesapal SMS bundle topup (${units} SMS)`
+          }], sOpt);
+        }
+      } else if (isSubCategory && transaction.subscriptionId) {
         // SaaS Subscription Activation / Upgrade / Renewal
         activationResult = await activatePaidSubscription({
           subscriptionId: transaction.subscriptionId,
