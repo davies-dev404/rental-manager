@@ -117,13 +117,26 @@ async function run() {
     const adminReset = await fetch(`${baseUrl}/api/admin/auth/reset-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: adminResetToken, newPassword: 'Updated#AdminPassword789' })
+      body: JSON.stringify({
+        token: adminResetToken,
+        newPassword: 'Updated#AdminPassword789',
+        confirmPassword: 'Updated#AdminPassword789'
+      })
     });
     assert.strictEqual(adminReset.status, 200);
     const adminResetResult = await adminReset.json();
-    assert.strictEqual(adminResetResult.requiresOTP, true);
-    assert.strictEqual(adminResetResult.emailSent, true);
+    assert.strictEqual(adminResetResult.success, true);
     assert.strictEqual(await (await User.findById(administrator._id)).matchPassword('Updated#AdminPassword789'), true);
+
+    const adminLoginAfterReset = await fetch(`${baseUrl}/api/admin/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: administrator.email, password: 'Updated#AdminPassword789' })
+    });
+    assert.strictEqual(adminLoginAfterReset.status, 200);
+    const adminLoginResult = await adminLoginAfterReset.json();
+    assert.strictEqual(adminLoginResult.requiresOTP, true);
+    assert.strictEqual(adminLoginResult.emailSent, true);
 
     const otpEmail = sentEmails.filter((item) => item.email === administrator.email).at(-1)?.message || '';
     const otp = [...otpEmail.matchAll(/<div[^>]*>\s*(\d)\s*<\/div>/g)].map((match) => match[1]).join('');

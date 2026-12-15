@@ -5,7 +5,7 @@ process.env.NODE_ENV = 'test';
 process.env.MONGODB_URI = 'mongodb://127.0.0.1:27017/rental_manager_superadmin_auth_test';
 process.env.MONGODB_DEV_URI = 'mongodb://127.0.0.1:27017/rental_manager_superadmin_auth_test';
 process.env.JWT_SECRET = 'super_admin_bootstrap_test_jwt_secret_2026';
-process.env.MSIMAMIZI_BOOTSTRAP_SECRET = 'Bootstrap-Auth-Secret-2026-Strong!';
+process.env.OWNER_EMAIL = 'chief.admin@makaziflow.co.ke';
 
 const assert = require('assert');
 const crypto = require('crypto');
@@ -91,77 +91,63 @@ async function runTests() {
     assert.strictEqual(orgOwner.role, 'admin');
     assert.strictEqual(orgOwner.isSuperAdmin, false);
 
-    // 2. Unauthenticated bootstrap without valid secret must NOT issue setup token & must not enumerate
-    const noSecretRes = await fetch(`${baseUrl}/api/admin/auth/initiate-access`, {
+    // 2. Non-owner email must NOT issue setup token & must not enumerate
+    const nonOwnerRes = await fetch(`${baseUrl}/api/admin/auth/initiate-access`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: superEmail, bootstrapSecret: 'wrong-secret' })
+      body: JSON.stringify({ email: 'second.attacker@makaziflow.co.ke' })
     });
-    assert.strictEqual(noSecretRes.status, 200);
-    const noSecretBody = await noSecretRes.json();
+    assert.strictEqual(nonOwnerRes.status, 200);
+    const nonOwnerBody = await nonOwnerRes.json();
 
     const bootstrapAfterBad = await SuperAdminBootstrap.findOne({ key: 'msimamizi_bootstrap' }).lean();
-    assert.ok(!bootstrapAfterBad?.setupTokenHash, 'Invalid bootstrap secret must never issue setup token');
+    assert.ok(!bootstrapAfterBad?.setupTokenHash, 'Non-owner email must never issue setup token');
 
-    // 3. Valid deployment bootstrap secret initiates official email verification
+    // 3. Configured OWNER_EMAIL initiates first-time setup link
     const initRes = await fetch(`${baseUrl}/api/admin/auth/initiate-access`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: superEmail,
-        bootstrapSecret: process.env.MSIMAMIZI_BOOTSTRAP_SECRET
-      })
+      body: JSON.stringify({ email: superEmail })
     });
     assert.strictEqual(initRes.status, 200);
     const initBody = await initRes.json();
-    assert.strictEqual(initBody.message, noSecretBody.message, 'Responses must remain anti-enumeration identical');
+    assert.strictEqual(initBody.message, nonOwnerBody.message, 'Responses must remain anti-enumeration identical');
 
     const rawSetupToken = extractTokenFromEmail(superEmail);
 
-    const verifyBadSetup = await fetch(`${baseUrl}/api/admin/auth/verify-setup-token`, {
+    const verifyBadSetup = await fetch(`${baseUrl}/api/admin/auth/verify-access-token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: superEmail, token: 'invalid-token' })
+      body: JSON.stringify({ token: 'invalid-token' })
     });
     assert.strictEqual(verifyBadSetup.status, 400);
 
-    const verifyGoodSetup = await fetch(`${baseUrl}/api/admin/auth/verify-setup-token`, {
+    const verifyGoodSetup = await fetch(`${baseUrl}/api/admin/auth/verify-access-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: rawSetupToken })
+    });
+    assert.strictEqual(verifyGoodSetup.status, 200);
+
+    // Retired complete-setup endpoint must return 410
+    const retiredCompleteSetup = await fetch(`${baseUrl}/api/admin/auth/complete-setup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: superEmail, token: rawSetupToken })
     });
-    assert.strictEqual(verifyGoodSetup.status, 200);
+    assert.strictEqual(retiredCompleteSetup.status, 410);
 
-    // Reject wrong bootstrap secret at completion
-    const badSecretComplete = await fetch(`${baseUrl}/api/admin/auth/complete-setup`, {
+    // Complete initial setup via /reset-password
+    const completeSetupRes = await fetch(`${baseUrl}/api/admin/auth/reset-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: superEmail,
         token: rawSetupToken,
-        name: 'Platform Owner',
-        password: 'InitialSuper#Password2026',
-        confirmPassword: 'InitialSuper#Password2026',
-        bootstrapSecret: 'wrong-secret'
+        newPassword: 'InitialSuper#Password2026',
+        confirmPassword: 'InitialSuper#Password2026'
       })
     });
-    assert.strictEqual(badSecretComplete.status, 403);
-
-    // Complete initial bootstrap
-    const completeSetupRes = await fetch(`${baseUrl}/api/admin/auth/complete-setup`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: superEmail,
-        token: rawSetupToken,
-        name: 'Platform Owner',
-        phone: '+254790264792',
-        password: 'InitialSuper#Password2026',
-        confirmPassword: 'InitialSuper#Password2026',
-        bootstrapSecret: process.env.MSIMAMIZI_BOOTSTRAP_SECRET
-      })
-    });
-    assert.strictEqual(completeSetupRes.status, 201);
+    assert.strictEqual(completeSetupRes.status, 200);
 
     const superUser = await User.findOne({ email: superEmail });
     assert.ok(superUser);
@@ -170,28 +156,22 @@ async function runTests() {
     assert.strictEqual(superUser.isVerified, true);
     assert.ok(await bcrypt.compare('InitialSuper#Password2026', superUser.password));
 
-    // Reusing setup token or attempting second bootstrap must fail permanently
-    const reuseSetupRes = await fetch(`${baseUrl}/api/admin/auth/complete-setup`, {
+    // Reusing setup token must fail
+    const reuseSetupRes = await fetch(`${baseUrl}/api/admin/auth/reset-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: superEmail,
         token: rawSetupToken,
-        name: 'Duplicate',
-        password: 'InitialSuper#Password2026',
-        confirmPassword: 'InitialSuper#Password2026',
-        bootstrapSecret: process.env.MSIMAMIZI_BOOTSTRAP_SECRET
+        newPassword: 'InitialSuper#Password2026',
+        confirmPassword: 'InitialSuper#Password2026'
       })
     });
-    assert.strictEqual(reuseSetupRes.status, 403);
+    assert.strictEqual(reuseSetupRes.status, 400);
 
     const secondInitRes = await fetch(`${baseUrl}/api/admin/auth/initiate-access`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: 'second.attacker@makaziflow.co.ke',
-        bootstrapSecret: process.env.MSIMAMIZI_BOOTSTRAP_SECRET
-      })
+      body: JSON.stringify({ email: 'second.attacker@makaziflow.co.ke' })
     });
     assert.strictEqual(secondInitRes.status, 200);
     const bootstrapLocked = await SuperAdminBootstrap.findOne({ key: 'msimamizi_bootstrap' }).lean();
@@ -250,7 +230,8 @@ async function runTests() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         token: resetToken,
-        newPassword: 'RotatedSuper#Password2026'
+        newPassword: 'RotatedSuper#Password2026',
+        confirmPassword: 'RotatedSuper#Password2026'
       })
     });
     assert.strictEqual(completeResetRes.status, 200);
@@ -265,7 +246,8 @@ async function runTests() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         token: resetToken,
-        newPassword: 'AnotherSuper#Password2026'
+        newPassword: 'AnotherSuper#Password2026',
+        confirmPassword: 'AnotherSuper#Password2026'
       })
     });
     assert.strictEqual(reuseResetRes.status, 400);
@@ -279,10 +261,6 @@ async function runTests() {
 
     const securityLogs = await AdminLog.find({}).select('action').lean();
     const actions = new Set(securityLogs.map((l) => l.action));
-    assert.ok(actions.has('MSIMAMIZI_BOOTSTRAP_INVALID_SECRET'));
-    assert.ok(actions.has('MSIMAMIZI_BOOTSTRAP_INITIATED'));
-    assert.ok(actions.has('MSIMAMIZI_SUPERADMIN_BOOTSTRAPPED'));
-    assert.ok(actions.has('MSIMAMIZI_BOOTSTRAP_BLOCKED_ALREADY_INITIALIZED'));
     assert.ok(actions.has('MSIMAMIZI_ADMIN_LOGIN'));
     assert.ok(actions.has('MSIMAMIZI_PASSWORD_RESET_REQUESTED'));
     assert.ok(actions.has('MSIMAMIZI_PASSWORD_RESET_COMPLETED'));
