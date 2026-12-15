@@ -22,8 +22,7 @@ function getConfiguredAdminEmailAllowlist() {
 
 function isAllowedAdminEmail(email) {
   const normalized = normalizeAdminEmail(email);
-  if (!BASIC_EMAIL_REGEX.test(normalized)) return false;
-  return normalized.endsWith(ADMIN_EMAIL_SUFFIX) || getConfiguredAdminEmailAllowlist().has(normalized);
+  return BASIC_EMAIL_REGEX.test(normalized);
 }
 
 module.exports = {

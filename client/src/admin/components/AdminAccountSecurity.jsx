@@ -138,9 +138,9 @@ export default function AdminAccountSecurity() {
                   required
                   value={newEmail}
                   onChange={(event) => setNewEmail(event.target.value)}
-                  placeholder="name@makaziflow.co.ke"
+                  placeholder="admin@example.com"
                 />
-                <p className="text-[11px] text-slate-500">Must end with @makaziflow.co.ke.</p>
+                <p className="text-[11px] text-slate-500">Enter a valid administrator email address.</p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="admin-email-current-password">Confirm current password</Label>
@@ -216,7 +216,7 @@ export default function AdminAccountSecurity() {
             <UserPlus className="h-4 w-4 text-[#00a99d]" /> Create a Msimamizi administrator
           </div>
           <p className="text-xs text-slate-500">
-            Send a one-time setup link to a new <strong>@makaziflow.co.ke</strong> address. The recipient sets their own password and verifies their first sign-in by email OTP.
+            Send a one-time setup link to a new administrator email address. The recipient sets their own password and verifies their first sign-in by email OTP.
           </p>
           <form onSubmit={inviteAdmin} className="grid gap-3 md:grid-cols-2">
             <div className="space-y-1.5">
@@ -241,7 +241,7 @@ export default function AdminAccountSecurity() {
                 required
                 value={inviteEmail}
                 onChange={(event) => setInviteEmail(event.target.value)}
-                placeholder="name@makaziflow.co.ke"
+                placeholder="admin@example.com"
               />
             </div>
             <div className="space-y-1.5 md:col-span-2">

@@ -214,10 +214,10 @@ export default function AdminLogin() {
                 </h2>
                 <p className="text-xs leading-5 text-slate-500">
                   {setupComplete === false
-                    ? "Enter your official @makaziflow.co.ke email and we'll send you a link to set or reset your password."
+                    ? "Enter your administrator email and we'll send you a link to set or reset your password."
                     : setupComplete === true
-                    ? "Enter your official @makaziflow.co.ke email and we'll send you a link to reset your password."
-                    : "Enter your official @makaziflow.co.ke email and we'll send you a password link."}
+                    ? "Enter your administrator email and we'll send you a link to reset your password."
+                    : "Enter your administrator email and we'll send you a password link."}
                 </p>
                 <Label htmlFor="msimamizi-reset-email" className="text-xs font-semibold">Official Administrator Email</Label>
                 <Input
@@ -227,7 +227,7 @@ export default function AdminLogin() {
                   autoComplete="email"
                   value={forgotEmail}
                   onChange={(event) => setForgotEmail(event.target.value)}
-                  placeholder="owner@makaziflow.co.ke"
+                  placeholder="admin@example.com"
                   className="h-10 text-sm"
                 />
               </div>
@@ -271,10 +271,10 @@ export default function AdminLogin() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="owner@makaziflow.co.ke"
+                  placeholder="admin@example.com"
                   className="h-10 text-sm"
                 />
-                <p className="text-[11px] text-slate-500">Msimamizi accounts must use an email ending in @makaziflow.co.ke.</p>
+                <p className="text-[11px] text-slate-500">Sign in with your authorized Msimamizi administrator email.</p>
               </div>
 
               <div className="space-y-1.5">
