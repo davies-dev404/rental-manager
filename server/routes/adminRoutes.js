@@ -18,6 +18,7 @@ const settingsController = require('../controllers/admin/settingsController');
 const activityController = require('../controllers/admin/activityController');
 const systemController = require('../controllers/admin/systemController');
 const cmsController = require('../controllers/admin/cmsController');
+const teamController = require('../controllers/admin/teamController');
 
 router.use(requireSuperAdmin);
 router.use(adminActionLimiter);
@@ -119,6 +120,18 @@ router.delete('/projects/:id', validateObjectId('id'), cmsController.deleteProje
 
 // Security & Audit Logs
 router.get('/activity-logs', activityController.listAuditLogs);
+
+// Team & Roles + Audited Landlord Portal Impersonation
+router.get('/team/roles', teamController.listRoles);
+router.post('/team/roles', teamController.createRole);
+router.patch('/team/roles/:id', validateObjectId('id'), teamController.updateRole);
+router.delete('/team/roles/:id', validateObjectId('id'), teamController.deleteRole);
+router.get('/team/members', teamController.listTeamMembers);
+router.post('/team/members', teamController.createTeamMember);
+router.patch('/team/members/:id', validateObjectId('id'), teamController.updateTeamMember);
+router.get('/impersonation/logs', teamController.listImpersonationLogs);
+router.post('/users/:id/impersonate', validateObjectId('id'), teamController.startImpersonation);
+router.post('/impersonation/:logId/end', validateObjectId('logId'), teamController.endImpersonation);
 
 // System Health, Telemetry, Feature Flags & Dead Letter Queue
 router.get('/search', systemController.globalSearch);

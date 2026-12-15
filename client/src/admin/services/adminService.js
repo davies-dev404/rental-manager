@@ -765,5 +765,89 @@ export const adminService = {
       credentials: "include"
     });
     return parseApiResponse(res, "Failed to delete portfolio project");
+  },
+
+  // Team & Roles + Impersonation
+  getTeamRoles: async () => {
+    const res = await smartFetch(`${API_URL}/admin/team/roles`, {
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to load admin roles");
+  },
+  createTeamRole: async (payload) => {
+    const res = await smartFetch(`${API_URL}/admin/team/roles`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to create admin role");
+  },
+  updateTeamRole: async (id, payload) => {
+    const res = await smartFetch(`${API_URL}/admin/team/roles/${id}`, {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to update admin role");
+  },
+  deleteTeamRole: async (id) => {
+    const res = await smartFetch(`${API_URL}/admin/team/roles/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to delete admin role");
+  },
+  getTeamMembers: async () => {
+    const res = await smartFetch(`${API_URL}/admin/team/members`, {
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to load team members");
+  },
+  createTeamMember: async (payload) => {
+    const res = await smartFetch(`${API_URL}/admin/team/members`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to add team member");
+  },
+  updateTeamMember: async (id, payload) => {
+    const res = await smartFetch(`${API_URL}/admin/team/members/${id}`, {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+    return parseApiResponse(res, "Failed to update team member");
+  },
+  getImpersonationLogs: async () => {
+    const res = await smartFetch(`${API_URL}/admin/impersonation/logs`, {
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to load impersonation logs");
+  },
+  startImpersonation: async (userId, reason) => {
+    const res = await smartFetch(`${API_URL}/admin/users/${userId}/impersonate`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify({ reason })
+    });
+    return parseApiResponse(res, "Failed to start portal impersonation");
+  },
+  endImpersonation: async (logId) => {
+    const res = await smartFetch(`${API_URL}/admin/impersonation/${logId}/end`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      credentials: "include"
+    });
+    return parseApiResponse(res, "Failed to end portal impersonation");
   }
 };

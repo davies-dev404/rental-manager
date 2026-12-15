@@ -37,7 +37,8 @@ import {
   Download,
   Ban,
   CheckCircle2,
-  RotateCcw
+  RotateCcw,
+  ExternalLink
 } from "lucide-react";
 
 const STATUS_BADGE = {
@@ -65,6 +66,7 @@ export default function AdminUsers() {
   const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
   const [confirmStatus, setConfirmStatus] = useState(null);
+  const [impersonateTarget, setImpersonateTarget] = useState(null);
   const [exportingFormat, setExportingFormat] = useState("");
 
   const queryParams = { search, role: "landlords", status, verification, county, startDate, endDate, page, limit: 15 };
@@ -87,6 +89,26 @@ export default function AdminUsers() {
       queryClient.invalidateQueries({ queryKey: ["admin-landlord-stats"] });
     },
     onError: (error) => toast({ variant: "destructive", title: "Status Update Failed", description: error.message })
+  });
+
+  const impersonateMutation = useMutation({
+    mutationFn: ({ landlord, reason }) => adminService.startImpersonation(landlord._id, reason),
+    onSuccess: (result) => {
+      setImpersonateTarget(null);
+      const sessionPayload = encodeURIComponent(
+        JSON.stringify({ token: result.token, ...(result.targetUser || {}) })
+      );
+      const isProdMsimamizi =
+        typeof window !== "undefined" && window.location.hostname === "msimamizi.makaziflow.co.ke";
+      const baseOrigin = isProdMsimamizi ? "https://makaziflow.co.ke" : window.location.origin;
+      window.open(`${baseOrigin}/#impersonate=${sessionPayload}`, "_blank", "noopener");
+      toast({
+        title: "Impersonation session started",
+        description: "Opened read-only landlord portal in a new tab (expires in 30 minutes)."
+      });
+    },
+    onError: (error) =>
+      toast({ variant: "destructive", title: "Impersonation failed", description: error.message })
   });
 
   const handleExport = async (format) => {
@@ -191,6 +213,16 @@ export default function AdminUsers() {
             : null;
         return (
           <div className="flex justify-end gap-1">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setImpersonateTarget(landlord)}
+            title="View landlord portal (audited 30-min read-only session)"
+            aria-label={`View Portal for ${landlord.name}`}
+            className="h-8 px-2 text-[11px] cursor-pointer rounded-lg text-amber-700 border-amber-200 hover:bg-amber-50"
+          >
+            <ExternalLink className="w-3.5 h-3.5 mr-1" /> View Portal
+          </Button>
           <Button
             size="icon"
             variant="outline"
@@ -394,6 +426,18 @@ export default function AdminUsers() {
           ...confirmStatus,
           reason
         })}
+      />
+      <ConfirmDialog
+        open={Boolean(impersonateTarget)}
+        onOpenChange={(open) => { if (!open) setImpersonateTarget(null); }}
+        title={`View Portal as ${impersonateTarget?.name || "Landlord"}?`}
+        description="Starts a 30-minute read-only support session. Enter a Ticket ID or support reason—this session is recorded in Security & Audit Logs."
+        confirmLabel="Open Landlord Portal"
+        confirmVariant="default"
+        requireReason={true}
+        reasonLabel="Support Ticket ID or Reason (e.g. Ticket #402 – Checking M-Pesa reconciliation)"
+        isPending={impersonateMutation.isPending}
+        onConfirm={(reason) => impersonateMutation.mutate({ landlord: impersonateTarget, reason })}
       />
     </div>
   );

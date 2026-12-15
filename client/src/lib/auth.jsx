@@ -9,6 +9,23 @@ function readInitialAuthState() {
     if (typeof window === "undefined") {
         return { user: null, needsRefresh: false };
     }
+    if (window.location.hash && window.location.hash.startsWith("#impersonate=")) {
+        try {
+            const raw = decodeURIComponent(window.location.hash.slice("#impersonate=".length));
+            const payload = JSON.parse(raw);
+            if (payload && payload.token) {
+                const previous = localStorage.getItem("rental_user");
+                if (previous) {
+                    sessionStorage.setItem("makaziflow_pre_impersonation_user", previous);
+                }
+                localStorage.setItem("rental_user", JSON.stringify(payload));
+                window.history.replaceState(null, "", window.location.pathname + window.location.search);
+                return { user: payload, needsRefresh: false };
+            }
+        } catch {
+            // Fall through to normal storedUser check
+        }
+    }
     const storedUser = localStorage.getItem("rental_user");
     if (!storedUser) {
         return { user: null, needsRefresh: false };

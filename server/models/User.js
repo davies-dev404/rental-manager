@@ -42,6 +42,7 @@ const userSchema = new mongoose.Schema({
   appleId: { type: String },
   role: { type: String, enum: ['superadmin', 'SUPER_ADMIN', 'admin', 'caretaker', 'landlord', 'tenant', 'manager'], default: 'admin' },
   isSuperAdmin: { type: Boolean, default: false },
+  adminRoleId: { type: mongoose.Schema.Types.ObjectId, ref: 'AdminRole', default: null },
   avatar: { type: String, default: 'https://github.com/shadcn.png' },
   isVerified: { type: Boolean, default: false },
   otp: { type: String },

@@ -58,6 +58,35 @@ const protect = async (req, res, next) => {
       }
 
       // Enforce single-device session + 5-hour inactivity auto-logout per portal
+      if (decoded.portal === 'impersonation') {
+        const ImpersonationLog = require('../models/ImpersonationLog');
+        const log = decoded.impersonationLogId
+          ? await ImpersonationLog.findById(decoded.impersonationLogId).select('status expiresAt').lean()
+          : null;
+        if (!log || log.status !== 'active' || new Date(log.expiresAt).getTime() <= Date.now()) {
+          return res.status(401).json({
+            code: 'IMPERSONATION_EXPIRED',
+            message: 'Support impersonation session has ended or expired.'
+          });
+        }
+        if (isAdminRoute) {
+          return res.status(403).json({
+            message: 'Impersonation tokens cannot access Msimamizi admin endpoints.'
+          });
+        }
+        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !req.originalUrl?.includes('/auth/logout')) {
+          return res.status(403).json({
+            code: 'IMPERSONATION_READ_ONLY',
+            message: 'Impersonation session is read-only. Exit impersonation to make changes.'
+          });
+        }
+        req.impersonation = {
+          logId: decoded.impersonationLogId,
+          adminId: decoded.impersonatedBy,
+          adminName: decoded.impersonatorName,
+          reason: decoded.impersonationReason
+        };
+      } else {
       const isMsimamiziSession = decoded.portal === 'msimamizi' || (!decoded.portal && isAdminRoute && Boolean(user.adminActiveSessionId));
       if (isMsimamiziSession) {
         if (user.adminActiveSessionId && decoded.sid !== user.adminActiveSessionId) {
@@ -129,6 +158,7 @@ const protect = async (req, res, next) => {
             User.updateOne({ _id: user._id }, { $set: { lastActiveAt: new Date() } }).catch(() => {});
           }
         }
+      }
       }
 
       req.user = user;

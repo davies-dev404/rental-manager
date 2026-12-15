@@ -1399,6 +1399,40 @@ router.post('/demo-mode/clear', protect, async (req, res) => {
   }
 });
 
+// @desc    End an active support impersonation session from the landlord portal
+// @route   POST /api/auth/impersonation/end
+// @access  Private (Impersonation token)
+router.post('/impersonation/end', protect, async (req, res) => {
+  try {
+    const logId = req.impersonation?.logId;
+    if (!logId) {
+      return res.json({ message: 'No active impersonation session.' });
+    }
+    const ImpersonationLog = require('../models/ImpersonationLog');
+    const { logAdminAction } = require('../utils/auditLogger');
+    const log = await ImpersonationLog.findById(logId);
+    if (log && log.status === 'active') {
+      log.status = 'ended';
+      log.endedAt = new Date();
+      await log.save();
+      await logAdminAction({
+        req,
+        admin: { _id: log.adminUserId, email: log.adminEmail, name: log.adminName, role: 'superadmin' },
+        action: 'MSIMAMIZI_IMPERSONATION_ENDED',
+        category: 'security',
+        targetType: 'User',
+        targetId: String(log.targetLandlordId),
+        details: `Exited portal impersonation of ${log.targetLandlordEmail} (Log ${log._id})`,
+        status: 'success'
+      });
+    }
+    return res.json({ message: 'Impersonation session ended.' });
+  } catch (err) {
+    console.error('End impersonation error:', err);
+    return res.status(500).json({ message: 'Failed to end impersonation session' });
+  }
+});
+
 module.exports = router;
 
 

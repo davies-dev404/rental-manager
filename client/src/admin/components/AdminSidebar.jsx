@@ -38,7 +38,6 @@ export const ADMIN_NAV_GROUPS = [
     group: "Customer Ops",
     items: [
       { id: "users", label: "Members / Landlords", path: "/users", icon: Users },
-      { id: "user-new", label: "Add Landlord", path: "/users/new", icon: UserPlus },
       { id: "properties", label: "Properties", path: "/properties", icon: Building2 },
       { id: "tenants", label: "Registered Tenants", path: "/tenants", icon: UsersRound }
     ]
@@ -46,6 +45,7 @@ export const ADMIN_NAV_GROUPS = [
   {
     group: "Revenue & Billing",
     items: [
+      { id: "subscriptions", label: "Subscriptions & Plans", path: "/subscriptions", icon: Layers },
       {
         id: "transactions",
         label: "Transactions",
@@ -54,15 +54,13 @@ export const ADMIN_NAV_GROUPS = [
         children: [
           { id: "payments", label: "Payments & Recon", path: "/payments", icon: CreditCard },
           { id: "reconciliation", label: "Discrepancies", path: "/payments?tab=reconciliation", icon: AlertTriangle },
-          { id: "subscriptions", label: "Subscriptions", path: "/subscriptions", icon: Layers },
-          { id: "sub-plan-new", label: "New Plan", path: "/subscriptions/plans/new", icon: PlusCircle },
           { id: "reports", label: "Reports & Exports", path: "/reports", icon: BarChart3 }
         ]
       }
     ]
   },
   {
-    group: null,
+    group: "Support & Outreach",
     items: [
       { id: "support", label: "Contacts & Support", path: "/support", icon: LifeBuoy },
       { id: "support-log", label: "Support Activity Log", path: "/support/log", icon: MessageSquareText }
@@ -78,6 +76,7 @@ export const ADMIN_NAV_GROUPS = [
   {
     group: "Platform & Trust",
     items: [
+      { id: "team", label: "Team & Roles", path: "/team", icon: UserPlus },
       { id: "settings", label: "Platform Settings", path: "/settings", icon: Settings },
       { id: "activity", label: "Security & Audit Logs", path: "/activity", icon: ShieldAlert },
       { id: "system-health", label: "System Health", path: "/system-health", icon: Activity }

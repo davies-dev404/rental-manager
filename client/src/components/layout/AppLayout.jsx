@@ -728,6 +728,49 @@ export default function AppLayout({ children }) {
           </div>
         </header>
 
+        {/* Support Impersonation Top Banner */}
+        {user?.isImpersonation && (
+          <div className="bg-linear-to-r from-rose-700 via-red-600 to-amber-600 text-white text-xs px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-sm shrink-0 z-20 border-b border-rose-400/40">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="bg-black/25 text-white px-2 py-0.5 rounded font-extrabold uppercase text-[10px] tracking-wider border border-white/25">
+                IMPERSONATING
+              </span>
+              <span className="font-semibold text-[11px] sm:text-xs">
+                {user.name || user.email}
+              </span>
+              <span className="text-white/90 text-[11px]">
+                (Logged by {user.impersonatorName || "Msimamizi Admin"}{user.impersonationReason ? ` · ${user.impersonationReason}` : ""})
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await fetch(`${API_URL}/auth/impersonation/end`, {
+                    method: "POST",
+                    headers: getAuthHeaders(),
+                    credentials: "include"
+                  });
+                } catch {
+                  // Best-effort audit close
+                }
+                const prev = sessionStorage.getItem("makaziflow_pre_impersonation_user");
+                sessionStorage.removeItem("makaziflow_pre_impersonation_user");
+                if (prev) {
+                  localStorage.setItem("rental_user", prev);
+                  window.location.href = "/";
+                } else {
+                  await logout();
+                  window.close();
+                }
+              }}
+              className="bg-white text-rose-700 hover:bg-rose-50 px-3 py-1 rounded-md font-bold text-[11px] shadow-xs cursor-pointer shrink-0"
+            >
+              Exit Session
+            </button>
+          </div>
+        )}
+
         {/* Demo Mode Top Banner (MakaziFlow sample mode) */}
         {(user?.isDemoMode || localStorage.getItem("dwello_demo_mode") === "true") && (
           <div className="bg-linear-to-r from-teal-700 via-teal-600 to-emerald-700 text-white text-xs px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-xs shrink-0 z-10 border-b border-teal-500/30 animate-in fade-in duration-200">
