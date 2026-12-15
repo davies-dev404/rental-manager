@@ -19,6 +19,7 @@ const activityController = require('../controllers/admin/activityController');
 const systemController = require('../controllers/admin/systemController');
 const cmsController = require('../controllers/admin/cmsController');
 const teamController = require('../controllers/admin/teamController');
+const walletBroadcastController = require('../controllers/admin/walletBroadcastController');
 
 router.use(requireSuperAdmin);
 router.use(adminActionLimiter);
@@ -132,6 +133,14 @@ router.patch('/team/members/:id', validateObjectId('id'), teamController.updateT
 router.get('/impersonation/logs', teamController.listImpersonationLogs);
 router.post('/users/:id/impersonate', validateObjectId('id'), teamController.startImpersonation);
 router.post('/impersonation/:logId/end', validateObjectId('logId'), teamController.endImpersonation);
+
+// SMS/WhatsApp Credit Wallets, M-Pesa Daraja Verification & Broadcasts
+router.get('/wallets', walletBroadcastController.listWalletsAndGateways);
+router.post('/wallets/:landlordId/credit', validateObjectId('landlordId'), walletBroadcastController.creditWallet);
+router.post('/payment-configs/:landlordId', validateObjectId('landlordId'), walletBroadcastController.savePaymentConfig);
+router.post('/payment-configs/:landlordId/test-daraja', validateObjectId('landlordId'), walletBroadcastController.testDarajaConnection);
+router.get('/broadcasts', walletBroadcastController.listBroadcastHistory);
+router.post('/broadcasts', walletBroadcastController.sendBroadcast);
 
 // System Health, Telemetry, Feature Flags & Dead Letter Queue
 router.get('/search', systemController.globalSearch);

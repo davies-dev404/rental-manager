@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useSearch } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import DwelloLogo from "@/components/DwelloLogo";
@@ -497,6 +498,25 @@ export default function AppLayout({ children }) {
   const searchString = useSearch();
   const mainRef = useRef(null);
 
+  const { data: subState } = useQuery({
+    queryKey: ["landlord-subscription-banner", user?._id],
+    queryFn: async () => {
+      const res = await fetch(`${API_URL}/subscriptions/my`, {
+        headers: getAuthHeaders(),
+        credentials: "include"
+      });
+      if (!res.ok) return null;
+      return res.json();
+    },
+    enabled: Boolean(user && !user.isDemoMode && user.role !== "tenant"),
+    staleTime: 60_000,
+    refetchOnWindowFocus: false
+  });
+
+  const subStatus = subState?.entitlement?.status || subState?.subscription?.status;
+  const isPastDueSub = subStatus === "grace_period" || subStatus === "past_due";
+  const isLockedSub = subStatus === "expired" || subStatus === "suspended";
+
   useEffect(() => {
     if (mainRef.current) {
       mainRef.current.scrollTo({ top: 0, behavior: "instant" });
@@ -768,6 +788,35 @@ export default function AppLayout({ children }) {
             >
               Exit Session
             </button>
+          </div>
+        )}
+
+        {/* Subscription Past-Due / Read-Only Lockout Banner */}
+        {(isPastDueSub || isLockedSub) && (
+          <div
+            className={cn(
+              "text-white text-xs px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-xs shrink-0 z-10 border-b",
+              isLockedSub
+                ? "bg-linear-to-r from-rose-700 to-red-700 border-rose-500/40"
+                : "bg-linear-to-r from-amber-600 to-orange-600 border-amber-400/40"
+            )}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="bg-black/25 px-2 py-0.5 rounded font-extrabold uppercase text-[10px] tracking-wider border border-white/20">
+                {isLockedSub ? "Read-Only Mode" : "Subscription Past Due"}
+              </span>
+              <span className="text-white/95 text-[11px] sm:text-xs">
+                {isLockedSub
+                  ? "Your MakaziFlow subscription is expired/suspended. You can view records, but adding tenants, receipts, and M-Pesa STK pushes are paused until renewal."
+                  : "Your subscription is in its grace period. Renew now to avoid automatic Read-Only lockout."}
+              </span>
+            </div>
+            <Link
+              href="/billing"
+              className="bg-white text-slate-900 hover:bg-slate-100 px-3 py-1 rounded-md font-bold text-[11px] shadow-xs shrink-0"
+            >
+              Renew Subscription
+            </Link>
           </div>
         )}
 
