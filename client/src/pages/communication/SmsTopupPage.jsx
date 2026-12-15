@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { api } from "@/lib/api";
+import { API_URL, smartFetch, getAuthHeaders, parseApiResponse } from "@/lib/api";
 
 const SMS_PACKAGES = [
   { id: "500", label: "500 SMS", units: 500, amount: 1000, priceLabel: "KES 1,000" },
@@ -28,7 +28,13 @@ export default function SmsTopupPage() {
 
   const { data: walletData } = useQuery({
     queryKey: ["sms-wallet"],
-    queryFn: () => api.get("/v2/payments/sms-wallet")
+    queryFn: async () => {
+      const res = await smartFetch(`${API_URL}/v2/payments/sms-wallet`, {
+        headers: getAuthHeaders(),
+        credentials: "include"
+      });
+      return parseApiResponse(res, "Failed to load SMS wallet");
+    }
   });
 
   useEffect(() => {
@@ -36,7 +42,11 @@ export default function SmsTopupPage() {
     const pendingTxnId = sessionStorage.getItem("pending_sms_topup_txn");
     if (params.get("status") === "callback" && pendingTxnId) {
       sessionStorage.removeItem("pending_sms_topup_txn");
-      api.get(`/v2/payments/verify/${pendingTxnId}`)
+      smartFetch(`${API_URL}/v2/payments/verify/${pendingTxnId}`, {
+        headers: getAuthHeaders(),
+        credentials: "include"
+      })
+        .then((res) => parseApiResponse(res, "Verification failed"))
         .then((res) => {
           if (res?.status === "paid" || res?.settled) {
             toast({ title: "SMS Credits Added", description: "Pesapal payment verified and SMS wallet credited." });
@@ -51,10 +61,16 @@ export default function SmsTopupPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await api.post("/v2/payments/sms-topup", {
-        packageId: selectedPkg.id,
-        phone: phone.trim()
+      const rawRes = await smartFetch(`${API_URL}/v2/payments/sms-topup`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        credentials: "include",
+        body: JSON.stringify({
+          packageId: selectedPkg.id,
+          phone: phone.trim()
+        })
       });
+      const res = await parseApiResponse(rawRes, "Unable to initiate Pesapal checkout");
       if (res?.transactionId) {
         sessionStorage.setItem("pending_sms_topup_txn", String(res.transactionId));
       }
