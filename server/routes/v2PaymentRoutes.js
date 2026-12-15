@@ -1293,29 +1293,30 @@ router.post('/sms-topup', protect, paymentCheckoutLimiter, async (req, res) => {
       ? 'https://makaziflow.co.ke'
       : (req.headers.origin || process.env.FRONTEND_URL || 'http://localhost:5173');
 
-    const result = await PaymentService.initiatePayment({
+    const result = await PaymentService.initiateTransaction({
       landlordId,
-      provider: 'pesapal',
+      providerCode: 'pesapal',
       paymentChannel: 'hosted_checkout',
       paymentCategory: 'sms_topup',
       amount: pkg.amount,
       currency: 'KES',
-      phone,
-      email: req.user.email,
+      customerName: req.user.name || req.user.email,
+      customerEmail: req.user.email,
+      customerPhone: phone,
       description: `MakaziFlow ${pkg.label} Credit Bundle`,
-      callbackUrl: `${frontendOrigin.replace(/\/$/, '')}/sms-topup?status=callback`,
       metadata: {
         packageId: pkg.id,
         units: pkg.units,
+        callbackUrl: `${frontendOrigin.replace(/\/$/, '')}/sms-topup?status=callback`,
         initiatedBy: String(req.user._id || req.user.id)
       }
     });
 
     return res.json({
       success: true,
-      checkoutUrl: result.checkoutUrl || result.redirectUrl || '',
+      checkoutUrl: result.gateway?.checkoutUrl || result.transaction?.checkoutUrl || '',
       transactionId: result.transaction?._id,
-      trackingId: result.trackingId || result.transaction?.trackingId || '',
+      trackingId: result.gateway?.trackingId || result.transaction?.trackingId || '',
       internalTransactionId: result.transaction?.internalTransactionId || ''
     });
   } catch (err) {
