@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
 import { adminHref } from "../utils/msimamiziMode";
@@ -62,6 +62,7 @@ const RECON_QUICK_TABS = [
 
 export default function AdminPayments() {
   const [, setLocation] = useLocation();
+  const searchString = useSearch();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -85,6 +86,11 @@ export default function AdminPayments() {
   const [requeueTxn, setRequeueTxn] = useState(null);
   const [updateTxn, setUpdateTxn] = useState(null);
   const [bulkReverseOpen, setBulkReverseOpen] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(searchString);
+    setActiveTab(params.get("tab") || "transactions");
+  }, [searchString]);
 
   useEffect(() => {
     const p = getInitialPropertyFilter();

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { cn } from "@/lib/utils";
 import DwelloLogo from "@/components/DwelloLogo";
 import { adminHref } from "../utils/msimamiziMode";
@@ -91,6 +91,7 @@ export const ADMIN_NAV_ITEMS = ADMIN_NAV_GROUPS.flatMap((g) =>
 
 export default function AdminSidebar({ user, onClose, isCollapsed = false }) {
   const [location] = useLocation();
+  const searchString = useSearch();
   const [openMenus, setOpenMenus] = useState({ transactions: true });
 
   const toggleMenu = (id) => {
@@ -112,10 +113,10 @@ export default function AdminSidebar({ user, onClose, isCollapsed = false }) {
       return (location === targetHref || location.startsWith(`${targetHref}/`)) && !location.startsWith(adminHref("/support/log"));
     }
     if (itemPath === "/payments?tab=reconciliation") {
-      return location === adminHref("/payments") && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "reconciliation";
+      return location === adminHref("/payments") && new URLSearchParams(searchString).get("tab") === "reconciliation";
     }
     if (itemPath === "/payments") {
-      const isRecon = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "reconciliation";
+      const isRecon = new URLSearchParams(searchString).get("tab") === "reconciliation";
       return (location === targetHref || location.startsWith(`${targetHref}/`)) && !isRecon;
     }
     return location === targetHref || location.startsWith(`${targetHref}/`);
