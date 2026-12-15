@@ -19,22 +19,28 @@ import {
   Briefcase,
   ChevronDown,
   ChevronRight,
-  ArrowLeftRight
+  ArrowLeftRight,
+  UserPlus,
+  UsersRound,
+  MessageSquareText,
+  PlusCircle,
+  AlertTriangle
 } from "lucide-react";
 
 export const ADMIN_NAV_GROUPS = [
   {
     group: "Command",
     items: [
-      { id: "overview", label: "Overview", path: "/", icon: LayoutGrid },
-      { id: "system-health", label: "System Health", path: "/system-health", icon: Activity }
+      { id: "overview", label: "Dashboard", path: "/", icon: LayoutGrid }
     ]
   },
   {
     group: "Customer Ops",
     items: [
       { id: "users", label: "Members / Landlords", path: "/users", icon: Users },
-      { id: "properties", label: "Properties", path: "/properties", icon: Building2 }
+      { id: "user-new", label: "Add Landlord", path: "/users/new", icon: UserPlus },
+      { id: "properties", label: "Properties", path: "/properties", icon: Building2 },
+      { id: "tenants", label: "Registered Tenants", path: "/tenants", icon: UsersRound }
     ]
   },
   {
@@ -47,25 +53,34 @@ export const ADMIN_NAV_GROUPS = [
         icon: ArrowLeftRight,
         children: [
           { id: "payments", label: "Payments & Recon", path: "/payments", icon: CreditCard },
+          { id: "reconciliation", label: "Discrepancies", path: "/payments?tab=reconciliation", icon: AlertTriangle },
           { id: "subscriptions", label: "Subscriptions", path: "/subscriptions", icon: Layers },
+          { id: "sub-plan-new", label: "New Plan", path: "/subscriptions/plans/new", icon: PlusCircle },
           { id: "reports", label: "Reports & Exports", path: "/reports", icon: BarChart3 }
         ]
       }
     ]
   },
   {
-    group: "Platform & Trust",
+    group: null,
     items: [
-      { id: "settings", label: "Platform Settings", path: "/settings", icon: Settings },
-      { id: "activity", label: "Security & Audit Logs", path: "/activity", icon: ShieldAlert }
+      { id: "support", label: "Contacts & Support", path: "/support", icon: LifeBuoy },
+      { id: "support-log", label: "Support Activity Log", path: "/support/log", icon: MessageSquareText }
     ]
   },
   {
-    group: "AfriNexTech Website",
+    group: "Content & Portfolio",
     items: [
-      { id: "support", label: "Contacts & Support", path: "/support", icon: LifeBuoy },
       { id: "blogs", label: "Blogs & Articles", path: "/blogs", icon: BookOpen },
       { id: "projects", label: "Projects Portfolio", path: "/projects", icon: Briefcase }
+    ]
+  },
+  {
+    group: "Platform & Trust",
+    items: [
+      { id: "settings", label: "Platform Settings", path: "/settings", icon: Settings },
+      { id: "activity", label: "Security & Audit Logs", path: "/activity", icon: ShieldAlert },
+      { id: "system-health", label: "System Health", path: "/system-health", icon: Activity }
     ]
   }
 ];
@@ -87,9 +102,21 @@ export default function AdminSidebar({ user, onClose, isCollapsed = false }) {
     if (itemPath === "/") {
       return location === targetHref || location === `${targetHref}/`;
     }
-    if (itemPath === "/properties") {
-      const tenantsHref = adminHref("/tenants");
-      if (location === tenantsHref || location.startsWith(`${tenantsHref}/`)) return true;
+    if (itemPath === "/users") {
+      return (location === targetHref || location.startsWith(`${targetHref}/`)) && location !== adminHref("/users/new");
+    }
+    if (itemPath === "/subscriptions") {
+      return (location === targetHref || location.startsWith(`${targetHref}/`)) && location !== adminHref("/subscriptions/plans/new");
+    }
+    if (itemPath === "/support") {
+      return (location === targetHref || location.startsWith(`${targetHref}/`)) && !location.startsWith(adminHref("/support/log"));
+    }
+    if (itemPath === "/payments?tab=reconciliation") {
+      return location === adminHref("/payments") && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "reconciliation";
+    }
+    if (itemPath === "/payments") {
+      const isRecon = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "reconciliation";
+      return (location === targetHref || location.startsWith(`${targetHref}/`)) && !isRecon;
     }
     return location === targetHref || location.startsWith(`${targetHref}/`);
   };
@@ -151,11 +178,13 @@ export default function AdminSidebar({ user, onClose, isCollapsed = false }) {
 
       {/* Categorized Navigation */}
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-        {ADMIN_NAV_GROUPS.map((section) => (
-          <div key={section.group} className="space-y-1">
-            <p className="px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400/75">
-              {section.group}
-            </p>
+        {ADMIN_NAV_GROUPS.map((section, idx) => (
+          <div key={section.group || `standalone-${idx}`} className="space-y-1">
+            {section.group && (
+              <p className="px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400/75">
+                {section.group}
+              </p>
+            )}
             <div className="space-y-0.5">
               {section.items.map((item) => {
                 if (item.children) {
