@@ -111,7 +111,7 @@ const generateInvoicePDF = (invoice, settings = {}) => {
       topGrad.stop(0, '#00c48c').stop(0.6, '#00a99d').stop(1, forestTeal);
       doc.rect(0, 0, 595, 8).fill(topGrad);
 
-      // ─── 2. HEADER ROW: LOGO LEFT | "INVOICE" & ORG META RIGHT ─────────────
+      // ─── 2. HEADER ROW: BRAND / LANDLORD LEFT | "INVOICE" & ORG META RIGHT ──
       const headerTopY = 28;
       const customLogoBuffer = !isSub ? decodeLogoDataUrl(settings?.orgLogo) : null;
       let drewLogo = false;
@@ -122,7 +122,7 @@ const generateInvoicePDF = (invoice, settings = {}) => {
         } catch {
           drewLogo = false;
         }
-      } else if (fs.existsSync(DEFAULT_LOGO_PATH)) {
+      } else if (isSub && fs.existsSync(DEFAULT_LOGO_PATH)) {
         try {
           doc.image(DEFAULT_LOGO_PATH, 36, headerTopY, { fit: [140, 46] });
           drewLogo = true;
@@ -132,14 +132,17 @@ const generateInvoicePDF = (invoice, settings = {}) => {
       }
       if (!drewLogo) {
         doc.font('Helvetica-Bold').fontSize(18).fillColor(forestTeal)
-          .text(businessName.toUpperCase(), 36, headerTopY + 8, { width: 240 });
-      }
-      if (!isSub && businessName) {
+          .text(businessName.toUpperCase(), 36, headerTopY + 8, { width: 250 });
+        if (!isSub && propName && propName.toLowerCase() !== businessName.toLowerCase()) {
+          doc.font('Helvetica').fontSize(9).fillColor(mutedText)
+            .text(`Property: ${propName}`, 36, doc.y + 4, { width: 250 });
+        }
+      } else if (!isSub && businessName) {
         doc.font('Helvetica-Bold').fontSize(9.5).fillColor(forestTeal)
-          .text(businessName, 36, headerTopY + 50, { width: 250 });
+          .text(businessName, 36, headerTopY + 52, { width: 250 });
         if (propName && propName.toLowerCase() !== businessName.toLowerCase()) {
           doc.font('Helvetica').fontSize(8).fillColor(mutedText)
-            .text(`Property: ${propName}`, 36, headerTopY + 63, { width: 250 });
+            .text(`Property: ${propName}`, 36, headerTopY + 65, { width: 250 });
         }
       }
 
