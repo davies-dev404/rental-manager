@@ -514,13 +514,14 @@ export default function AppLayout({ children }) {
       return res.json();
     },
     enabled: Boolean(user && !user.isDemoMode && user.role !== "tenant"),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false
+    staleTime: 15_000,
+    refetchOnWindowFocus: true
   });
 
-  const subStatus = subState?.entitlement?.status || subState?.subscription?.status;
-  const isPastDueSub = subStatus === "grace_period" || subStatus === "past_due";
-  const isLockedSub = subStatus === "expired" || subStatus === "suspended";
+  const subStatus = subState?.activeSubscription?.status || subState?.entitlement?.status || subState?.subscription?.status;
+  const isAuthoritativelyUnlocked = subState?.isLocked === false || subStatus === "active" || subStatus === "trial";
+  const isPastDueSub = !isAuthoritativelyUnlocked && (subStatus === "grace_period" || subStatus === "past_due");
+  const isLockedSub = !isAuthoritativelyUnlocked && (subState?.isLocked === true || subStatus === "expired" || subStatus === "suspended");
 
   useEffect(() => {
     if (mainRef.current) {

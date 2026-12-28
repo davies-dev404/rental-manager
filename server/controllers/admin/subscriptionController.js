@@ -259,8 +259,9 @@ exports.overrideLandlordSubscription = async (req, res) => {
     if (purchasedLimit !== undefined && purchasedLimit !== '') {
       ent.purchasedLimit = Math.max(1, Number(purchasedLimit));
     }
-    if (expiryDate) {
-      ent.expiresAt = new Date(expiryDate);
+    const futureExpiry = expiryDate ? new Date(expiryDate) : null;
+    if (futureExpiry && !Number.isNaN(futureExpiry.getTime())) {
+      ent.expiresAt = futureExpiry;
     }
 
     if (action === 'suspend') {
@@ -271,15 +272,20 @@ exports.overrideLandlordSubscription = async (req, res) => {
           suspensionReason: reason
         });
       }
-    } else if (action === 'activate') {
+    } else if (action === 'activate' || (futureExpiry && futureExpiry.getTime() > Date.now())) {
       ent.status = 'active';
       if (ent.subscriptionId) {
         await LandlordSubscription.findByIdAndUpdate(ent.subscriptionId, {
           status: 'active',
+          suspensionReason: '',
           purchasedUnits: ent.purchasedLimit,
-          ...(expiryDate ? { expiryDate: new Date(expiryDate) } : {})
+          ...(futureExpiry ? { expiryDate: futureExpiry } : {})
         });
       }
+    } else if (ent.subscriptionId && purchasedLimit !== undefined && purchasedLimit !== '') {
+      await LandlordSubscription.findByIdAndUpdate(ent.subscriptionId, {
+        purchasedUnits: ent.purchasedLimit
+      });
     }
     ent.updatedAt = new Date();
     await ent.save();
