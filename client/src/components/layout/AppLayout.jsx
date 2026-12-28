@@ -333,7 +333,7 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
                   type="button"
                   onClick={() => toggleSubmenu(item.id)}
                   className={cn(
-                    "w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors text-slate-600 hover:text-[#00529B] hover:bg-slate-100/80 cursor-pointer"
+                    "w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors text-slate-600 hover:text-[#008f85] hover:bg-slate-100/80 cursor-pointer"
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -361,7 +361,7 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
                               if (onOpenModal) onOpenModal(sub.action);
                               if (onClose) onClose();
                             }}
-                            className="w-full flex items-center gap-2.5 pl-9 pr-3 py-1.5 rounded-lg text-[12.5px] text-slate-500 hover:text-[#00529B] hover:bg-slate-100/70 transition-colors cursor-pointer text-left"
+                            className="w-full flex items-center gap-2.5 pl-9 pr-3 py-1.5 rounded-lg text-[12.5px] text-slate-500 hover:text-[#008f85] hover:bg-slate-100/70 transition-colors cursor-pointer text-left"
                           >
                             {SubIcon && (
                               <SubIcon className="w-3.5 h-3.5 shrink-0 text-slate-400" />
@@ -391,15 +391,15 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
                           className={cn(
                             "relative flex items-center gap-2.5 pl-9 pr-3 py-1.5 rounded-lg text-[12.5px] transition-colors cursor-pointer",
                             isSubActive
-                              ? "text-[#00529B] font-semibold bg-[#EBF3FA]"
-                              : "text-slate-500 hover:text-[#00529B] hover:bg-slate-100/70"
+                              ? "text-[#008f85] font-semibold bg-[#E6F7F5]"
+                              : "text-slate-500 hover:text-[#008f85] hover:bg-slate-100/70"
                           )}
                         >
                           {SubIcon && (
                             <SubIcon
                               className={cn(
                                 "w-3.5 h-3.5 shrink-0 transition-colors",
-                                isSubActive ? "text-[#00529B]" : "text-slate-400"
+                                isSubActive ? "text-[#008f85]" : "text-slate-400"
                               )}
                             />
                           )}
@@ -419,14 +419,14 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
                 className={cn(
                   "relative flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-pointer",
                   isTopActive
-                    ? "text-[#00529B] font-semibold bg-[#EBF3FA]"
-                    : "text-slate-600 hover:text-[#00529B] hover:bg-slate-100/80"
+                    ? "text-[#008f85] font-semibold bg-[#E6F7F5]"
+                    : "text-slate-600 hover:text-[#008f85] hover:bg-slate-100/80"
                 )}
               >
                 <item.icon
                   className={cn(
                     "w-4 h-4 shrink-0",
-                    isTopActive ? "text-[#00529B]" : "text-slate-400"
+                    isTopActive ? "text-[#008f85]" : "text-slate-400"
                   )}
                 />
                 <span>{item.label}</span>
@@ -439,7 +439,7 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
       {/* Sidebar Footer Controls */}
       <div className="p-3 border-t border-slate-200 space-y-1 bg-[#F8FAFC]">
         <Link href="/support" onClick={onClose}>
-          <div className="flex items-center gap-3 px-3 py-2 text-xs text-slate-600 hover:text-[#00529B] hover:bg-slate-100 rounded-md transition cursor-pointer">
+          <div className="flex items-center gap-3 px-3 py-2 text-xs text-slate-600 hover:text-[#008f85] hover:bg-slate-100 rounded-md transition cursor-pointer">
             <Headphones className="w-3.5 h-3.5 text-slate-400" />
             <span>Support</span>
           </div>
@@ -452,7 +452,7 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
               description: "MakaziFlow video tutorials and step-by-step guides are coming soon."
             });
           }}
-          className="flex items-center gap-3 px-3 py-2 text-xs text-slate-600 hover:text-[#00529B] hover:bg-slate-100 rounded-md transition cursor-pointer"
+          className="flex items-center gap-3 px-3 py-2 text-xs text-slate-600 hover:text-[#008f85] hover:bg-slate-100 rounded-md transition cursor-pointer"
         >
           <Video className="w-3.5 h-3.5 text-slate-400" />
           <span>Tutorials</span>
@@ -473,7 +473,7 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
               onChange={handleToggleDemoMode}
               className="sr-only peer"
             />
-            <div className="w-8 h-4.5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-[#00529B]"></div>
+            <div className="w-8 h-4.5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-[#00a99d]"></div>
           </label>
         </div>
       </div>
@@ -701,9 +701,9 @@ export default function AppLayout({ children }) {
         {/* Global Active / Scheduled Maintenance Notice Banner */}
         <MaintenanceBanner variant="app" />
 
-        {/* Top Header Bar (SHA-style solid brand bar) */}
-        <header className="h-14 bg-[#0070B8] px-4 flex items-center justify-between shrink-0 z-20 shadow-xs">
-          <div className="flex items-center gap-3">
+        {/* Top Header Bar (MakaziFlow Navy + Teal brand bar) */}
+        <header className="h-14 bg-[#0d2240] border-b-2 border-[#00a99d] px-4 flex items-center justify-between gap-4 shrink-0 z-20 shadow-xs">
+          <div className="flex items-center gap-3 shrink-0 min-w-0">
             <button
               onClick={() => {
                 if (typeof window !== "undefined" && window.innerWidth < 768) {
@@ -712,36 +712,36 @@ export default function AppLayout({ children }) {
                   setIsDesktopCollapsed((prev) => !prev);
                 }
               }}
-              className="p-1.5 -ml-1 text-white/90 hover:text-white rounded-md hover:bg-white/15 cursor-pointer transition-colors"
+              className="p-1.5 -ml-1 text-white/90 hover:text-white rounded-md hover:bg-white/10 cursor-pointer transition-colors shrink-0"
               title={isDesktopCollapsed ? "Maximize Sidebar" : "Minimize Sidebar"}
               aria-label="Toggle Navigation Sidebar"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2 text-white font-semibold text-xs sm:text-sm">
-              <HeaderIcon className="w-4 h-4 text-white/85 shrink-0" />
+            <div className="flex items-center gap-2 text-white font-semibold text-xs sm:text-sm whitespace-nowrap">
+              <HeaderIcon className="w-4 h-4 text-[#00d4c8] shrink-0" />
               <span>{headerTitle}</span>
             </div>
           </div>
 
           {/* Center Search Input (Responsive Global Search Bar) */}
-          <div className="hidden sm:flex items-center">
+          <div className="hidden md:flex flex-1 items-center justify-center min-w-0 px-2">
             <GlobalSearchBar onOpenModal={(modal) => setActiveModal(modal)} />
           </div>
 
-          {/* Right User Profile Pill & Logout (matching SHA layout) */}
-          <div className="flex items-center gap-2.5">
+          {/* Right User Profile Pill & Logout */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <div className="hidden sm:flex items-center gap-2 bg-white rounded-full pl-1.5 pr-3.5 py-1 shadow-xs">
-              <div className="w-7 h-7 rounded-full bg-[#EBF3FA] text-[#0070B8] border border-[#0070B8]/25 flex items-center justify-center text-[11px] font-bold shrink-0">
+              <div className="w-7 h-7 rounded-full bg-[#E6F7F5] text-[#008f85] border border-[#00a99d]/30 flex items-center justify-center text-[11px] font-bold shrink-0">
                 {String(user?.name || user?.companyName || "U").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("")}
               </div>
-              <span className="text-xs font-semibold text-slate-800 max-w-36 truncate">
+              <span className="text-xs font-semibold text-[#0d2240] max-w-36 truncate">
                 {user?.name || user?.companyName || "Account"}
               </span>
             </div>
             <button
               onClick={logout}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-medium transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#00a99d] hover:bg-[#008f85] text-white text-xs font-semibold transition cursor-pointer shrink-0"
             >
               <Power className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Logout</span>
