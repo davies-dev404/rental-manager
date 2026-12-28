@@ -30,6 +30,7 @@ const {
   authOtpLimiter
 } = require('../middleware/securityMiddleware');
 const { protect } = require('../middleware/authMiddleware');
+const { resolveAdminPermissions } = require('../middleware/adminMiddleware');
 const jwt = require('jsonwebtoken');
 
 const ADMIN_IDLE_TIMEOUT_MS = 5 * 60 * 60 * 1000; // 5 hours inactivity limit
@@ -292,6 +293,7 @@ router.post('/verify-otp', authOtpLimiter, async (req, res) => {
       status: 'success'
     });
 
+    const resolvedPerm = await resolveAdminPermissions(user);
     res.json({
       _id: user._id,
       id: user._id,
@@ -299,6 +301,9 @@ router.post('/verify-otp', authOtpLimiter, async (req, res) => {
       email: user.email,
       role: isSuperAdminRole(user.role) ? user.role : 'SUPER_ADMIN',
       isSuperAdmin: true,
+      adminRoleId: user.adminRoleId || null,
+      adminRole: { name: resolvedPerm.roleName, slug: resolvedPerm.roleSlug },
+      permissions: resolvedPerm.permissions,
       avatar: user.avatar,
       token: accessToken,
       refreshToken,

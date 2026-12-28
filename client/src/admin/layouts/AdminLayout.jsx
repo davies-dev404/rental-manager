@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { ShieldAlert, Loader2 } from "lucide-react";
-import AdminSidebar from "../components/AdminSidebar";
+import AdminSidebar, { getRequiredPermissionForAdminPath } from "../components/AdminSidebar";
 import AdminNavbar from "../components/AdminNavbar";
 import { useAdminAuth } from "../hooks/useAdminAuth";
 import { adminHref } from "../utils/msimamiziMode";
@@ -13,11 +13,46 @@ import { API_URL, smartFetch, getAuthHeaders } from "@/lib/api";
 const DEFAULT_IDLE_TIMEOUT_MS = 5 * 60 * 60 * 1000; // 5 hours
 
 export default function AdminLayout({ children }) {
-  const { user, isLoading, isAuthenticated, isSuperAdmin, logout } = useAdminAuth();
+  const { user, adminRole: initialAdminRole, permissions: initialPermissions, isLoading, isAuthenticated, isSuperAdmin, logout } = useAdminAuth();
+  const [liveAdminRole, setLiveAdminRole] = useState(initialAdminRole);
+  const [livePermissions, setLivePermissions] = useState(initialPermissions);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
   const [location] = useLocation();
   const mainRef = useRef(null);
+
+  useEffect(() => {
+    setLiveAdminRole(initialAdminRole);
+    setLivePermissions(initialPermissions);
+  }, [initialAdminRole, initialPermissions]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !isSuperAdmin) return;
+    let active = true;
+    smartFetch(`${API_URL}/admin/me/permissions`, {
+      method: "GET",
+      headers: getAuthHeaders(),
+      credentials: "include"
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        if (data.adminRole) setLiveAdminRole(data.adminRole);
+        if (data.permissions) setLivePermissions(data.permissions);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, isSuperAdmin, location]);
+
+  const hasPermission = (permKey) => {
+    if (!permKey) return true;
+    if (!isSuperAdmin) return false;
+    if (!livePermissions) return true;
+    if (liveAdminRole?.slug === "super-admin") return true;
+    return livePermissions[permKey] === true;
+  };
 
   useEffect(() => {
     if (mainRef.current) {
@@ -137,24 +172,27 @@ export default function AdminLayout({ children }) {
     }
   };
 
+  const requiredPerm = getRequiredPermissionForAdminPath(location);
+  const isRouteAllowed = !requiredPerm || hasPermission(requiredPerm);
+
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F8FAFC] dark:bg-[#080d16] flex font-sans antialiased">
+    <div className="h-screen w-screen overflow-hidden bg-[#F4F7FB] dark:bg-[#080d16] flex font-sans antialiased">
       {/* Mobile Sidebar */}
       <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
-        <SheetContent side="left" className="p-0 w-64 border-r-0 bg-[#0B2228]">
-          <AdminSidebar user={user} onClose={() => setIsMobileOpen(false)} />
+        <SheetContent side="left" className="p-0 w-64 border-r border-slate-200 bg-white">
+          <AdminSidebar user={user} adminRole={liveAdminRole} hasPermission={hasPermission} onClose={() => setIsMobileOpen(false)} />
         </SheetContent>
       </Sheet>
 
       {/* Desktop Rail Sidebar */}
       <aside
         className={cn(
-          "hidden md:block shrink-0 h-screen select-none transition-all duration-300 ease-out bg-[#0B2228]",
+          "hidden md:block shrink-0 h-screen select-none transition-all duration-300 ease-out bg-white",
           isDesktopCollapsed ? "w-17" : "w-64"
         )}
       >
         <div className="w-full h-full overflow-hidden">
-          <AdminSidebar user={user} isCollapsed={isDesktopCollapsed} />
+          <AdminSidebar user={user} adminRole={liveAdminRole} hasPermission={hasPermission} isCollapsed={isDesktopCollapsed} />
         </div>
       </aside>
 
@@ -169,14 +207,25 @@ export default function AdminLayout({ children }) {
 
         <main
           ref={mainRef}
-          className="flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6 lg:px-8 bg-[#F8FAFC] dark:bg-[#080d16] flex flex-col justify-between"
+          className="flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6 lg:px-8 bg-[#F4F7FB] dark:bg-[#080d16] flex flex-col justify-between"
         >
           <div className="flex-1 max-w-360 w-full mx-auto">
-            {children}
+            {isRouteAllowed ? (
+              children
+            ) : (
+              <div className="max-w-lg mx-auto mt-12 bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-xs space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+                  <ShieldAlert className="w-6 h-6" />
+                </div>
+                <h2 className="text-lg font-bold text-slate-900">Access Restricted</h2>
+                <p className="text-xs text-slate-500">
+                  Your assigned role (<strong>{liveAdminRole?.name || "Staff"}</strong>) does not have permission to open this module. Contact your Super Admin to request access.
+                </p>
+              </div>
+            )}
           </div>
           <footer className="mt-10 pt-4 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 max-w-360 w-full mx-auto">
-            <span>© {new Date().getFullYear()} AfriNexTech · Msimamizi Control Centre</span>
-            <span className="font-mono text-[10.5px] text-slate-400">msimamizi.makaziflow.co.ke</span>
+            <span>© {new Date().getFullYear()} MakaziFlow. All rights reserved.</span>
           </footer>
         </main>
       </div>

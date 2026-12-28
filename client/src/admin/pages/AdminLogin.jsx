@@ -10,7 +10,7 @@ import { maskEmail } from "@/lib/maskEmail";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Eye, EyeOff, ShieldCheck, KeyRound, RefreshCw } from "lucide-react";
+import { Loader2, Eye, EyeOff, ShieldCheck, RefreshCw } from "lucide-react";
 
 export default function AdminLogin() {
   const [, setLocation] = useLocation();
@@ -132,7 +132,7 @@ export default function AdminLogin() {
       completeSessionLogin(session);
       toast({
         title: "Welcome to Msimamizi",
-        description: "Super Administrator session authenticated."
+        description: "Administrator session authenticated."
       });
       setLocation(adminHref("/"));
     } catch (err) {
@@ -160,8 +160,6 @@ export default function AdminLogin() {
 
   const handleForgotPassword = async (event) => {
     event.preventDefault();
-    // A Turnstile token is single-use. Guard synchronously against a fast
-    // double-submit while React is still rendering the disabled button.
     if (accessRequestInFlightRef.current) return;
     accessRequestInFlightRef.current = true;
     setIsRequestingReset(true);
@@ -185,41 +183,57 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#f4f6fa] dark:bg-slate-950 flex flex-col justify-center items-center p-4">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-lg overflow-hidden">
-        {/* Top MakaziFlow Navy -> Teal Gradient Accent */}
-        <div className="h-2 w-full bg-linear-to-r from-[#0a1e35] via-[#0d2240] to-[#00a99d]" />
+    <div className="min-h-screen w-full bg-white flex p-3 sm:p-4 font-sans antialiased">
+      {/* Left SHA-style visual panel */}
+      <div className="hidden lg:flex lg:w-[44%] xl:w-[42%] rounded-2xl overflow-hidden relative bg-linear-to-br from-[#0B2C52] via-[#004C8C] to-[#0066B3] p-10 flex-col justify-between text-white">
+        <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-white/5" />
+        <div className="absolute -left-20 bottom-10 w-64 h-64 rounded-full bg-sky-300/10" />
 
-        {/* Header */}
-        <div className="bg-[#0d2240] px-7 py-6 text-center space-y-2.5 border-b border-[#1a3a5c] flex flex-col items-center">
-          <DwelloLogo className="justify-center" />
-          <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#00a99d]/20 border border-[#00a99d]/40 text-[10.5px] font-bold uppercase tracking-widest text-[#00d4c8]">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            MSIMAMIZI
-          </div>
+        <div className="relative z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 w-fit text-[11px] font-semibold tracking-wide">
+          <ShieldCheck className="w-3.5 h-3.5 text-sky-200" />
+          Role-Based Administration
         </div>
 
-        {/* Form Body */}
-        <div className="p-7">
+        <div className="relative z-10 space-y-3">
+          <h2 className="text-3xl font-bold tracking-tight leading-tight">
+            Msimamizi Portal
+          </h2>
+          <p className="text-sm text-sky-100/90 max-w-md leading-relaxed">
+            Manage landlords, properties, subscriptions, payments, support tickets, and team permissions in one secure workspace.
+          </p>
+        </div>
+      </div>
+
+      {/* Right clean form column */}
+      <div className="flex-1 flex flex-col justify-between px-4 sm:px-10 lg:px-16 py-6">
+        <div />
+
+        <div className="w-full max-w-sm mx-auto space-y-6">
+          <div className="flex flex-col items-center text-center space-y-3">
+            <DwelloLogo className="justify-center" />
+          </div>
+
           {sessionNotice && (
-            <div className="mb-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs font-medium">
+            <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
               {sessionNotice}
             </div>
           )}
+
           {!isOtpStep && showForgotPassword ? (
             <form onSubmit={handleForgotPassword} className="space-y-4">
-              <div className="space-y-1.5">
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  {setupComplete === false ? "Super Admin recovery & initial setup" : "Reset your password"}
-                </h2>
+              <div className="space-y-1">
+                <h1 className="text-2xl font-bold text-slate-900">
+                  {setupComplete === false ? "Initial platform setup" : "Reset your password"}
+                </h1>
                 <p className="text-xs leading-5 text-slate-500">
-                  {setupComplete === false
-                    ? "Enter your administrator email and we'll send you a link to set or reset your password."
-                    : setupComplete === true
-                    ? "Enter your administrator email and we'll send you a link to reset your password."
-                    : "Enter your administrator email and we'll send you a password link."}
+                  Enter your administrator email and we&apos;ll send you a secure password link.
                 </p>
-                <Label htmlFor="msimamizi-reset-email" className="text-xs font-semibold">Official Administrator Email</Label>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="msimamizi-reset-email" className="text-xs font-semibold text-slate-700">
+                  Email address <span className="text-rose-500">*</span>
+                </Label>
                 <Input
                   id="msimamizi-reset-email"
                   type="email"
@@ -227,8 +241,8 @@ export default function AdminLogin() {
                   autoComplete="email"
                   value={forgotEmail}
                   onChange={(event) => setForgotEmail(event.target.value)}
-                  placeholder="admin@example.com"
-                  className="h-10 text-sm"
+                  placeholder="name@company.com"
+                  className="h-10 text-sm border-slate-300 focus-visible:ring-[#00529B]"
                 />
               </div>
 
@@ -243,7 +257,7 @@ export default function AdminLogin() {
               <Button
                 type="submit"
                 disabled={isRequestingReset || !turnstileToken}
-                className="w-full h-10 bg-[#0d2240] hover:bg-[#132d4a] text-white font-semibold text-sm cursor-pointer"
+                className="w-full h-10 bg-[#00529B] hover:bg-[#003E75] text-white font-semibold text-sm rounded-lg cursor-pointer"
               >
                 {isRequestingReset && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 Send verification link
@@ -255,15 +269,24 @@ export default function AdminLogin() {
                   setAccessLinkNotice("");
                   setLocation(adminHref("/login"));
                 }}
-                className="w-full text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+                className="w-full text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
               >
                 Return to sign in
               </button>
             </form>
           ) : !isOtpStep ? (
             <form onSubmit={handleCredentialsSubmit} className="space-y-4">
+              <div className="space-y-1">
+                <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
+                <p className="text-xs text-slate-500">
+                  Sign in to your Msimamizi administrator account.
+                </p>
+              </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="msimamizi-email" className="text-xs font-semibold">Administrator Email</Label>
+                <Label htmlFor="msimamizi-email" className="text-xs font-semibold text-slate-700">
+                  Email address <span className="text-rose-500">*</span>
+                </Label>
                 <Input
                   id="msimamizi-email"
                   type="email"
@@ -271,14 +294,15 @@ export default function AdminLogin() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@example.com"
-                  className="h-10 text-sm"
+                  placeholder="name@company.com"
+                  className="h-10 text-sm border-slate-300 focus-visible:ring-[#00529B]"
                 />
-                <p className="text-[11px] text-slate-500">Sign in with your authorized Msimamizi administrator email.</p>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="msimamizi-password" className="text-xs font-semibold">Password</Label>
+                <Label htmlFor="msimamizi-password" className="text-xs font-semibold text-slate-700">
+                  Password <span className="text-rose-500">*</span>
+                </Label>
                 <div className="relative">
                   <Input
                     id="msimamizi-password"
@@ -287,8 +311,8 @@ export default function AdminLogin() {
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter administrator password"
-                    className="h-10 text-sm pr-10"
+                    placeholder="Enter your password"
+                    className="h-10 text-sm pr-10 border-slate-300 focus-visible:ring-[#00529B]"
                   />
                   <button
                     type="button"
@@ -299,50 +323,49 @@ export default function AdminLogin() {
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                <div className="flex justify-end pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotEmail(email.trim());
+                      setTurnstileToken("");
+                      setShowForgotPassword(true);
+                      setAccessLinkNotice("");
+                    }}
+                    className="text-xs font-medium text-[#00529B] hover:underline cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
               </div>
 
-              <div className="pt-1">
-                <CloudflareTurnstile onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />
-              </div>
+              <CloudflareTurnstile onVerify={setTurnstileToken} onExpire={() => setTurnstileToken("")} />
 
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full h-10 bg-[#0d2240] hover:bg-[#132d4a] text-white font-semibold text-sm cursor-pointer"
+                className="w-full h-10 bg-[#00529B] hover:bg-[#003E75] text-white font-semibold text-sm rounded-lg cursor-pointer"
               >
                 {isSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                Sign In to Msimamizi
+                Sign in
               </Button>
-              <button
-                type="button"
-                onClick={() => {
-                  setForgotEmail(email.trim());
-                  setTurnstileToken("");
-                  setShowForgotPassword(true);
-                  setAccessLinkNotice("");
-                }}
-                className="w-full text-xs font-medium text-[#008f85] hover:underline cursor-pointer"
-              >
-                {setupComplete === false ? "Forgot password or initial platform setup?" : "Forgot password?"}
-              </button>
             </form>
           ) : (
-            <form onSubmit={handleOtpSubmit} className="space-y-4">
-              <div className="text-center space-y-1">
-                <div className="w-10 h-10 rounded-full bg-[#00a99d]/15 text-[#00a99d] flex items-center justify-center mx-auto">
-                  <KeyRound className="w-5 h-5" />
+            <form onSubmit={handleOtpSubmit} className="space-y-5">
+              <div className="space-y-2">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EBF3FA] text-[#00529B] text-[11px] font-semibold">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Two-step verification
                 </div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">Verify it&apos;s you</h2>
+                <h1 className="text-2xl font-bold text-slate-900">Enter your code</h1>
                 <p className="text-xs text-slate-500">
-                  For your security we sent a 6-digit login code to
-                </p>
-                <p className="text-sm font-bold text-slate-900 dark:text-white break-all">
-                  {maskEmail(otpEmail)}
+                  We have sent a 6-digit one-time code to{" "}
+                  <strong className="text-slate-700">{maskEmail(otpEmail)}</strong>.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="msimamizi-otp" className="text-xs font-semibold">6-Digit OTP Code</Label>
+                <Label htmlFor="msimamizi-otp" className="text-xs font-semibold text-slate-700">6-Digit Code</Label>
                 <Input
                   id="msimamizi-otp"
                   type="text"
@@ -353,49 +376,52 @@ export default function AdminLogin() {
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value)}
                   placeholder="000000"
-                  className="h-11 text-center text-lg font-mono tracking-[0.4em]"
+                  className="h-12 text-center text-xl font-mono tracking-[0.45em] border-slate-300 focus-visible:ring-[#00529B]"
                 />
               </div>
 
-              <Button
-                type="submit"
-                disabled={isVerifyingOtp || otpCode.trim().length < 6}
-                className="w-full h-10 bg-[#00a99d] hover:bg-[#008f85] text-white font-semibold text-sm cursor-pointer"
-              >
-                {isVerifyingOtp && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                Verify &amp; Enter Console
-              </Button>
-
-              <div className="flex items-center justify-between text-xs pt-1">
-                <button
+              <div className="grid grid-cols-2 gap-3">
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={() => {
                     setIsOtpStep(false);
                     setOtpCode("");
                     setLocation(adminHref("/login"));
                   }}
-                  className="text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="h-10 rounded-lg border-slate-300 text-slate-700 text-sm cursor-pointer"
                 >
-                  ← Use different account
-                </button>
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isVerifyingOtp || otpCode.trim().length < 6}
+                  className="h-10 bg-[#00529B] hover:bg-[#003E75] text-white font-semibold text-sm rounded-lg cursor-pointer"
+                >
+                  {isVerifyingOtp && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                  Verify
+                </Button>
+              </div>
+
+              <div className="text-center">
                 <button
                   type="button"
                   disabled={isResending}
                   onClick={handleResend}
-                  className="inline-flex items-center gap-1 font-semibold text-[#00a99d] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#00529B] hover:underline cursor-pointer"
                 >
                   <RefreshCw className={`w-3 h-3 ${isResending ? "animate-spin" : ""}`} />
-                  Resend OTP
+                  Resend code
                 </button>
               </div>
             </form>
           )}
         </div>
-      </div>
 
-      <p className="mt-5 text-[11px] text-slate-500 text-center">
-        msimamizi.makaziflow.co.ke · MakaziFlow Owner Platform Administration
-      </p>
+        <p className="text-[11px] text-slate-400 text-center">
+          © {new Date().getFullYear()} MakaziFlow. All rights reserved.
+        </p>
+      </div>
     </div>
   );
 }

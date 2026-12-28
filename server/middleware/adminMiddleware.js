@@ -3,6 +3,55 @@ const { protect, superAdmin } = require('./authMiddleware');
 const { logAdminAction } = require('../utils/auditLogger');
 const { getLiveMaintenanceStatus, invalidateMaintenanceCache } = require('../services/maintenanceService');
 const { isSuperAdminUser } = require('../utils/superAdminRole');
+const AdminRole = require('../models/AdminRole');
+const { DEFAULT_ROLE_PERMISSIONS } = AdminRole;
+
+const ALL_TRUE_PERMISSIONS = Object.keys(DEFAULT_ROLE_PERMISSIONS).reduce((acc, key) => {
+  acc[key] = true;
+  return acc;
+}, {});
+
+async function resolveAdminPermissions(user) {
+  if (!user) {
+    return {
+      roleName: 'None',
+      roleSlug: 'none',
+      permissions: { ...DEFAULT_ROLE_PERMISSIONS, can_view_dashboard: false, can_manage_support: false }
+    };
+  }
+  if (!user.adminRoleId) {
+    return {
+      roleName: 'Super Admin',
+      roleSlug: 'super-admin',
+      permissions: { ...ALL_TRUE_PERMISSIONS }
+    };
+  }
+  try {
+    const roleDoc = await AdminRole.findById(user.adminRoleId).select('name slug permissions').lean();
+    if (!roleDoc || roleDoc.slug === 'super-admin') {
+      return {
+        roleName: roleDoc?.name || 'Super Admin',
+        roleSlug: roleDoc?.slug || 'super-admin',
+        permissions: { ...ALL_TRUE_PERMISSIONS }
+      };
+    }
+    const merged = {};
+    for (const key of Object.keys(DEFAULT_ROLE_PERMISSIONS)) {
+      merged[key] = Boolean(roleDoc.permissions && roleDoc.permissions[key]);
+    }
+    return {
+      roleName: roleDoc.name,
+      roleSlug: roleDoc.slug,
+      permissions: merged
+    };
+  } catch {
+    return {
+      roleName: 'Super Admin',
+      roleSlug: 'super-admin',
+      permissions: { ...ALL_TRUE_PERMISSIONS }
+    };
+  }
+}
 
 const IS_TEST = () => process.env.NODE_ENV === 'test';
 
@@ -20,8 +69,11 @@ const adminActionLimiter = rateLimit({
  */
 const requireSuperAdmin = [
   protect,
-  (req, res, next) => {
+  async (req, res, next) => {
     if (isSuperAdminUser(req.user)) {
+      const resolved = await resolveAdminPermissions(req.user);
+      req.adminRole = { name: resolved.roleName, slug: resolved.roleSlug };
+      req.adminPermissions = resolved.permissions;
       return next();
     }
     logAdminAction({
@@ -37,6 +89,29 @@ const requireSuperAdmin = [
     return res.status(403).json({ message: 'Super Admin authorization required' });
   }
 ];
+
+function requireAdminPermission(permissionKey) {
+  return (req, res, next) => {
+    if (req.adminPermissions && req.adminPermissions[permissionKey] === true) {
+      return next();
+    }
+    logAdminAction({
+      req,
+      admin: req.user,
+      action: 'PERMISSION_DENIED',
+      category: 'security',
+      targetType: 'Endpoint',
+      targetId: req.originalUrl,
+      details: `Role "${req.adminRole?.name || 'unknown'}" lacks "${permissionKey}" for ${req.method} ${req.originalUrl}`,
+      status: 'warning'
+    }).catch(() => {});
+    return res.status(403).json({
+      code: 'INSUFFICIENT_PERMISSION',
+      requiredPermission: permissionKey,
+      message: `Your assigned role (${req.adminRole?.name || 'Staff'}) does not have permission to access this feature.`
+    });
+  };
+}
 
 /**
  * Global maintenance mode guard:
@@ -81,6 +156,8 @@ async function enforceMaintenanceMode(req, res, next) {
 
 module.exports = {
   requireSuperAdmin,
+  requireAdminPermission,
+  resolveAdminPermissions,
   superAdmin,
   adminActionLimiter,
   enforceMaintenanceMode,

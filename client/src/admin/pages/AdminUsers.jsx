@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
 import { adminHref } from "../utils/msimamiziMode";
+import { useAdminAuth } from "../hooks/useAdminAuth";
 import DataTable from "../components/DataTable";
 import StatCard from "../components/StatCard";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -56,6 +57,8 @@ function formatMonth(month) {
 
 export default function AdminUsers() {
   const [, setLocation] = useLocation();
+  const { hasPermission } = useAdminAuth();
+  const canImpersonate = hasPermission("can_impersonate");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -213,6 +216,7 @@ export default function AdminUsers() {
             : null;
         return (
           <div className="flex justify-end gap-1">
+          {canImpersonate && (
           <Button
             size="sm"
             variant="outline"
@@ -223,6 +227,7 @@ export default function AdminUsers() {
           >
             <ExternalLink className="w-3.5 h-3.5 mr-1" /> View Portal
           </Button>
+          )}
           <Button
             size="icon"
             variant="outline"
