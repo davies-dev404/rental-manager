@@ -309,16 +309,29 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
   }
 
   return (
-    <div className="flex flex-col h-full bg-[#0d2240] text-[#a8bfd4] select-none border-r border-[#1a3a5c]">
+    <div className="flex flex-col h-full bg-white text-slate-700 select-none border-r border-slate-200">
       {/* Brand Header */}
-      <div className="px-5 py-5 border-b border-[#1a3a5c]/80 flex items-center justify-between">
+      <div className="h-14 px-5 border-b border-slate-200 flex items-center justify-between shrink-0 bg-white">
         <Link href="/dashboard" onClick={onClose} className="cursor-pointer">
-          <DwelloLogo />
+          <DwelloLogo className="scale-90 origin-left" />
         </Link>
       </div>
 
+      {/* Organization / User Profile Card (SHA-style) */}
+      <div className="px-3 pt-3">
+        <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#F4F7FB] border border-slate-200">
+          <div className="w-9 h-9 rounded-lg bg-[#00529B] text-white text-xs font-bold flex items-center justify-center shrink-0">
+            {String(user?.companyName || user?.name || "MF").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("")}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold text-slate-900 truncate">{user?.companyName || user?.name || "Landlord"}</p>
+            <p className="text-[10px] text-slate-500 truncate">{user?.email || "Workspace"}</p>
+          </div>
+        </div>
+      </div>
+
       {/* Main Navigation List */}
-      <div className="flex-1 overflow-y-auto py-3 px-0 space-y-0.5 custom-sidebar-scroll">
+      <div className="flex-1 overflow-y-auto py-3 px-3 space-y-0.5 custom-sidebar-scroll">
         {menuItems.map((item) => {
           const isDashboard = item.id === "dashboard";
           const isTopActive = isDashboard
@@ -333,17 +346,17 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
                   type="button"
                   onClick={() => toggleSubmenu(item.id)}
                   className={cn(
-                    "w-full flex items-center justify-between px-5 py-2.5 text-[13.5px] font-medium transition-colors text-[#a8bfd4] hover:text-white hover:bg-[#132d4a]/60 cursor-pointer"
+                    "w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors text-slate-600 hover:text-[#00529B] hover:bg-slate-100/80 cursor-pointer"
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <item.icon className="w-4 h-4 text-[#7fa8c0] shrink-0" />
+                    <item.icon className="w-4 h-4 text-slate-400 shrink-0" />
                     <span>{item.label}</span>
                   </div>
                   {isExpanded ? (
-                    <ChevronDown className="w-3.5 h-3.5 text-[#6e96af]" />
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                   ) : (
-                    <ChevronRight className="w-3.5 h-3.5 text-[#6e96af]" />
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                   )}
                 </button>
 
@@ -361,10 +374,10 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
                               if (onOpenModal) onOpenModal(sub.action);
                               if (onClose) onClose();
                             }}
-                            className="w-full flex items-center gap-2.5 pl-10 pr-4 py-2 text-[13px] text-[#7fa8c0] hover:text-white hover:bg-[#132d4a]/40 transition-colors cursor-pointer text-left"
+                            className="w-full flex items-center gap-2.5 pl-9 pr-3 py-1.5 rounded-lg text-[12.5px] text-slate-500 hover:text-[#00529B] hover:bg-slate-100/70 transition-colors cursor-pointer text-left"
                           >
                             {SubIcon && (
-                              <SubIcon className="w-3.5 h-3.5 shrink-0 text-[#7fa8c0]" />
+                              <SubIcon className="w-3.5 h-3.5 shrink-0 text-slate-400" />
                             )}
                             <span>{sub.label}</span>
                           </button>
@@ -389,20 +402,17 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
                           href={sub.href}
                           onClick={() => handleTabClick(sub.href)}
                           className={cn(
-                            "relative flex items-center gap-2.5 pl-10 pr-4 py-2 text-[13px] transition-colors cursor-pointer",
+                            "relative flex items-center gap-2.5 pl-9 pr-3 py-1.5 rounded-lg text-[12.5px] transition-colors cursor-pointer",
                             isSubActive
-                              ? "text-white font-semibold bg-[#132d4a]/80"
-                              : "text-[#7fa8c0] hover:text-white hover:bg-[#132d4a]/40"
+                              ? "text-[#00529B] font-semibold bg-[#EBF3FA]"
+                              : "text-slate-500 hover:text-[#00529B] hover:bg-slate-100/70"
                           )}
                         >
-                          {isSubActive && (
-                            <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#00a99d] rounded-r-lg" />
-                          )}
                           {SubIcon && (
                             <SubIcon
                               className={cn(
                                 "w-3.5 h-3.5 shrink-0 transition-colors",
-                                isSubActive ? "text-[#00a99d]" : "text-[#7fa8c0]"
+                                isSubActive ? "text-[#00529B]" : "text-slate-400"
                               )}
                             />
                           )}
@@ -420,20 +430,16 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
             <Link key={item.id} href={item.href} onClick={onClose}>
               <div
                 className={cn(
-                  "relative flex items-center gap-3 px-5 py-2.5 text-[13.5px] font-medium transition-colors cursor-pointer",
+                  "relative flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-pointer",
                   isTopActive
-                    ? "text-white font-semibold bg-[#132d4a]"
-                    : "text-[#a8bfd4] hover:text-white hover:bg-[#132d4a]/60"
+                    ? "text-[#00529B] font-semibold bg-[#EBF3FA]"
+                    : "text-slate-600 hover:text-[#00529B] hover:bg-slate-100/80"
                 )}
               >
-                {/* Active Teal vertical bar on the very left edge */}
-                {isTopActive && (
-                  <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#00a99d] rounded-r-lg" />
-                )}
                 <item.icon
                   className={cn(
                     "w-4 h-4 shrink-0",
-                    isTopActive ? "text-white" : "text-[#7fa8c0]"
+                    isTopActive ? "text-[#00529B]" : "text-slate-400"
                   )}
                 />
                 <span>{item.label}</span>
@@ -444,10 +450,10 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
       </div>
 
       {/* Sidebar Footer Controls */}
-      <div className="p-4 border-t border-[#1a3a5c]/80 space-y-2 bg-[#0a1e35]">
+      <div className="p-3 border-t border-slate-200 space-y-1 bg-[#F8FAFC]">
         <Link href="/support" onClick={onClose}>
-          <div className="flex items-center gap-3 px-3 py-2 text-xs text-[#a8bfd4] hover:text-white hover:bg-[#132d4a]/50 rounded-md transition cursor-pointer">
-            <Headphones className="w-3.5 h-3.5 text-[#7fa8c0]" />
+          <div className="flex items-center gap-3 px-3 py-2 text-xs text-slate-600 hover:text-[#00529B] hover:bg-slate-100 rounded-md transition cursor-pointer">
+            <Headphones className="w-3.5 h-3.5 text-slate-400" />
             <span>Support</span>
           </div>
         </Link>
@@ -459,19 +465,18 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
               description: "MakaziFlow video tutorials and step-by-step guides are coming soon."
             });
           }}
-          className="flex items-center gap-3 px-3 py-2 text-xs text-[#a8bfd4] hover:text-white hover:bg-[#132d4a]/50 rounded-md transition cursor-pointer"
+          className="flex items-center gap-3 px-3 py-2 text-xs text-slate-600 hover:text-[#00529B] hover:bg-slate-100 rounded-md transition cursor-pointer"
         >
-          <Video className="w-3.5 h-3.5 text-[#7fa8c0]" />
+          <Video className="w-3.5 h-3.5 text-slate-400" />
           <span>Tutorials</span>
-          <span className="ml-auto text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#132d4a] text-[#7fa8c0]">
+          <span className="ml-auto text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
             Soon
           </span>
         </div>
 
-        {/* Demo mode with Flask icon and toggle switch matching the screenshot */}
-        <div className="pt-2 border-t border-[#1a3a5c] flex items-center justify-between px-3 py-1 text-xs text-[#a8bfd4]">
+        <div className="pt-2 border-t border-slate-200 flex items-center justify-between px-3 py-1 text-xs text-slate-600">
           <div className="flex items-center gap-3">
-            <FlaskConical className="w-3.5 h-3.5 text-[#7fa8c0]" />
+            <FlaskConical className="w-3.5 h-3.5 text-slate-400" />
             <span>Demo mode</span>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
@@ -481,7 +486,7 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
               onChange={handleToggleDemoMode}
               className="sr-only peer"
             />
-            <div className="w-8 h-4.5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-blue-600"></div>
+            <div className="w-8 h-4.5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-[#00529B]"></div>
           </label>
         </div>
       </div>

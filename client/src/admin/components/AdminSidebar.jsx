@@ -159,7 +159,7 @@ export default function AdminSidebar({ user, adminRole, hasPermission, onClose, 
     return (
       <div className="flex flex-col h-full bg-white text-slate-600 select-none border-r border-slate-200 w-17 items-center justify-between py-3">
         <Link href={adminHref("/")} onClick={onClose} title="Msimamizi Portal" className="cursor-pointer mb-2">
-          <div className="w-9 h-9 rounded-xl bg-[#00529B] text-white font-extrabold text-sm flex items-center justify-center shadow-sm">
+          <div className="w-9 h-9 rounded-xl bg-[#0B2228] text-white font-extrabold text-sm flex items-center justify-center shadow-sm">
             M
           </div>
         </Link>
@@ -174,8 +174,8 @@ export default function AdminSidebar({ user, adminRole, hasPermission, onClose, 
                   className={cn(
                     "relative flex items-center justify-center h-10 w-full rounded-lg transition-all cursor-pointer",
                     active
-                      ? "text-[#00529B] bg-[#EBF3FA] font-semibold"
-                      : "text-slate-500 hover:text-[#00529B] hover:bg-slate-100"
+                      ? "text-[#007A71] bg-[#E6F7F5] font-semibold"
+                      : "text-slate-500 hover:text-[#007A71] hover:bg-slate-100"
                   )}
                 >
                   <item.icon className="w-4 h-4 shrink-0" />
@@ -186,8 +186,8 @@ export default function AdminSidebar({ user, adminRole, hasPermission, onClose, 
         </div>
 
         <div className="w-full pt-3 border-t border-slate-200 flex flex-col items-center" title={adminRole?.name || "Admin"}>
-          <div className="w-8 h-8 rounded-full bg-[#EBF3FA] border border-[#00529B]/20 flex items-center justify-center">
-            <ShieldCheck className="w-4 h-4 text-[#00529B]" />
+          <div className="w-8 h-8 rounded-full bg-[#E6F7F5] border border-[#00a99d]/30 flex items-center justify-center">
+            <ShieldCheck className="w-4 h-4 text-[#008f85]" />
           </div>
         </div>
       </div>
@@ -213,12 +213,12 @@ export default function AdminSidebar({ user, adminRole, hasPermission, onClose, 
       {/* Role Summary Card (SHA-inspired sidebar profile card) */}
       <div className="px-3 pt-3">
         <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#F4F7FB] border border-slate-200">
-          <div className="w-8 h-8 rounded-lg bg-[#00529B] text-white text-xs font-bold flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#0B2228] text-white text-xs font-bold flex items-center justify-center shrink-0">
             {initials || "SA"}
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-slate-900 truncate">{user?.name || "Administrator"}</p>
-            <p className="text-[10px] font-medium text-[#00529B] truncate">
+            <p className="text-[10px] font-medium text-[#008f85] truncate">
               {adminRole?.name || "Super Admin"}
             </p>
           </div>
@@ -248,7 +248,7 @@ export default function AdminSidebar({ user, adminRole, hasPermission, onClose, 
                           "w-full group relative flex items-center gap-3 px-3 py-2 rounded-lg text-[12.5px] font-medium transition-all duration-150 cursor-pointer",
                           anyChildActive
                             ? "text-[#00529B] font-semibold bg-[#EBF3FA]"
-                            : "text-slate-600 hover:text-[#00529B] hover:bg-slate-100/80"
+                            : "text-slate-600 hover:text-[#007A71] hover:bg-slate-100/80"
                         )}
                       >
                         <item.icon className="w-4 h-4 shrink-0" />
@@ -270,14 +270,14 @@ export default function AdminSidebar({ user, adminRole, hasPermission, onClose, 
                                   className={cn(
                                     "flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[12px] transition-all cursor-pointer",
                                     subActive
-                                      ? "text-[#00529B] font-semibold bg-[#EBF3FA]/70"
-                                      : "text-slate-500 hover:text-[#00529B] hover:bg-slate-100/70"
+                                      ? "text-[#007A71] font-semibold bg-[#E6F7F5]/80"
+                                      : "text-slate-500 hover:text-[#007A71] hover:bg-slate-100/70"
                                   )}
                                 >
                                   <span
                                     className={cn(
                                       "w-1.5 h-1.5 rounded-full shrink-0",
-                                      subActive ? "bg-[#00529B]" : "bg-slate-300"
+                                      subActive ? "bg-[#00a99d]" : "bg-slate-300"
                                     )}
                                   />
                                   <span className="truncate">{sub.label}</span>
@@ -300,7 +300,7 @@ export default function AdminSidebar({ user, adminRole, hasPermission, onClose, 
                         "group relative flex items-center gap-3 px-3 py-2 rounded-lg text-[12.5px] font-medium transition-all duration-150 cursor-pointer",
                         active
                           ? "text-[#00529B] font-semibold bg-[#EBF3FA]"
-                          : "text-slate-600 hover:text-[#00529B] hover:bg-slate-100/80"
+                          : "text-slate-600 hover:text-[#007A71] hover:bg-slate-100/80"
                       )}
                     >
                       <item.icon className="w-4 h-4 shrink-0" />
