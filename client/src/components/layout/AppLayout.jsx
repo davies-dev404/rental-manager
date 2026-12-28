@@ -317,19 +317,6 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
         </Link>
       </div>
 
-      {/* Organization / User Profile Card (SHA-style) */}
-      <div className="px-3 pt-3">
-        <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#F4F7FB] border border-slate-200">
-          <div className="w-9 h-9 rounded-lg bg-[#00529B] text-white text-xs font-bold flex items-center justify-center shrink-0">
-            {String(user?.companyName || user?.name || "MF").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("")}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-slate-900 truncate">{user?.companyName || user?.name || "Landlord"}</p>
-            <p className="text-[10px] text-slate-500 truncate">{user?.email || "Workspace"}</p>
-          </div>
-        </div>
-      </div>
-
       {/* Main Navigation List */}
       <div className="flex-1 overflow-y-auto py-3 px-3 space-y-0.5 custom-sidebar-scroll">
         {menuItems.map((item) => {
@@ -697,7 +684,7 @@ export default function AppLayout({ children }) {
       {/* Desktop Fixed Left Sidebar: toggles between w-60 (full) and w-16 (mini icon sidebar) matching Screenshot 3 */}
       <aside
         className={cn(
-          "hidden md:block shrink-0 h-screen select-none transition-all duration-300 ease-in-out bg-[#0a1e35]",
+          "hidden md:block shrink-0 h-screen select-none transition-all duration-300 ease-in-out bg-white",
           isDesktopCollapsed ? "w-16" : "w-60"
         )}
       >
@@ -714,8 +701,8 @@ export default function AppLayout({ children }) {
         {/* Global Active / Scheduled Maintenance Notice Banner */}
         <MaintenanceBanner variant="app" />
 
-        {/* Top Header Bar */}
-        <header className="h-12 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 flex items-center justify-between shrink-0 z-20">
+        {/* Top Header Bar (SHA-style solid brand bar) */}
+        <header className="h-14 bg-[#0070B8] px-4 flex items-center justify-between shrink-0 z-20 shadow-xs">
           <div className="flex items-center gap-3">
             <button
               onClick={() => {
@@ -725,31 +712,39 @@ export default function AppLayout({ children }) {
                   setIsDesktopCollapsed((prev) => !prev);
                 }
               }}
-              className="p-1.5 -ml-1 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+              className="p-1.5 -ml-1 text-white/90 hover:text-white rounded-md hover:bg-white/15 cursor-pointer transition-colors"
               title={isDesktopCollapsed ? "Maximize Sidebar" : "Minimize Sidebar"}
               aria-label="Toggle Navigation Sidebar"
             >
-              <Menu className="w-4 h-4" />
+              <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2 text-slate-800 dark:text-slate-100 font-medium text-xs sm:text-sm">
-              <HeaderIcon className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <div className="flex items-center gap-2 text-white font-semibold text-xs sm:text-sm">
+              <HeaderIcon className="w-4 h-4 text-white/85 shrink-0" />
               <span>{headerTitle}</span>
             </div>
           </div>
 
           {/* Center Search Input (Responsive Global Search Bar) */}
-          <div className="flex items-center">
+          <div className="hidden sm:flex items-center">
             <GlobalSearchBar onOpenModal={(modal) => setActiveModal(modal)} />
           </div>
 
-          {/* Right Logout */}
-          <div className="flex items-center gap-4">
+          {/* Right User Profile Pill & Logout (matching SHA layout) */}
+          <div className="flex items-center gap-2.5">
+            <div className="hidden sm:flex items-center gap-2 bg-white rounded-full pl-1.5 pr-3.5 py-1 shadow-xs">
+              <div className="w-7 h-7 rounded-full bg-[#EBF3FA] text-[#0070B8] border border-[#0070B8]/25 flex items-center justify-center text-[11px] font-bold shrink-0">
+                {String(user?.name || user?.companyName || "U").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("")}
+              </div>
+              <span className="text-xs font-semibold text-slate-800 max-w-36 truncate">
+                {user?.name || user?.companyName || "Account"}
+              </span>
+            </div>
             <button
               onClick={logout}
-              className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 font-medium transition cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-medium transition cursor-pointer"
             >
               <Power className="w-3.5 h-3.5" />
-              <span>Logout</span>
+              <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         </header>

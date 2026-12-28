@@ -102,21 +102,21 @@ export default function AdminNavbar({
   const isPayDetail = location.startsWith(`${paymentsBase}/`) && location.length > paymentsBase.length + 1;
 
   return (
-    <header className="h-14 bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/85 dark:border-slate-800/80 px-4 md:px-6 flex items-center justify-between gap-3 shrink-0 z-30">
+    <header className="h-14 bg-[#0B2228] px-4 md:px-6 flex items-center justify-between gap-3 shrink-0 z-30 shadow-xs">
       {/* Left: Sidebar Toggle & Breadcrumb */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="p-2 -ml-1.5 text-slate-500 hover:text-[#0B2228] dark:text-slate-400 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+          className="p-2 -ml-1.5 text-white/85 hover:text-white rounded-xl hover:bg-white/10 cursor-pointer transition-colors"
           title={isDesktopCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
           aria-label="Toggle Admin Sidebar"
         >
           {isDesktopCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
         </button>
 
-        <div className="flex items-center gap-2 text-slate-800 dark:text-slate-100 font-semibold text-xs sm:text-sm truncate">
-          <div className="w-7 h-7 rounded-lg bg-[#059669]/10 text-[#059669] flex items-center justify-center shrink-0">
+        <div className="flex items-center gap-2 text-white font-semibold text-xs sm:text-sm truncate">
+          <div className="w-7 h-7 rounded-lg bg-[#00a99d]/25 text-[#5eead4] flex items-center justify-center shrink-0">
             <HeaderIcon className="w-3.5 h-3.5" />
           </div>
           {isUserDetail ? (
@@ -157,9 +157,9 @@ export default function AdminNavbar({
             </nav>
           ) : (
             <div className="flex items-center gap-2 truncate">
-              <span className="truncate font-bold text-[#0B2228] dark:text-white">{activeItem.label}</span>
-              <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-[#059669] dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#059669] animate-pulse" />
+              <span className="truncate font-bold text-white">{activeItem.label}</span>
+              <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#00a99d]/20 text-[#5eead4] border border-[#00a99d]/35">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#5eead4] animate-pulse" />
                 Live
               </span>
             </div>
@@ -396,15 +396,17 @@ export default function AdminNavbar({
           )}
         </div>
 
-        <div className="hidden sm:flex items-center gap-2 pl-2 pr-3 py-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/85 dark:border-slate-700/80 text-[11px] font-semibold text-[#0B2228] dark:text-emerald-300">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#059669]" />
-          <span className="max-w-35 truncate">{user?.name || "Super Admin"}</span>
+        <div className="hidden sm:flex items-center gap-2 bg-white rounded-full pl-1.5 pr-3.5 py-1 shadow-xs">
+          <div className="w-7 h-7 rounded-full bg-[#E6F7F5] text-[#007A71] border border-[#00a99d]/30 flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-3.5 h-3.5" />
+          </div>
+          <span className="text-xs font-semibold text-slate-800 max-w-36 truncate">{user?.name || "Super Admin"}</span>
         </div>
 
         <button
           type="button"
           onClick={onLogout}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs text-slate-600 dark:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 dark:hover:text-rose-400 font-medium transition cursor-pointer"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs text-white font-medium transition cursor-pointer"
         >
           <Power className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Logout</span>

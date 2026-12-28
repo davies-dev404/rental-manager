@@ -210,21 +210,6 @@ export default function AdminSidebar({ user, adminRole, hasPermission, onClose, 
         </Link>
       </div>
 
-      {/* Role Summary Card (SHA-inspired sidebar profile card) */}
-      <div className="px-3 pt-3">
-        <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#F4F7FB] border border-slate-200">
-          <div className="w-8 h-8 rounded-lg bg-[#0B2228] text-white text-xs font-bold flex items-center justify-center shrink-0">
-            {initials || "SA"}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-slate-900 truncate">{user?.name || "Administrator"}</p>
-            <p className="text-[10px] font-medium text-[#008f85] truncate">
-              {adminRole?.name || "Super Admin"}
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Categorized Navigation (strictly permission-filtered) */}
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4">
         {visibleGroups.map((section, idx) => (
