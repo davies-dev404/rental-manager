@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import SEO from "@/components/SEO";
+import DwelloLogo from "@/components/DwelloLogo";
 import {
   ArrowLeft,
   FileText,
@@ -38,7 +39,7 @@ const sections = [
     iconBg: "bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400",
     title: "1. Agreement to Terms",
     content: [
-      `These Terms of Use constitute a legally binding agreement made between you, whether personally or on behalf of an entity ("you") and MakaaziHub ("MakaaziHub," "we," "us," or "our"), concerning your access to and use of the website as well as any other media form, media channel, mobile website or mobile application related, linked, or otherwise connected thereto (collectively, the "Site"). We are registered in Kenya and have our registered office at P.O BOX 576-0300 Nairobi. You agree that by accessing the Site, you have read, understood, and agreed to be bound by all of these Terms of Use. IF YOU DO NOT AGREE WITH ALL OF THESE TERMS OF USE, THEN YOU ARE EXPRESSLY PROHIBITED FROM USING THE SITE AND YOU MUST DISCONTINUE USE IMMEDIATELY.`,
+      `These Terms of Use constitute a legally binding agreement made between you, whether personally or on behalf of an entity ("you") and MakaziFlow ("MakaziFlow," "we," "us," or "our"), concerning your access to and use of the website as well as any other media form, media channel, mobile website or mobile application related, linked, or otherwise connected thereto (collectively, the "Site"). We are registered in Kenya and have our registered office at P.O BOX 576-0300 Nairobi. You agree that by accessing the Site, you have read, understood, and agreed to be bound by all of these Terms of Use. IF YOU DO NOT AGREE WITH ALL OF THESE TERMS OF USE, THEN YOU ARE EXPRESSLY PROHIBITED FROM USING THE SITE AND YOU MUST DISCONTINUE USE IMMEDIATELY.`,
       `Supplemental terms and conditions or documents that may be posted on the Site from time to time are hereby expressly incorporated herein by reference. We reserve the right, in our sole discretion, to make changes or modifications to these Terms of Use at any time and for any reason. We will alert you about any changes by updating the "Last updated" date of these Terms of Use, and you waive any right to receive specific notice of each such change.`,
       `The Site is intended for users who are at least 18 years old. Persons under the age of 18 are not permitted to use or register for the Site.`
     ]
@@ -160,7 +161,7 @@ const sections = [
     iconBg: "bg-sky-50 dark:bg-sky-950 text-sky-600 dark:text-sky-400",
     title: "12. Governing Law",
     content: [
-      `These Terms shall be governed by and defined following the laws of Kenya. MakaaziHub and yourself irrevocably consent that the courts of Kenya shall have exclusive jurisdiction to resolve any dispute which may arise in connection with these terms.`
+      `These Terms shall be governed by and defined following the laws of Kenya. MakaziFlow and yourself irrevocably consent that the courts of Kenya shall have exclusive jurisdiction to resolve any dispute which may arise in connection with these terms.`
     ]
   },
   {
@@ -344,60 +345,64 @@ export default function TermsOfService() {
   const collapseAll = () => setExpandedSections(new Set());
 
   return (
-    <div className="min-h-screen bg-linear-to-b from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+    <div className="min-h-screen flex flex-col bg-[#F4F7FB] dark:bg-[#080d16] font-sans antialiased">
       <SEO 
         title="Terms of Service"
         canonicalPath="/terms"
         description="MakaziFlow terms of service, billing policies, user agreement, and platform obligations."
       />
       
-      {/* Sticky Back Bar */}
-      <div className="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-4xl mx-auto flex items-center justify-between px-4 sm:px-6 py-3">
+      {/* Clean SHA-style Top Bar */}
+      <header className="sticky top-0 z-30 bg-[#0B2228] border-b-2 border-[#00a99d] shadow-xs">
+        <div className="max-w-4xl mx-auto h-14 flex items-center justify-between px-4 sm:px-6 gap-3">
           <button
             onClick={() => window.history.length > 1 ? window.history.back() : setLocation("/")}
-            className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-xs font-semibold text-white/90 hover:text-white transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Back
           </button>
+          <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider text-[#5eead4]">
+            Legal &amp; Terms
+          </span>
           <div className="flex items-center gap-2">
             <button
               onClick={expandAll}
-              className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+              className="text-[11px] font-medium text-[#5eead4] hover:text-white hover:underline cursor-pointer"
             >
               Expand All
             </button>
-            <span className="text-slate-300 dark:text-slate-600">|</span>
+            <span className="text-white/30">|</span>
             <button
               onClick={collapseAll}
-              className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+              className="text-[11px] font-medium text-[#5eead4] hover:text-white hover:underline cursor-pointer"
             >
               Collapse All
             </button>
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
         
         {/* Hero Header */}
-        <div className="text-center space-y-3 pb-2">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-500/20 mx-auto">
-            <BookOpen className="w-7 h-7" />
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-3 shadow-xs">
+          <div className="flex justify-center">
+            <DwelloLogo className="justify-center" />
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B2228] dark:text-white">
             Terms of Use
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F7F5] text-[#007A71] text-[11px] font-semibold">
+            <BookOpen className="w-3.5 h-3.5" />
             Last updated November 17, 2026
-          </p>
+          </span>
         </div>
 
         {/* Table of Contents Card */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm p-5 space-y-4">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs p-5 space-y-4">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
-            <FileText className="w-3.5 h-3.5" />
+            <FileText className="w-3.5 h-3.5 text-[#008f85]" />
             Table of Contents
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
@@ -405,7 +410,7 @@ export default function TermsOfService() {
               <a
                 key={s.id}
                 href={`#${s.id}`}
-                className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline transition-colors"
+                className="flex items-center gap-2 text-xs font-medium text-[#007A71] dark:text-[#5eead4] hover:text-[#0B2228] dark:hover:text-white hover:underline transition-colors"
               >
                 <s.icon className="w-3.5 h-3.5 shrink-0" />
                 {s.title}
@@ -425,14 +430,25 @@ export default function TermsOfService() {
             />
           ))}
         </div>
+      </main>
 
-        {/* Footer */}
-        <div className="text-center pt-4 pb-8">
-          <p className="text-[11px] text-slate-400 dark:text-slate-500">
-            © {new Date().getFullYear()} MakaaziHub. All rights reserved.
-          </p>
+      {/* Clean SHA-style Footer */}
+      <footer className="mt-8 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <p>© {new Date().getFullYear()} MakaziFlow. All rights reserved.</p>
+          <div className="flex items-center gap-4">
+            <Link href="/privacy" className="hover:text-[#008f85] transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/" className="hover:text-[#008f85] transition-colors">
+              Home
+            </Link>
+            <Link href="/login" className="font-semibold text-[#007A71] hover:underline">
+              Sign In
+            </Link>
+          </div>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

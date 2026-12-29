@@ -257,7 +257,7 @@ export default function LoginPage() {
         // Standard login 2FA verification
         const res = await verifyLoginOtp(otpEmail, cleanOtp);
         toast({
-          title: "Welcome Back! 👋",
+          title: "Welcome Back",
           description: `Logged in as ${res?.name || "User"}`
         });
         setLocation("/dashboard");
@@ -449,49 +449,8 @@ export default function LoginPage() {
         description="Access your MakaziFlow account to track rental collections, send M-Pesa receipts, manage leases, and monitor property performance."
       />
 
-      <div className="flex-1 w-full flex p-3 sm:p-4">
-        {/* Left MakaziFlow visual panel (matching Msimamizi SHA-style layout) */}
-        <div className="hidden lg:flex lg:w-[44%] xl:w-[42%] rounded-2xl overflow-hidden relative bg-linear-to-br from-[#081C24] via-[#0B2228] to-[#0F4C5C] p-10 flex-col justify-between text-white">
-          <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#00a99d]/15 blur-2xl" />
-          <div className="absolute -left-20 bottom-10 w-64 h-64 rounded-full bg-emerald-400/10 blur-2xl" />
-          <div
-            className="absolute inset-0 opacity-[0.06]"
-            style={{
-              backgroundImage: "radial-gradient(#ffffff 1px, transparent 1px)",
-              backgroundSize: "24px 24px"
-            }}
-          />
-
-          <div className="relative z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00a99d]/20 border border-[#00a99d]/40 w-fit text-[11px] font-semibold tracking-wide text-[#5eead4]">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Smart Property Management
-          </div>
-
-          {/* Centered Logo Card */}
-          <div className="relative z-10 flex flex-col items-center justify-center my-8">
-            <div className="p-6 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-2xl">
-              <img
-                src="/logo.png"
-                alt="MakaziFlow Logo"
-                className="h-20 w-auto object-contain drop-shadow-md"
-              />
-            </div>
-            <span className="mt-4 text-xs font-bold uppercase tracking-[0.22em] text-[#5eead4]">
-              MAKAZIFLOW
-            </span>
-          </div>
-
-          <div className="relative z-10 space-y-2.5">
-            <h2 className="text-3xl font-bold tracking-tight leading-tight">
-              Your Properties. Your Income. Your Control.
-            </h2>
-            <p className="text-sm text-slate-200/90 max-w-md leading-relaxed">
-              Manage properties, tenants, rent payments, expenses, and reports from one simple, secure platform built for landlords and property managers.
-            </p>
-          </div>
-        </div>
-
-        {/* Right clean SHA-style form column */}
+      <div className="flex-1 w-full flex">
+        {/* Clean centered SHA-style form column */}
         <div className="flex-1 flex flex-col justify-between px-4 sm:px-10 lg:px-16 py-6">
           <div />
 
@@ -503,7 +462,7 @@ export default function LoginPage() {
             {/* ────────────────── 1. OTP VERIFICATION VIEW (SHA-style 6 boxes) ────────────────── */}
             {isOtpStep ? (
               <div className="w-full space-y-5 animate-in fade-in duration-200">
-                <div className="space-y-2">
+                <div className="space-y-2 text-center">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F7F5] text-[#007A71] text-[11px] font-semibold">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     Two-step verification
@@ -638,7 +597,7 @@ export default function LoginPage() {
             ) : !isSignup ? (
               /* ────────────────── 2. SIGN IN VIEW (SHA-style layout) ────────────────── */
               <form onSubmit={handleSignIn} className="space-y-4 animate-in fade-in duration-200">
-                <div className="space-y-1">
+                <div className="space-y-1 text-center">
                   <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
                   <p className="text-xs text-slate-500">
                     Sign in to your MakaziFlow account.
@@ -650,22 +609,20 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setRole("admin")}
-                    className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                      role === "admin"
+                    className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${role === "admin"
                         ? "bg-[#0d2240] text-white shadow-xs"
                         : "text-slate-600 hover:text-slate-900"
-                    }`}
+                      }`}
                   >
                     Landlord / Manager
                   </button>
                   <button
                     type="button"
                     onClick={() => setRole("tenant")}
-                    className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                      role === "tenant"
+                    className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${role === "tenant"
                         ? "bg-[#0d2240] text-white shadow-xs"
                         : "text-slate-600 hover:text-slate-900"
-                    }`}
+                      }`}
                   >
                     Tenant
                   </button>
@@ -756,7 +713,7 @@ export default function LoginPage() {
             ) : (
               /* ────────────────── 3. CREATE ACCOUNT VIEW (SHA-style layout) ────────────────── */
               <form onSubmit={handleSignUp} className="space-y-4 animate-in fade-in duration-200">
-                <div className="space-y-1">
+                <div className="space-y-1 text-center">
                   <h1 className="text-2xl font-bold text-slate-900">Create account</h1>
                   <p className="text-xs text-slate-500">
                     Start managing your properties, tenants, and payments with MakaziFlow.
