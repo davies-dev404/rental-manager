@@ -200,6 +200,7 @@ export default function AdminLayout({ children }) {
       <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden relative">
         <AdminNavbar
           user={user}
+          adminRole={liveAdminRole}
           isDesktopCollapsed={isDesktopCollapsed}
           onToggleSidebar={handleToggleSidebar}
           onLogout={logout}
