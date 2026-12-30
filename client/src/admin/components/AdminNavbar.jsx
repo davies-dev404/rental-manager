@@ -11,6 +11,7 @@ import {
   Power,
   ShieldCheck,
   ChevronRight,
+  ChevronDown,
   Search,
   Bell,
   Users,
@@ -19,11 +20,13 @@ import {
   LifeBuoy,
   BookOpen,
   Briefcase,
-  X
+  X,
+  Loader2
 } from "lucide-react";
 
 export default function AdminNavbar({
   user,
+  adminRole,
   isDesktopCollapsed,
   onToggleSidebar,
   onLogout
@@ -32,10 +35,14 @@ export default function AdminNavbar({
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const searchRef = useRef(null);
   const searchInputRef = useRef(null);
+  const mobileSearchInputRef = useRef(null);
   const notifRef = useRef(null);
+  const accountRef = useRef(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedQ(searchTerm.trim()), 260);
@@ -46,15 +53,23 @@ export default function AdminNavbar({
     const handleOutside = (e) => {
       if (searchRef.current && !searchRef.current.contains(e.target)) setSearchOpen(false);
       if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
+      if (accountRef.current && !accountRef.current.contains(e.target)) setAccountOpen(false);
     };
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen(true);
-        searchInputRef.current?.focus();
+        if (window.innerWidth < 768) {
+          setMobileSearchOpen(true);
+          setTimeout(() => mobileSearchInputRef.current?.focus(), 0);
+        } else {
+          searchInputRef.current?.focus();
+        }
       } else if (e.key === "Escape") {
         setSearchOpen(false);
+        setMobileSearchOpen(false);
         setNotifOpen(false);
+        setAccountOpen(false);
       }
     };
     document.addEventListener("mousedown", handleOutside);
@@ -65,11 +80,26 @@ export default function AdminNavbar({
     };
   }, []);
 
-  const { data: searchResults } = useQuery({
+  const { data: searchResults, isFetching: isSearching, isError: isSearchError } = useQuery({
     queryKey: ["admin-global-search", debouncedQ],
     queryFn: () => adminService.globalSearch(debouncedQ),
     enabled: debouncedQ.length >= 2
   });
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = searchTerm.trim();
+    setSearchOpen(true);
+    if (trimmed.length >= 2) {
+      setDebouncedQ(trimmed);
+    } else {
+      (mobileSearchOpen ? mobileSearchInputRef : searchInputRef).current?.focus();
+    }
+  };
+
+  const roleLabel =
+    adminRole?.name ||
+    (user?.role === "SUPER_ADMIN" || user?.role === "superadmin" ? "Super Admin" : user?.role || "Administrator");
 
   const { data: sysHealth } = useQuery({
     queryKey: ["admin-navbar-alerts"],
@@ -102,7 +132,7 @@ export default function AdminNavbar({
   const isPayDetail = location.startsWith(`${paymentsBase}/`) && location.length > paymentsBase.length + 1;
 
   return (
-    <header className="h-14 bg-[#0B2228] px-4 md:px-6 flex items-center justify-between gap-3 shrink-0 z-30 shadow-xs">
+    <header className="relative h-14 bg-[#0B2228] border-b-2 border-[#00a99d] px-4 md:px-6 flex items-center justify-between gap-3 shrink-0 z-30 shadow-xs">
       {/* Left: Sidebar Toggle & Breadcrumb */}
       <div className="flex items-center gap-3 min-w-0">
         <button
@@ -124,82 +154,109 @@ export default function AdminNavbar({
               <button
                 type="button"
                 onClick={() => setLocation(usersBase)}
-                className="text-slate-500 hover:text-[#0B2228] dark:hover:text-white transition cursor-pointer"
+                className="text-white/75 hover:text-white transition cursor-pointer"
               >
                 Landlords &amp; Users
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="truncate font-bold text-[#0B2228] dark:text-white">Landlord Profile</span>
+              <ChevronRight className="w-3.5 h-3.5 text-white/50 shrink-0" />
+              <span className="truncate font-bold text-white">Landlord Profile</span>
             </nav>
           ) : isPropDetail ? (
             <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 truncate">
               <button
                 type="button"
                 onClick={() => setLocation(propsBase)}
-                className="text-slate-500 hover:text-[#0B2228] dark:hover:text-white transition cursor-pointer"
+                className="text-white/75 hover:text-white transition cursor-pointer"
               >
                 Properties
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="truncate font-bold text-[#0B2228] dark:text-white">Property &amp; Tenants</span>
+              <ChevronRight className="w-3.5 h-3.5 text-white/50 shrink-0" />
+              <span className="truncate font-bold text-white">Property &amp; Tenants</span>
             </nav>
           ) : isPayDetail ? (
             <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 truncate">
               <button
                 type="button"
                 onClick={() => setLocation(paymentsBase)}
-                className="text-slate-500 hover:text-[#0B2228] dark:hover:text-white transition cursor-pointer"
+                className="text-white/75 hover:text-white transition cursor-pointer"
               >
                 Financial Recon
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="truncate font-bold text-[#0B2228] dark:text-white">Transaction Detail</span>
+              <ChevronRight className="w-3.5 h-3.5 text-white/50 shrink-0" />
+              <span className="truncate font-bold text-white">Transaction Detail</span>
             </nav>
           ) : (
             <div className="flex items-center gap-2 truncate">
               <span className="truncate font-bold text-white">{activeItem.label}</span>
-              <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#00a99d]/20 text-[#5eead4] border border-[#00a99d]/35">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#5eead4] animate-pulse" />
-                Live
-              </span>
             </div>
           )}
         </div>
       </div>
 
       {/* Center: Command Search Palette (Ctrl+K) */}
-      <div ref={searchRef} className="relative hidden md:block w-80 lg:w-105">
-        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
-        <Input
-          ref={searchInputRef}
-          value={searchTerm}
-          onFocus={() => setSearchOpen(true)}
-          onChange={(e) => {
-            setSearchTerm(e.target.value);
-            setSearchOpen(true);
-          }}
-          placeholder="Search landlords, properties, refs, tickets..."
-          className="pl-8 pr-16 h-9 text-xs rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700/80 focus-visible:bg-white dark:focus-visible:bg-slate-900 transition-colors"
-        />
-        {searchTerm ? (
+      <div
+        ref={searchRef}
+        className={`${
+          mobileSearchOpen
+            ? "absolute inset-x-0 top-0 h-14 px-3 bg-[#0B2228] flex items-center z-40"
+            : "hidden md:block"
+        } relative md:w-80 lg:w-105`}
+      >
+        <form onSubmit={handleSearchSubmit} className="relative w-full flex items-center">
           <button
-            type="button"
-            onClick={() => {
-              setSearchTerm("");
-              setDebouncedQ("");
-            }}
-            className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+            type="submit"
+            aria-label="Search platform records"
+            title="Search"
+            className="absolute left-1.5 p-1.5 rounded-lg text-slate-500 hover:text-[#008f85] hover:bg-slate-100 cursor-pointer transition-colors"
           >
-            <X className="w-3.5 h-3.5" />
+            {isSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00a99d]" /> : <Search className="w-3.5 h-3.5" />}
           </button>
-        ) : (
-          <kbd className="pointer-events-none absolute right-2.5 top-2 hidden lg:inline-flex h-5 select-none items-center gap-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-1.5 font-mono text-[10px] font-medium text-slate-400">
-            Ctrl K
-          </kbd>
-        )}
+          <Input
+            ref={mobileSearchOpen ? mobileSearchInputRef : searchInputRef}
+            value={searchTerm}
+            onFocus={() => setSearchOpen(true)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setSearchOpen(true);
+            }}
+            placeholder="Search landlords, properties, refs, tickets..."
+            className="pl-9 pr-16 h-9 text-xs rounded-xl bg-white text-slate-800 placeholder:text-slate-400 border-white/20 focus-visible:ring-[#00a99d] transition-colors"
+          />
+          {searchTerm || mobileSearchOpen ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setSearchTerm("");
+                setDebouncedQ("");
+                if (mobileSearchOpen && !searchTerm) {
+                  setMobileSearchOpen(false);
+                  setSearchOpen(false);
+                }
+              }}
+              className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <kbd className="pointer-events-none absolute right-2.5 top-2 hidden lg:inline-flex h-5 select-none items-center gap-0.5 rounded-md border border-slate-200 bg-slate-50 px-1.5 font-mono text-[10px] font-medium text-slate-400">
+              Ctrl K
+            </kbd>
+          )}
+        </form>
 
-        {searchOpen && debouncedQ.length >= 2 && searchResults && (
-          <div className="absolute left-0 right-0 mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl max-h-96 overflow-y-auto z-50 p-2.5 space-y-2.5 text-xs">
+        {searchOpen && (
+          <div className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl max-h-96 overflow-y-auto z-50 p-2.5 space-y-2.5 text-xs">
+            {debouncedQ.length < 2 ? (
+              <p className="text-center text-slate-400 py-4">Type at least 2 characters to search landlords, properties, refs, or tickets.</p>
+            ) : isSearching ? (
+              <p className="text-center text-slate-500 py-4 flex items-center justify-center gap-2">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00a99d]" /> Searching platform records...
+              </p>
+            ) : isSearchError ? (
+              <p className="text-center text-rose-500 py-4">Unable to complete search right now. Please try again.</p>
+            ) : searchResults ? (
+              <>
             {(searchResults.users || []).length > 0 && (
               <div>
                 <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
@@ -338,17 +395,36 @@ export default function AdminNavbar({
               !searchResults.projects?.length && (
                 <p className="text-center text-slate-400 py-4">No matching platform records.</p>
               )}
+              </>
+            ) : null}
           </div>
         )}
       </div>
 
-      {/* Right: Alert Centre & Session Controls */}
-      <div className="flex items-center gap-2.5">
+      {/* Right: Search (mobile), Alert Centre & Account Dropdown */}
+      <div className="flex items-center gap-2.5 shrink-0">
+        <button
+          type="button"
+          onClick={() => {
+            setMobileSearchOpen(true);
+            setSearchOpen(true);
+            setTimeout(() => mobileSearchInputRef.current?.focus(), 0);
+          }}
+          className="md:hidden p-2 text-white/85 hover:text-white rounded-xl hover:bg-white/10 cursor-pointer transition-colors"
+          aria-label="Open search"
+          title="Search"
+        >
+          <Search className="w-4 h-4" />
+        </button>
+
         <div ref={notifRef} className="relative">
           <button
             type="button"
-            onClick={() => setNotifOpen((v) => !v)}
-            className="relative p-2 text-slate-600 hover:text-[#0d2240] dark:text-slate-300 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 cursor-pointer transition-all"
+            onClick={() => {
+              setNotifOpen((v) => !v);
+              setAccountOpen(false);
+            }}
+            className="relative p-2 text-white/85 hover:text-white rounded-xl hover:bg-white/10 border border-transparent hover:border-white/15 cursor-pointer transition-all"
             title="Platform Alert Centre"
             aria-label="Platform Alert Centre"
           >
@@ -396,21 +472,61 @@ export default function AdminNavbar({
           )}
         </div>
 
-        <div className="hidden sm:flex items-center gap-2 bg-white rounded-full pl-1.5 pr-3.5 py-1 shadow-xs">
-          <div className="w-7 h-7 rounded-full bg-[#E6F7F5] text-[#007A71] border border-[#00a99d]/30 flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-3.5 h-3.5" />
-          </div>
-          <span className="text-xs font-semibold text-slate-800 max-w-36 truncate">{user?.name || "Super Admin"}</span>
-        </div>
+        <div ref={accountRef} className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setAccountOpen((v) => !v);
+              setNotifOpen(false);
+            }}
+            aria-expanded={accountOpen}
+            aria-haspopup="menu"
+            className="flex items-center gap-2 bg-white hover:bg-slate-50 rounded-full pl-1.5 pr-3 py-1 shadow-xs cursor-pointer transition-colors"
+          >
+            <div className="w-7 h-7 rounded-full bg-[#E6F7F5] text-[#007A71] border border-[#00a99d]/30 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-3.5 h-3.5" />
+            </div>
+            <span className="hidden sm:inline text-xs font-semibold text-slate-800 max-w-36 truncate">
+              {user?.name || "Super Admin"}
+            </span>
+            <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform ${accountOpen ? "rotate-180" : ""}`} />
+          </button>
 
-        <button
-          type="button"
-          onClick={onLogout}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs text-white font-medium transition cursor-pointer"
-        >
-          <Power className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Logout</span>
-        </button>
+          {accountOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 p-3 space-y-2.5 text-xs"
+            >
+              <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                <div className="w-9 h-9 rounded-full bg-[#E6F7F5] text-[#007A71] border border-[#00a99d]/30 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-slate-900 dark:text-white truncate">{user?.name || "Super Admin"}</p>
+                  {user?.email && (
+                    <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+                  )}
+                  <span className="inline-flex mt-1 items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E6F7F5] text-[#007A71]">
+                    {roleLabel}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setAccountOpen(false);
+                  onLogout();
+                }}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold transition cursor-pointer"
+              >
+                <Power className="w-3.5 h-3.5" />
+                Logout
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

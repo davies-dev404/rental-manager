@@ -204,9 +204,9 @@ export default function AdminSidebar({ user, adminRole, hasPermission, onClose, 
   return (
     <div className="flex flex-col h-full bg-white text-slate-700 select-none border-r border-slate-200">
       {/* Clean SHA-style Brand Header */}
-      <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between shrink-0 bg-white">
-        <Link href={adminHref("/")} onClick={onClose} className="cursor-pointer flex items-center gap-2 min-w-0">
-          <DwelloLogo className="justify-start scale-90 origin-left" />
+      <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-center shrink-0 bg-white">
+        <Link href={adminHref("/")} onClick={onClose} className="cursor-pointer flex items-center justify-center w-full">
+          <DwelloLogo className="justify-center" />
         </Link>
       </div>
 
@@ -232,8 +232,8 @@ export default function AdminSidebar({ user, adminRole, hasPermission, onClose, 
                         className={cn(
                           "w-full group relative flex items-center gap-3 px-3 py-2 rounded-lg text-[12.5px] font-medium transition-all duration-150 cursor-pointer",
                           anyChildActive
-                            ? "text-[#00529B] font-semibold bg-[#EBF3FA]"
-                            : "text-slate-600 hover:text-[#007A71] hover:bg-slate-100/80"
+                            ? "text-[#008f85] font-semibold bg-[#E6F7F5]"
+                            : "text-slate-600 hover:text-[#008f85] hover:bg-slate-100/80"
                         )}
                       >
                         <item.icon className="w-4 h-4 shrink-0" />
@@ -284,8 +284,8 @@ export default function AdminSidebar({ user, adminRole, hasPermission, onClose, 
                       className={cn(
                         "group relative flex items-center gap-3 px-3 py-2 rounded-lg text-[12.5px] font-medium transition-all duration-150 cursor-pointer",
                         active
-                          ? "text-[#00529B] font-semibold bg-[#EBF3FA]"
-                          : "text-slate-600 hover:text-[#007A71] hover:bg-slate-100/80"
+                          ? "text-[#008f85] font-semibold bg-[#E6F7F5]"
+                          : "text-slate-600 hover:text-[#008f85] hover:bg-slate-100/80"
                       )}
                     >
                       <item.icon className="w-4 h-4 shrink-0" />

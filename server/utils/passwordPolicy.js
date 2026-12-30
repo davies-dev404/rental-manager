@@ -6,20 +6,25 @@
 const COMMON_WEAK_PASSWORDS = new Set([
   'password',
   'password123',
+  'password1234',
+  'password@123',
   '12345678',
   '123456789',
   '1234567890',
   'qwerty123',
+  'qwerty123456',
   'admin123',
+  'admin@123456',
   'welcome123',
   'letmein123',
   'dwello123',
   'rental123',
   'manager123',
+  'makaziflow123',
 ]);
 
 const PASSWORD_POLICY = {
-  minLength: 8,
+  minLength: 12,
   maxLength: 128,
   requireUppercase: true,
   requireLowercase: true,

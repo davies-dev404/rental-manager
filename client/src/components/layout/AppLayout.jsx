@@ -311,9 +311,9 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
   return (
     <div className="flex flex-col h-full bg-white text-slate-700 select-none border-r border-slate-200">
       {/* Brand Header */}
-      <div className="h-14 px-5 border-b border-slate-200 flex items-center justify-between shrink-0 bg-white">
-        <Link href="/dashboard" onClick={onClose} className="cursor-pointer">
-          <DwelloLogo className="scale-90 origin-left" />
+      <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-center shrink-0 bg-white overflow-hidden">
+        <Link href="/dashboard" onClick={onClose} className="cursor-pointer flex items-center justify-center w-full">
+          <DwelloLogo className="justify-center" />
         </Link>
       </div>
 
@@ -485,10 +485,42 @@ export default function AppLayout({ children }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [location] = useLocation();
   const { user, logout } = useAuth();
   const searchString = useSearch();
   const mainRef = useRef(null);
+  const accountRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (accountRef.current && !accountRef.current.contains(e.target)) {
+        setAccountOpen(false);
+      }
+    };
+    const handleKey = (e) => {
+      if (e.key === "Escape") setAccountOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, []);
+
+  const userInitials = String(user?.name || user?.companyName || "U")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+  const userRoleLabel =
+    user?.role === "tenant"
+      ? "Tenant"
+      : user?.role === "landlord" || user?.role === "admin"
+      ? "Landlord / Manager"
+      : user?.role || "Account";
 
   const { data: subState } = useQuery({
     queryKey: ["landlord-subscription-banner", user?._id],
@@ -729,23 +761,60 @@ export default function AppLayout({ children }) {
             <GlobalSearchBar onOpenModal={(modal) => setActiveModal(modal)} />
           </div>
 
-          {/* Right User Profile Pill & Logout */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden sm:flex items-center gap-2 bg-white rounded-full pl-1.5 pr-3.5 py-1 shadow-xs">
+          {/* Right User Profile Dropdown (includes Logout) */}
+          <div ref={accountRef} className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setAccountOpen((v) => !v)}
+              aria-expanded={accountOpen}
+              aria-haspopup="menu"
+              className="flex items-center gap-2 bg-white hover:bg-slate-50 rounded-full pl-1.5 pr-3 py-1 shadow-xs cursor-pointer transition-colors"
+            >
               <div className="w-7 h-7 rounded-full bg-[#E6F7F5] text-[#008f85] border border-[#00a99d]/30 flex items-center justify-center text-[11px] font-bold shrink-0">
-                {String(user?.name || user?.companyName || "U").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("")}
+                {userInitials}
               </div>
-              <span className="text-xs font-semibold text-[#0d2240] max-w-36 truncate">
+              <span className="hidden sm:inline text-xs font-semibold text-[#0d2240] max-w-36 truncate">
                 {user?.name || user?.companyName || "Account"}
               </span>
-            </div>
-            <button
-              onClick={logout}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#00a99d] hover:bg-[#008f85] text-white text-xs font-semibold transition cursor-pointer shrink-0"
-            >
-              <Power className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Logout</span>
+              <ChevronDown className={cn("w-3.5 h-3.5 text-slate-500 transition-transform", accountOpen && "rotate-180")} />
             </button>
+
+            {accountOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 p-3 space-y-2.5 text-xs"
+              >
+                <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                  <div className="w-9 h-9 rounded-full bg-[#E6F7F5] text-[#008f85] border border-[#00a99d]/30 flex items-center justify-center text-xs font-bold shrink-0">
+                    {userInitials}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-slate-900 dark:text-white truncate">
+                      {user?.name || user?.companyName || "Account"}
+                    </p>
+                    {user?.email && (
+                      <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+                    )}
+                    <span className="inline-flex mt-1 items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E6F7F5] text-[#007A71]">
+                      {userRoleLabel}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAccountOpen(false);
+                    logout();
+                  }}
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold transition cursor-pointer"
+                >
+                  <Power className="w-3.5 h-3.5" />
+                  Logout
+                </button>
+              </div>
+            )}
           </div>
         </header>
 
