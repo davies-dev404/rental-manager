@@ -14,6 +14,7 @@ import {
   DialogFooter
 } from "@/components/ui/dialog";
 import CloudflareTurnstile from "@/components/auth/CloudflareTurnstile";
+import OtpDigitInput from "@/components/auth/OtpDigitInput";
 import SEO from "@/components/SEO";
 import MaintenanceBanner from "@/components/MaintenanceBanner";
 import { getFlagUrl } from "@/components/public/CountryPhoneInput";
@@ -458,23 +459,22 @@ export default function LoginPage() {
             <img src="/logo.png" alt="MakaziFlow" className="h-20 w-auto object-contain" />
           </div>
 
-          {/* Security Badge Icon */}
-          <div className="w-12 h-12 rounded-full bg-blue-50 text-[#2f55d4] flex items-center justify-center mb-3 shadow-xs">
-            <ShieldCheck className="w-6 h-6" />
+          <div className="w-full space-y-2.5 text-left mb-5">
+            <div className="w-full inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F7F5] text-[#007a71] text-[11px] font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+              Two-step verification
+            </div>
+            <h2 className="text-2xl font-bold text-slate-900">
+              Enter your code
+            </h2>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              We have sent a 6-digit one-time code to{" "}
+              <strong className="text-slate-700">{maskEmail(otpEmail)}</strong>.
+            </p>
           </div>
 
-          <h2 className="text-lg font-bold text-slate-900 mb-1.5">
-            Verify it&apos;s you
-          </h2>
-          <p className="text-xs text-slate-500 text-center mb-1 max-w-xs leading-relaxed">
-            For your security we sent a 6-digit login code to
-          </p>
-          <p className="text-sm font-bold text-slate-900 mb-6 break-all text-center">
-            {maskEmail(otpEmail)}
-          </p>
-
           {/* OTP Form */}
-          <form onSubmit={handleVerifyOtp} className="w-full space-y-4">
+          <form onSubmit={handleVerifyOtp} className="w-full space-y-5">
             {fallbackOtp && (
               <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 rounded-lg text-amber-900 dark:text-amber-200 text-xs">
                 <div className="flex items-center justify-between mb-1.5">
@@ -487,7 +487,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setOtpCode(fallbackOtp)}
-                    className="text-[11px] font-bold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                    className="text-[11px] font-bold text-[#008f85] hover:underline cursor-pointer"
                   >
                     Auto-Fill
                   </button>
@@ -497,83 +497,56 @@ export default function LoginPage() {
                 </p>
               </div>
             )}
-            <div>
-              <label className="text-[11px] font-medium text-slate-600 block mb-1.5 text-center">
-                Enter 6-Digit Code
-              </label>
-              
-              {/* Single formatted input with large spaced numbers */}
-              <div className="relative">
-                <input
-                  ref={otpInputRef}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={otpCode}
-                  onChange={(e) => {
-                    const val = e.target.value.replace(/\D/g, "").slice(0, 6);
-                    setOtpCode(val);
-                  }}
-                  placeholder="••••••"
-                  className="w-full h-12 text-center text-2xl font-mono tracking-[0.5em] font-bold bg-slate-50 border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-300 focus:outline-none focus:border-[#2f55d4] focus:bg-white transition-all shadow-2xs"
-                />
-              </div>
 
-              {/* Countdown / Expiry indicator */}
-              <div className="flex items-center justify-between mt-2 text-[11px] text-slate-500">
-                <span>
-                  Expires in:{" "}
-                  <strong className={otpCountdown < 30 ? "text-red-500" : "text-slate-700"}>
-                    {formatTime(otpCountdown)}
-                  </strong>
-                </span>
-
-                <button
-                  type="button"
-                  onClick={handleResendOtp}
-                  disabled={isResendingOtp || otpCountdown > 120}
-                  className="text-blue-600 hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer flex items-center gap-1"
-                >
-                  {isResendingOtp && <Loader2 className="w-3 h-3 animate-spin" />}
-                  Resend Code
-                </button>
-              </div>
+            <div className="py-1">
+              <OtpDigitInput
+                value={otpCode}
+                onChange={setOtpCode}
+                length={6}
+                disabled={isOtpVerifying}
+                autoFocus
+              />
             </div>
 
-            {/* Verify & Sign In Button */}
-            <div className="pt-2">
+            {/* Side-by-side Cancel & Verify buttons (matching SHA layout) */}
+            <div className="grid grid-cols-2 gap-3">
               <Button
-                type="submit"
-                disabled={isOtpVerifying || otpCode.replace(/\D/g, "").length !== 6}
-                className="w-full h-10 bg-[#0d2240] hover:bg-[#1a3a5c] text-white font-medium text-xs rounded-md shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {isOtpVerifying ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />
-                    Verifying Code...
-                  </>
-                ) : (
-                  <>
-                    <KeyRound className="w-3.5 h-3.5 mr-1.5" />
-                    Verify & Sign In
-                  </>
-                )}
-              </Button>
-            </div>
-
-            {/* Back Button */}
-            <div className="pt-2 text-center">
-              <button
                 type="button"
+                variant="outline"
                 onClick={() => {
                   setIsOtpStep(false);
                   setOtpCode("");
                 }}
-                className="text-xs text-slate-600 hover:text-slate-900 hover:underline cursor-pointer inline-flex items-center gap-1"
+                className="h-10 rounded-lg border-slate-300 text-slate-700 text-sm cursor-pointer"
               >
-                <ArrowLeft className="w-3 h-3" />
-                Back to Sign In
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={isOtpVerifying || otpCode.replace(/\D/g, "").length !== 6}
+                className="h-10 bg-[#00a99d] hover:bg-[#008f85] text-white font-semibold text-sm rounded-lg shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isOtpVerifying && <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />}
+                Verify
+              </Button>
+            </div>
+
+            {/* Centered Resend countdown row */}
+            <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
+              <span>
+                Resend OTP in{" "}
+                <strong className={otpCountdown < 30 ? "text-red-500 font-semibold" : "text-slate-700 font-semibold"}>
+                  {formatTime(otpCountdown)}
+                </strong>
+              </span>
+              <button
+                type="button"
+                onClick={handleResendOtp}
+                disabled={isResendingOtp || otpCountdown > 120}
+                className="font-semibold text-[#008f85] hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer inline-flex items-center gap-1"
+              >
+                {isResendingOtp && <Loader2 className="w-3 h-3 animate-spin" />}
+                Resend code
               </button>
             </div>
           </form>
