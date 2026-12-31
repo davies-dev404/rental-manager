@@ -6,6 +6,7 @@ import { adminHref } from "../utils/msimamiziMode";
 import { useToast } from "@/hooks/use-toast";
 import DwelloLogo from "@/components/DwelloLogo";
 import CloudflareTurnstile from "@/components/auth/CloudflareTurnstile";
+import OtpDigitInput from "@/components/auth/OtpDigitInput";
 import { maskEmail } from "@/lib/maskEmail";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -373,31 +374,25 @@ export default function AdminLogin() {
             </form>
           ) : (
             <form onSubmit={handleOtpSubmit} className="space-y-5">
-              <div className="space-y-2">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E6F7F5] text-[#007a71] text-[11px] font-semibold">
-                  <ShieldCheck className="w-3.5 h-3.5" />
+              <div className="space-y-2.5">
+                <div className="w-full inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F7F5] text-[#007a71] text-[11px] font-semibold">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                   Two-step verification
                 </div>
                 <h1 className="text-2xl font-bold text-slate-900">Enter your code</h1>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs leading-relaxed text-slate-500">
                   We have sent a 6-digit one-time code to{" "}
                   <strong className="text-slate-700">{maskEmail(otpEmail)}</strong>.
                 </p>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="msimamizi-otp" className="text-xs font-semibold text-slate-700">6-Digit Code</Label>
-                <Input
-                  id="msimamizi-otp"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                  autoFocus
+              <div className="py-1">
+                <OtpDigitInput
                   value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value)}
-                  placeholder="000000"
-                  className="h-12 text-center text-xl font-mono tracking-[0.45em] border-slate-300 focus-visible:ring-[#00a99d]"
+                  onChange={setOtpCode}
+                  length={6}
+                  disabled={isVerifyingOtp}
+                  autoFocus
                 />
               </div>
 
@@ -416,7 +411,7 @@ export default function AdminLogin() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={isVerifyingOtp || otpCode.trim().length < 6}
+                  disabled={isVerifyingOtp || otpCode.replace(/\D/g, "").length < 6}
                   className="h-10 bg-[#00a99d] hover:bg-[#008f85] text-white font-semibold text-sm rounded-lg cursor-pointer"
                 >
                   {isVerifyingOtp && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}

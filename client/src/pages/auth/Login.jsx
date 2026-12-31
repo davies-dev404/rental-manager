@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import DwelloLogo from "@/components/DwelloLogo";
 import CloudflareTurnstile from "@/components/auth/CloudflareTurnstile";
+import OtpDigitInput from "@/components/auth/OtpDigitInput";
 import SEO from "@/components/SEO";
 import MaintenanceBanner from "@/components/MaintenanceBanner";
 import { getFlagUrl } from "@/components/public/CountryPhoneInput";
@@ -22,13 +23,206 @@ import { BUSINESS_CONTACT } from "@/config/business";
 import { maskEmail } from "@/lib/maskEmail";
 
 const SIGNUP_COUNTRIES = [
+  // Priority / Featured Countries
   { dial: "+254", code: "KE", name: "Kenya" },
   { dial: "+255", code: "TZ", name: "Tanzania" },
   { dial: "+256", code: "UG", name: "Uganda" },
   { dial: "+250", code: "RW", name: "Rwanda" },
   { dial: "+1", code: "US", name: "United States" },
-  { dial: "+44", code: "GB", name: "United Kingdom" }
+  { dial: "+44", code: "GB", name: "United Kingdom" },
+
+  // All Other Countries (Alphabetical)
+  { dial: "+93", code: "AF", name: "Afghanistan" },
+  { dial: "+355", code: "AL", name: "Albania" },
+  { dial: "+213", code: "DZ", name: "Algeria" },
+  { dial: "+376", code: "AD", name: "Andorra" },
+  { dial: "+244", code: "AO", name: "Angola" },
+  { dial: "+1-268", code: "AG", name: "Antigua and Barbuda" },
+  { dial: "+54", code: "AR", name: "Argentina" },
+  { dial: "+374", code: "AM", name: "Armenia" },
+  { dial: "+61", code: "AU", name: "Australia" },
+  { dial: "+43", code: "AT", name: "Austria" },
+  { dial: "+994", code: "AZ", name: "Azerbaijan" },
+  { dial: "+1-242", code: "BS", name: "Bahamas" },
+  { dial: "+973", code: "BH", name: "Bahrain" },
+  { dial: "+880", code: "BD", name: "Bangladesh" },
+  { dial: "+1-246", code: "BB", name: "Barbados" },
+  { dial: "+375", code: "BY", name: "Belarus" },
+  { dial: "+32", code: "BE", name: "Belgium" },
+  { dial: "+501", code: "BZ", name: "Belize" },
+  { dial: "+229", code: "BJ", name: "Benin" },
+  { dial: "+975", code: "BT", name: "Bhutan" },
+  { dial: "+591", code: "BO", name: "Bolivia" },
+  { dial: "+387", code: "BA", name: "Bosnia and Herzegovina" },
+  { dial: "+267", code: "BW", name: "Botswana" },
+  { dial: "+55", code: "BR", name: "Brazil" },
+  { dial: "+673", code: "BN", name: "Brunei" },
+  { dial: "+359", code: "BG", name: "Bulgaria" },
+  { dial: "+226", code: "BF", name: "Burkina Faso" },
+  { dial: "+257", code: "BI", name: "Burundi" },
+  { dial: "+238", code: "CV", name: "Cabo Verde" },
+  { dial: "+855", code: "KH", name: "Cambodia" },
+  { dial: "+237", code: "CM", name: "Cameroon" },
+  { dial: "+1", code: "CA", name: "Canada" },
+  { dial: "+236", code: "CF", name: "Central African Republic" },
+  { dial: "+235", code: "TD", name: "Chad" },
+  { dial: "+56", code: "CL", name: "Chile" },
+  { dial: "+86", code: "CN", name: "China" },
+  { dial: "+57", code: "CO", name: "Colombia" },
+  { dial: "+269", code: "KM", name: "Comoros" },
+  { dial: "+242", code: "CG", name: "Congo (Republic of the)" },
+  { dial: "+243", code: "CD", name: "Congo (Democratic Republic of the)" },
+  { dial: "+506", code: "CR", name: "Costa Rica" },
+  { dial: "+225", code: "CI", name: "Côte d'Ivoire" },
+  { dial: "+385", code: "HR", name: "Croatia" },
+  { dial: "+53", code: "CU", name: "Cuba" },
+  { dial: "+357", code: "CY", name: "Cyprus" },
+  { dial: "+420", code: "CZ", name: "Czechia" },
+  { dial: "+45", code: "DK", name: "Denmark" },
+  { dial: "+253", code: "DJ", name: "Djibouti" },
+  { dial: "+1-767", code: "DM", name: "Dominica" },
+  { dial: "+1-809", code: "DO", name: "Dominican Republic" },
+  { dial: "+593", code: "EC", name: "Ecuador" },
+  { dial: "+20", code: "EG", name: "Egypt" },
+  { dial: "+503", code: "SV", name: "El Salvador" },
+  { dial: "+240", code: "GQ", name: "Equatorial Guinea" },
+  { dial: "+291", code: "ER", name: "Eritrea" },
+  { dial: "+372", code: "EE", name: "Estonia" },
+  { dial: "+268", code: "SZ", name: "Eswatini" },
+  { dial: "+251", code: "ET", name: "Ethiopia" },
+  { dial: "+679", code: "FJ", name: "Fiji" },
+  { dial: "+358", code: "FI", name: "Finland" },
+  { dial: "+33", code: "FR", name: "France" },
+  { dial: "+241", code: "GA", name: "Gabon" },
+  { dial: "+220", code: "GM", name: "Gambia" },
+  { dial: "+995", code: "GE", name: "Georgia" },
+  { dial: "+49", code: "DE", name: "Germany" },
+  { dial: "+233", code: "GH", name: "Ghana" },
+  { dial: "+30", code: "GR", name: "Greece" },
+  { dial: "+1-473", code: "GD", name: "Grenada" },
+  { dial: "+502", code: "GT", name: "Guatemala" },
+  { dial: "+224", code: "GN", name: "Guinea" },
+  { dial: "+245", code: "GW", name: "Guinea-Bissau" },
+  { dial: "+592", code: "GY", name: "Guyana" },
+  { dial: "+509", code: "HT", name: "Haiti" },
+  { dial: "+504", code: "HN", name: "Honduras" },
+  { dial: "+36", code: "HU", name: "Hungary" },
+  { dial: "+354", code: "IS", name: "Iceland" },
+  { dial: "+91", code: "IN", name: "India" },
+  { dial: "+62", code: "ID", name: "Indonesia" },
+  { dial: "+98", code: "IR", name: "Iran" },
+  { dial: "+964", code: "IQ", name: "Iraq" },
+  { dial: "+353", code: "IE", name: "Ireland" },
+  { dial: "+972", code: "IL", name: "Israel" },
+  { dial: "+39", code: "IT", name: "Italy" },
+  { dial: "+1-876", code: "JM", name: "Jamaica" },
+  { dial: "+81", code: "JP", name: "Japan" },
+  { dial: "+962", code: "JO", name: "Jordan" },
+  { dial: "+7", code: "KZ", name: "Kazakhstan" },
+  { dial: "+686", code: "KI", name: "Kiribati" },
+  { dial: "+850", code: "KP", name: "Korea (North)" },
+  { dial: "+82", code: "KR", name: "Korea (South)" },
+  { dial: "+965", code: "KW", name: "Kuwait" },
+  { dial: "+996", code: "KG", name: "Kyrgyzstan" },
+  { dial: "+856", code: "LA", name: "Laos" },
+  { dial: "+371", code: "LV", name: "Latvia" },
+  { dial: "+961", code: "LB", name: "Lebanon" },
+  { dial: "+266", code: "LS", name: "Lesotho" },
+  { dial: "+231", code: "LR", name: "Liberia" },
+  { dial: "+218", code: "LY", name: "Libya" },
+  { dial: "+423", code: "LI", name: "Liechtenstein" },
+  { dial: "+370", code: "LT", name: "Lithuania" },
+  { dial: "+352", code: "LU", name: "Luxembourg" },
+  { dial: "+261", code: "MG", name: "Madagascar" },
+  { dial: "+265", code: "MW", name: "Malawi" },
+  { dial: "+60", code: "MY", name: "Malaysia" },
+  { dial: "+960", code: "MV", name: "Maldives" },
+  { dial: "+223", code: "ML", name: "Mali" },
+  { dial: "+356", code: "MT", name: "Malta" },
+  { dial: "+692", code: "MH", name: "Marshall Islands" },
+  { dial: "+222", code: "MR", name: "Mauritania" },
+  { dial: "+230", code: "MU", name: "Mauritius" },
+  { dial: "+52", code: "MX", name: "Mexico" },
+  { dial: "+691", code: "FM", name: "Micronesia" },
+  { dial: "+373", code: "MD", name: "Moldova" },
+  { dial: "+377", code: "MC", name: "Monaco" },
+  { dial: "+976", code: "MN", name: "Mongolia" },
+  { dial: "+382", code: "ME", name: "Montenegro" },
+  { dial: "+212", code: "MA", name: "Morocco" },
+  { dial: "+258", code: "MZ", name: "Mozambique" },
+  { dial: "+95", code: "MM", name: "Myanmar" },
+  { dial: "+264", code: "NA", name: "Namibia" },
+  { dial: "+674", code: "NR", name: "Nauru" },
+  { dial: "+977", code: "NP", name: "Nepal" },
+  { dial: "+31", code: "NL", name: "Netherlands" },
+  { dial: "+64", code: "NZ", name: "New Zealand" },
+  { dial: "+505", code: "NI", name: "Nicaragua" },
+  { dial: "+227", code: "NE", name: "Niger" },
+  { dial: "+234", code: "NG", name: "Nigeria" },
+  { dial: "+389", code: "MK", name: "North Macedonia" },
+  { dial: "+47", code: "NO", name: "Norway" },
+  { dial: "+968", code: "OM", name: "Oman" },
+  { dial: "+92", code: "PK", name: "Pakistan" },
+  { dial: "+680", code: "PW", name: "Palau" },
+  { dial: "+970", code: "PS", name: "Palestine" },
+  { dial: "+507", code: "PA", name: "Panama" },
+  { dial: "+675", code: "PG", name: "Papua New Guinea" },
+  { dial: "+595", code: "PY", name: "Paraguay" },
+  { dial: "+51", code: "PE", name: "Peru" },
+  { dial: "+63", code: "PH", name: "Philippines" },
+  { dial: "+48", code: "PL", name: "Poland" },
+  { dial: "+351", code: "PT", name: "Portugal" },
+  { dial: "+974", code: "QA", name: "Qatar" },
+  { dial: "+40", code: "RO", name: "Romania" },
+  { dial: "+7", code: "RU", name: "Russia" },
+  { dial: "+1-869", code: "KN", name: "Saint Kitts and Nevis" },
+  { dial: "+1-758", code: "LC", name: "Saint Lucia" },
+  { dial: "+1-784", code: "VC", name: "Saint Vincent and the Grenadines" },
+  { dial: "+685", code: "WS", name: "Samoa" },
+  { dial: "+378", code: "SM", name: "San Marino" },
+  { dial: "+239", code: "ST", name: "Sao Tome and Principe" },
+  { dial: "+966", code: "SA", name: "Saudi Arabia" },
+  { dial: "+221", code: "SN", name: "Senegal" },
+  { dial: "+381", code: "RS", name: "Serbia" },
+  { dial: "+248", code: "SC", name: "Seychelles" },
+  { dial: "+232", code: "SL", name: "Sierra Leone" },
+  { dial: "+65", code: "SG", name: "Singapore" },
+  { dial: "+421", code: "SK", name: "Slovakia" },
+  { dial: "+386", code: "SI", name: "Slovenia" },
+  { dial: "+677", code: "SB", name: "Solomon Islands" },
+  { dial: "+252", code: "SO", name: "Somalia" },
+  { dial: "+27", code: "ZA", name: "South Africa" },
+  { dial: "+211", code: "SS", name: "South Sudan" },
+  { dial: "+34", code: "ES", name: "Spain" },
+  { dial: "+94", code: "LK", name: "Sri Lanka" },
+  { dial: "+249", code: "SD", name: "Sudan" },
+  { dial: "+597", code: "SR", name: "Suriname" },
+  { dial: "+46", code: "SE", name: "Sweden" },
+  { dial: "+41", code: "CH", name: "Switzerland" },
+  { dial: "+963", code: "SY", name: "Syria" },
+  { dial: "+992", code: "TJ", name: "Tajikistan" },
+  { dial: "+66", code: "TH", name: "Thailand" },
+  { dial: "+670", code: "TL", name: "Timor-Leste" },
+  { dial: "+228", code: "TG", name: "Togo" },
+  { dial: "+676", code: "TO", name: "Tonga" },
+  { dial: "+1-868", code: "TT", name: "Trinidad and Tobago" },
+  { dial: "+216", code: "TN", name: "Tunisia" },
+  { dial: "+90", code: "TR", name: "Turkey" },
+  { dial: "+993", code: "TM", name: "Turkmenistan" },
+  { dial: "+688", code: "TV", name: "Tuvalu" },
+  { dial: "+380", code: "UA", name: "Ukraine" },
+  { dial: "+971", code: "AE", name: "United Arab Emirates" },
+  { dial: "+598", code: "UY", name: "Uruguay" },
+  { dial: "+998", code: "UZ", name: "Uzbekistan" },
+  { dial: "+678", code: "VU", name: "Vanuatu" },
+  { dial: "+379", code: "VA", name: "Vatican City" },
+  { dial: "+58", code: "VE", name: "Venezuela" },
+  { dial: "+84", code: "VN", name: "Vietnam" },
+  { dial: "+967", code: "YE", name: "Yemen" },
+  { dial: "+260", code: "ZM", name: "Zambia" },
+  { dial: "+263", code: "ZW", name: "Zimbabwe" }
 ];
+
 
 export default function LoginPage() {
   const [location, setLocation] = useLocation();
@@ -459,28 +653,27 @@ export default function LoginPage() {
               <DwelloLogo className="justify-center" />
             </div>
 
-            {/* ────────────────── 1. OTP VERIFICATION VIEW (SHA-style 6 boxes) ────────────────── */}
             {isOtpStep ? (
               <div className="w-full space-y-5 animate-in fade-in duration-200">
-                <div className="space-y-2 text-center">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F7F5] text-[#007A71] text-[11px] font-semibold">
-                    <ShieldCheck className="w-3.5 h-3.5" />
+                <div className="w-full space-y-2.5 text-left">
+                  <div className="w-full inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F7F5] text-[#007a71] text-[11px] font-semibold">
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                     Two-step verification
                   </div>
-                  <h1 className="text-2xl font-bold text-slate-900">Enter your code</h1>
-                  <p className="text-xs leading-5 text-slate-500">
-                    For your security we sent a 6-digit login code to{" "}
-                    <strong className="text-slate-800 break-all">{maskEmail(otpEmail)}</strong>.
+                  <h2 className="text-2xl font-bold text-slate-900">Enter your code</h2>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    We have sent a 6-digit one-time code to{" "}
+                    <strong className="text-slate-700">{maskEmail(otpEmail)}</strong>.
                   </p>
                 </div>
 
-                <form onSubmit={handleVerifyOtp} className="w-full space-y-4">
+                <form onSubmit={handleVerifyOtp} className="w-full space-y-5">
                   {fallbackOtp && (
                     <div className="p-3 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-xs">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="font-semibold text-[11px] uppercase tracking-wide text-amber-800 flex items-center gap-1">
-                          <span>Verification Code:</span>
-                          <span className="font-mono text-sm tracking-widest font-bold bg-amber-200/80 px-2 py-0.5 rounded text-amber-950">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="font-semibold text-[11px] uppercase tracking-wide flex items-center gap-1.5">
+                          Backup Code:
+                          <span className="font-mono text-sm tracking-widest font-bold bg-amber-200/80 px-2 py-0.5 rounded">
                             {fallbackOtp}
                           </span>
                         </span>
@@ -492,62 +685,23 @@ export default function LoginPage() {
                           Auto-Fill
                         </button>
                       </div>
-                      <p className="text-[10px] text-amber-700 leading-tight">
-                        Backup verification code provided in case email delivery is delayed.
+                      <p className="text-[10px] text-amber-700">
+                        Provided in case email delivery is delayed.
                       </p>
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between gap-2">
-                    {[0, 1, 2, 3, 4, 5].map((idx) => {
-                      const digit = otpCode[idx] || "";
-                      return (
-                        <input
-                          key={idx}
-                          id={`otp-box-${idx}`}
-                          ref={idx === 0 ? otpInputRef : undefined}
-                          type="text"
-                          inputMode="numeric"
-                          autoComplete={idx === 0 ? "one-time-code" : "off"}
-                          maxLength={1}
-                          value={digit}
-                          onChange={(e) => {
-                            const val = e.target.value.replace(/\D/g, "");
-                            if (!val) {
-                              const arr = otpCode.padEnd(6, " ").split("");
-                              arr[idx] = " ";
-                              setOtpCode(arr.join("").trimEnd());
-                              return;
-                            }
-                            const nextChar = val.slice(-1);
-                            const arr = Array.from({ length: 6 }, (_, i) => otpCode[i] || "");
-                            arr[idx] = nextChar;
-                            setOtpCode(arr.join("").slice(0, 6));
-                            if (idx < 5) {
-                              document.getElementById(`otp-box-${idx + 1}`)?.focus();
-                            }
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Backspace" && !digit && idx > 0) {
-                              document.getElementById(`otp-box-${idx - 1}`)?.focus();
-                            }
-                          }}
-                          onPaste={(e) => {
-                            e.preventDefault();
-                            const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
-                            if (pasted) {
-                              setOtpCode(pasted);
-                              const focusIdx = Math.min(5, pasted.length - 1);
-                              document.getElementById(`otp-box-${focusIdx}`)?.focus();
-                            }
-                          }}
-                          className="w-11 h-12 sm:w-12 sm:h-12 text-center text-lg font-bold font-mono bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-[#00a99d] focus:ring-2 focus:ring-[#00a99d]/20 transition-all"
-                        />
-                      );
-                    })}
+                  <div className="py-1">
+                    <OtpDigitInput
+                      value={otpCode}
+                      onChange={setOtpCode}
+                      length={6}
+                      disabled={isOtpVerifying}
+                      autoFocus
+                    />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 pt-1">
+                  <div className="grid grid-cols-2 gap-3">
                     <Button
                       type="button"
                       variant="outline"
@@ -555,38 +709,32 @@ export default function LoginPage() {
                         setIsOtpStep(false);
                         setOtpCode("");
                       }}
-                      className="h-10 rounded-lg border-slate-300 text-slate-700 font-semibold text-sm cursor-pointer"
+                      className="h-10 rounded-lg border-slate-300 text-slate-700 text-sm cursor-pointer"
                     >
                       Cancel
                     </Button>
                     <Button
                       type="submit"
                       disabled={isOtpVerifying || otpCode.replace(/\D/g, "").length !== 6}
-                      className="h-10 bg-[#0d2240] hover:bg-[#1a3a5c] text-white font-semibold text-sm rounded-lg cursor-pointer disabled:opacity-50"
+                      className="h-10 bg-[#00a99d] hover:bg-[#008f85] text-white font-semibold text-sm rounded-lg cursor-pointer disabled:opacity-50"
                     >
-                      {isOtpVerifying ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Verifying...
-                        </>
-                      ) : (
-                        "Verify"
-                      )}
+                      {isOtpVerifying && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                      Verify
                     </Button>
                   </div>
 
-                  <div className="text-center text-xs text-slate-500 pt-1">
+                  <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
                     <span>
                       Resend OTP in{" "}
-                      <strong className={otpCountdown < 30 ? "text-rose-500" : "text-slate-700"}>
+                      <strong className={otpCountdown < 30 ? "text-red-500 font-semibold" : "text-slate-700 font-semibold"}>
                         {formatTime(otpCountdown)}
                       </strong>
-                    </span>{" "}
+                    </span>
                     <button
                       type="button"
                       onClick={handleResendOtp}
                       disabled={isResendingOtp || otpCountdown > 120}
-                      className="ml-1 font-semibold text-[#008f85] hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer inline-flex items-center gap-1"
+                      className="font-semibold text-[#008f85] hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer inline-flex items-center gap-1"
                     >
                       {isResendingOtp && <Loader2 className="w-3 h-3 animate-spin" />}
                       Resend code
@@ -595,7 +743,6 @@ export default function LoginPage() {
                 </form>
               </div>
             ) : !isSignup ? (
-              /* ────────────────── 2. SIGN IN VIEW (SHA-style layout) ────────────────── */
               <form onSubmit={handleSignIn} className="space-y-4 animate-in fade-in duration-200">
                 <div className="space-y-1 text-center">
                   <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
@@ -700,7 +847,7 @@ export default function LoginPage() {
                 </Button>
 
                 <div className="pt-4 border-t border-slate-200 text-center text-xs text-slate-500">
-                  New to the portal?{" "}
+                  Don't have an account yet?{" "}
                   <button
                     type="button"
                     onClick={() => setIsSignup(true)}
@@ -814,7 +961,7 @@ export default function LoginPage() {
                       type={showSignupPassword ? "text" : "password"}
                       value={signupPassword}
                       onChange={(e) => setSignupPassword(e.target.value)}
-                      placeholder="At least 8 characters"
+                      placeholder="At least 12 characters"
                       className="w-full h-10 px-3 pr-10 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#00a99d] focus:ring-2 focus:ring-[#00a99d]/20 transition-colors"
                     />
                     <button
@@ -826,6 +973,31 @@ export default function LoginPage() {
                       {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+                  {signupPassword && (() => {
+                    const checks = [
+                      { label: "12+ characters", ok: signupPassword.length >= 12 },
+                      { label: "Uppercase (A-Z)", ok: /[A-Z]/.test(signupPassword) },
+                      { label: "Lowercase (a-z)", ok: /[a-z]/.test(signupPassword) },
+                      { label: "Number (0-9)", ok: /[0-9]/.test(signupPassword) },
+                      { label: "Symbol (!@#$...)", ok: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]/.test(signupPassword) }
+                    ];
+                    const passed = checks.filter((c) => c.ok).length;
+                    const barColor = passed <= 2 ? "bg-rose-500" : passed <= 4 ? "bg-amber-500" : "bg-emerald-500";
+                    return (
+                      <div className="pt-1 space-y-1.5">
+                        <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                          <div className={`h-full transition-all duration-200 ${barColor}`} style={{ width: `${(passed / 5) * 100}%` }} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10.5px]">
+                          {checks.map((c) => (
+                            <span key={c.label} className={c.ok ? "text-emerald-700 font-medium" : "text-slate-400"}>
+                              {c.ok ? "✓" : "○"} {c.label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="flex items-start gap-2 pt-0.5">
