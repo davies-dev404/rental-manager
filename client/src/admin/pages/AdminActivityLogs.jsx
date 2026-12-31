@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
 import DataTable from "../components/DataTable";
+import PageHeader from "../components/ui/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Search } from "lucide-react";
@@ -75,10 +76,10 @@ export default function AdminActivityLogs() {
           variant="outline"
           className={`text-[10px] uppercase ${
             l.status === "warning"
-              ? "bg-amber-100 text-amber-800 border-amber-200"
+              ? "bg-amber-50 text-amber-700 border-amber-200"
               : l.status === "error"
-              ? "bg-rose-100 text-rose-700 border-rose-200"
-              : "bg-[#00a99d]/15 text-[#00a99d] border-[#00a99d]/30"
+              ? "bg-rose-50 text-rose-700 border-rose-200"
+              : "bg-[#E7F7F4] text-[#168F83] border-[#168F83]/25"
           }`}
         >
           {l.status || "success"}
@@ -89,23 +90,22 @@ export default function AdminActivityLogs() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white">Security &amp; Audit Logs</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Immutable administrative ledger tracking logins, suspensions, activations, subscription overrides, settings changes, and security alerts.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Platform & Trust"
+        title="Security & Audit Logs"
+        description="Immutable administrative ledger tracking logins, suspensions, activations, subscription overrides, settings changes, and security alerts."
+      />
 
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-white p-3.5 rounded-2xl border border-[#EAECF0] shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-          <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search action, admin, IP, ID..." className="pl-8 h-8.5 text-xs" />
+          <Search className="w-3.5 h-3.5 text-[#98A2B3] absolute left-3 top-2.5" />
+          <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search action, admin, IP, ID..." className="pl-8 h-8.5 text-xs rounded-xl border-[#EAECF0] bg-[#F5F7F9] focus-visible:bg-white focus-visible:border-[#168F83]" />
         </div>
-        <select value={source} onChange={(e) => { setSource(e.target.value); setPage(1); }} className="h-8.5 rounded-md border px-2 text-xs bg-white dark:bg-slate-800">
+        <select value={source} onChange={(e) => { setSource(e.target.value); setPage(1); }} className="h-8.5 rounded-xl border border-[#EAECF0] px-2.5 text-xs bg-white text-[#344054]">
           <option value="admin">Admin Security &amp; Audit Logs</option>
           <option value="subscription">Subscription Audit Ledger</option>
         </select>
-        <select value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }} className="h-8.5 rounded-md border px-2 text-xs bg-white dark:bg-slate-800">
+        <select value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }} className="h-8.5 rounded-xl border border-[#EAECF0] px-2.5 text-xs bg-white text-[#344054]">
           <option value="all">All Categories</option>
           <option value="auth">Admin Auth / Logins</option>
           <option value="user">User Management</option>
@@ -117,7 +117,7 @@ export default function AdminActivityLogs() {
           <option value="report">Report Exports</option>
           <option value="security">Security Events</option>
         </select>
-        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-8.5 rounded-md border px-2 text-xs bg-white dark:bg-slate-800">
+        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-8.5 rounded-xl border border-[#EAECF0] px-2.5 text-xs bg-white text-[#344054]">
           <option value="all">All Outcomes</option>
           <option value="success">Success</option>
           <option value="warning">Warning / Denied</option>

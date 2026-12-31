@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
 import StatCard from "../components/StatCard";
 import DataTable from "../components/DataTable";
+import PageHeader from "../components/ui/PageHeader";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -261,32 +262,31 @@ export default function AdminBlogs() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#0d2240] dark:text-white">AfriNexTech Blogs &amp; Editorial Studio</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Write, preview, publish, and manage articles served directly to afrinextech.co.ke &amp; MakaziFlow.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={copyApiEndpoint} className="text-xs rounded-xl cursor-pointer">
-            <Copy className="w-3.5 h-3.5 mr-1.5" /> Public API
-          </Button>
-          <Button
-            size="sm"
-            onClick={openCreate}
-            className="bg-[#00a99d] hover:bg-[#008f85] text-white text-xs rounded-xl cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1.5" /> Write New Blog
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Content & Portfolio"
+        title="Blogs & Editorial Studio"
+        description="Write, preview, publish, and manage articles served to MakaziFlow public pages."
+        actions={
+          <>
+            <Button size="sm" variant="outline" onClick={copyApiEndpoint} className="text-xs rounded-xl border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] cursor-pointer">
+              <Copy className="w-3.5 h-3.5 mr-1.5" /> Public API
+            </Button>
+            <Button
+              size="sm"
+              onClick={openCreate}
+              className="bg-[#168F83] hover:bg-[#12786E] text-white text-xs rounded-xl cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 mr-1.5" /> Write New Blog
+            </Button>
+          </>
+        }
+      />
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard title="Published Posts" value={summary.published || 0} icon={CheckCircle2} accent="teal" />
         <StatCard title="Drafts" value={summary.draft || 0} icon={FileEdit} accent="amber" />
-        <StatCard title="Total Posts" value={summary.total || 0} icon={BookOpen} accent="navy" />
+        <StatCard title="Total Posts" value={summary.total || 0} icon={BookOpen} accent="slate" />
         <StatCard title="Total Article Views" value={summary.totalViews || 0} icon={Eye} accent="teal" />
       </div>
 

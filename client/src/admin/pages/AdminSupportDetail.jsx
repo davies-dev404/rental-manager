@@ -135,7 +135,7 @@ export default function AdminSupportDetail({ id }) {
             </Badge>
           )}
           {ticket.contactChannel === "phone_call" && (
-            <Badge variant="outline" className="text-[10.5px] bg-blue-50 text-blue-700 border-blue-200 inline-flex items-center gap-1">
+            <Badge variant="outline" className="text-[10.5px] bg-[#E7F7F4] text-[#168F83] border-[#168F83]/25 inline-flex items-center gap-1">
               <PhoneCall className="w-3 h-3" /> Phone Call
             </Badge>
           )}
@@ -260,7 +260,7 @@ export default function AdminSupportDetail({ id }) {
                           {r.channel === "whatsapp" ? (
                             <><MessageCircle className="w-2.5 h-2.5 text-emerald-600" /> WhatsApp</>
                           ) : r.channel === "phone_call" ? (
-                            <><PhoneCall className="w-2.5 h-2.5 text-blue-600" /> Call</>
+                            <><PhoneCall className="w-2.5 h-2.5 text-[#168F83]" /> Call</>
                           ) : r.channel === "email" ? (
                             <><Mail className="w-2.5 h-2.5 text-[#00a99d]" /> Email</>
                           ) : (

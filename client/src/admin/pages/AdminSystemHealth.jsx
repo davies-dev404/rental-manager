@@ -1,6 +1,7 @@
 import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
+import PageHeader from "../components/ui/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,56 +82,53 @@ export default function AdminSystemHealth() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0d2240] dark:text-white tracking-tight">
-            System Health &amp; SRE Telemetry
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Live infrastructure status, latency percentiles, circuit breakers, DLQ replay &amp; feature flags.
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => refetch()}
-          disabled={isFetching}
-          className="h-8 text-xs cursor-pointer self-start sm:self-auto"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isFetching ? "animate-spin" : ""}`} />
-          Refresh Telemetry
-        </Button>
-      </div>
+      <PageHeader
+        eyebrow="Platform & Trust"
+        title="System Health & SRE Telemetry"
+        description="Live infrastructure status, latency percentiles, circuit breakers, DLQ replay & feature flags."
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="h-8.5 text-xs rounded-xl border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isFetching ? "animate-spin text-[#168F83]" : ""}`} />
+            Refresh Telemetry
+          </Button>
+        }
+      />
 
       {/* Top SRE Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-slate-200 dark:border-slate-800 shadow-xs">
+        <Card className="bg-white border-[#EAECF0] rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-semibold text-slate-500 flex items-center justify-between">
+            <CardTitle className="text-xs font-semibold text-[#667085] flex items-center justify-between">
               <span>APPLICATION STATUS</span>
-              <Server className="w-4 h-4 text-[#00a99d]" />
+              <Server className="w-4 h-4 text-[#168F83]" />
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <Badge className={app.status === "healthy" ? "bg-emerald-600 text-white" : "bg-amber-600 text-white"}>
+              <Badge className={app.status === "healthy" ? "bg-[#168F83] text-white" : "bg-amber-600 text-white"}>
                 {isLoading ? "Checking..." : String(app.status || "unknown").toUpperCase()}
               </Badge>
-              <span className="text-xs text-slate-500">{app.env}</span>
+              <span className="text-xs text-[#667085]">{app.env}</span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-[#344054]">
               Uptime: <strong>{app.uptimeSeconds ?? 0}s</strong> · RSS: <strong>{app.memoryMB?.rss ?? 0} MB</strong>
             </p>
-            <p className="text-[11px] text-slate-400">PID {app.pid || "-"} · Node {app.nodeVersion || "-"}</p>
+            <p className="text-[11px] text-[#98A2B3]">PID {app.pid || "-"} · Node {app.nodeVersion || "-"}</p>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200 dark:border-slate-800 shadow-xs">
+        <Card className="bg-white border-[#EAECF0] rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-semibold text-slate-500 flex items-center justify-between">
+            <CardTitle className="text-xs font-semibold text-[#667085] flex items-center justify-between">
               <span>MONGODB ATLAS</span>
-              <Database className="w-4 h-4 text-[#00a99d]" />
+              <Database className="w-4 h-4 text-[#168F83]" />
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1.5">

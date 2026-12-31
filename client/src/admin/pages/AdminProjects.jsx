@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
 import StatCard from "../components/StatCard";
+import PageHeader from "../components/ui/PageHeader";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -158,30 +159,29 @@ export default function AdminProjects() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#0d2240] dark:text-white">AfriNexTech Projects &amp; Portfolio Manager</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Create, edit, publish, reorder, and delete portfolio projects displayed on afrinextech.co.ke.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={copyApiEndpoint} className="text-xs rounded-xl cursor-pointer">
-            <Copy className="w-3.5 h-3.5 mr-1.5" /> Public API
-          </Button>
-          <Button
-            size="sm"
-            onClick={openCreate}
-            className="bg-[#00a99d] hover:bg-[#008f85] text-white text-xs rounded-xl cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Project
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Content & Portfolio"
+        title="Projects & Portfolio Manager"
+        description="Create, edit, publish, reorder, and delete showcased portfolio projects."
+        actions={
+          <>
+            <Button size="sm" variant="outline" onClick={copyApiEndpoint} className="text-xs rounded-xl border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] cursor-pointer">
+              <Copy className="w-3.5 h-3.5 mr-1.5" /> Public API
+            </Button>
+            <Button
+              size="sm"
+              onClick={openCreate}
+              className="bg-[#168F83] hover:bg-[#12786E] text-white text-xs rounded-xl cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Project
+            </Button>
+          </>
+        }
+      />
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard title="Total Projects" value={summary.total || 0} icon={Briefcase} accent="navy" />
+        <StatCard title="Total Projects" value={summary.total || 0} icon={Briefcase} accent="slate" />
         <StatCard title="Live in Production" value={summary.live || 0} icon={Rocket} accent="teal" />
         <StatCard title="In Development" value={summary.inDevelopment || 0} icon={Clock} accent="amber" />
         <StatCard title="Visible on Website" value={summary.publishedOnSite || 0} icon={CheckCircle2} accent="teal" />

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
+import PageHeader from "../components/ui/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -115,37 +116,33 @@ export default function AdminTeamRoles() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <UserCog className="w-5 h-5 text-[#059669]" />
-            Team &amp; Roles
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Delegate support, finance, and content permissions across Msimamizi staff and audit portal impersonation sessions.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setAddRoleOpen(true)}
-            className="text-xs cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1.5" /> New Role
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => setAddMemberOpen(true)}
-            className="bg-[#0d2240] hover:bg-[#132d4a] text-white text-xs cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Team Member
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Platform & Trust"
+        title="Team & Roles"
+        description="Delegate support, finance, and content permissions across Msimamizi staff and audit portal impersonation sessions."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setAddRoleOpen(true)}
+              className="text-xs rounded-xl border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 mr-1.5" /> New Role
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setAddMemberOpen(true)}
+              className="bg-[#168F83] hover:bg-[#12786E] text-white text-xs rounded-xl cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Team Member
+            </Button>
+          </>
+        }
+      />
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex gap-1 border-b border-[#EAECF0]">
         {[
           { id: "members", label: `Team Members (${members.length})` },
           { id: "roles", label: `Roles & Permissions (${roles.length})` },
@@ -157,7 +154,7 @@ export default function AdminTeamRoles() {
             onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
               activeTab === tab.id
-                ? "border-[#059669] text-[#059669]"
+                ? "border-[#168F83] text-[#168F83]"
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >

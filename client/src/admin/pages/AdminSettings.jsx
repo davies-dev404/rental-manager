@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Settings, ShieldCheck, Save, AlertTriangle, CalendarClock, Send, Loader2 } from "lucide-react";
 import AdminAccountSecurity from "../components/AdminAccountSecurity";
+import PageHeader from "../components/ui/PageHeader";
 
 function toLocalDateTimeInput(isoValue) {
   if (!isoValue) return "";
@@ -136,31 +137,30 @@ export default function AdminSettings() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Platform Settings</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Configure global MakaziFlow branding, support channels, subscription defaults, maintenance mode, and inspect payment gateway health.
-          </p>
-        </div>
-        <Button
-          size="sm"
-          disabled={saveMutation.isPending || isLoading}
-          onClick={handleSaveSettings}
-          className="bg-[#0d2240] hover:bg-[#132d4a] text-white text-xs cursor-pointer"
-        >
-          <Save className="w-3.5 h-3.5 mr-1.5" /> Save Settings
-        </Button>
-      </div>
+      <PageHeader
+        eyebrow="Platform & Trust"
+        title="Platform Settings"
+        description="Configure global MakaziFlow branding, support channels, subscription defaults, maintenance mode, and inspect payment gateway health."
+        actions={
+          <Button
+            size="sm"
+            disabled={saveMutation.isPending || isLoading}
+            onClick={handleSaveSettings}
+            className="bg-[#168F83] hover:bg-[#12786E] text-white text-xs rounded-xl cursor-pointer"
+          >
+            <Save className="w-3.5 h-3.5 mr-1.5" /> Save Settings
+          </Button>
+        }
+      />
 
       <AdminAccountSecurity />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* General Platform Info */}
-        <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xs">
+        <Card className="bg-white border-[#EAECF0] rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
           <CardHeader>
-            <CardTitle className="text-sm font-bold flex items-center gap-2">
-              <Settings className="w-4 h-4 text-[#00a99d]" /> General &amp; Support Contact
+            <CardTitle className="text-sm font-bold text-[#101828] flex items-center gap-2">
+              <Settings className="w-4 h-4 text-[#168F83]" /> General &amp; Support Contact
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">

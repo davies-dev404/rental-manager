@@ -6,6 +6,7 @@ import { adminHref } from "../utils/msimamiziMode";
 import { useAdminAuth } from "../hooks/useAdminAuth";
 import DataTable from "../components/DataTable";
 import StatCard from "../components/StatCard";
+import PageHeader from "../components/ui/PageHeader";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -43,12 +44,12 @@ import {
 } from "lucide-react";
 
 const STATUS_BADGE = {
-  active: "bg-emerald-100 text-emerald-700 border-emerald-200",
-  suspended: "bg-rose-100 text-rose-700 border-rose-200",
-  pending_verification: "bg-amber-100 text-amber-700 border-amber-200",
-  deactivated: "bg-slate-200 text-slate-700 border-slate-300"
+  active: "bg-[#E7F7F4] text-[#168F83] border-[#168F83]/20",
+  suspended: "bg-rose-50 text-rose-700 border-rose-200",
+  pending_verification: "bg-amber-50 text-amber-700 border-amber-200",
+  deactivated: "bg-[#F5F7F9] text-[#667085] border-[#EAECF0]"
 };
-const CHART_COLORS = ["#059669", "#dc2626"];
+const CHART_COLORS = ["#168F83", "#D0D5DD"];
 
 function formatMonth(month) {
   const [year, value] = String(month || "").split("-");
@@ -273,63 +274,62 @@ export default function AdminUsers() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#0B2228] dark:text-white">Members / Landlords</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Manage landlord profiles, property portfolios, tenant occupancy, and collected rent.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {["csv", "xlsx", "pdf"].map((format) => (
+      <PageHeader
+        eyebrow="Customer Operations"
+        title="Members / Landlords"
+        description="Manage landlord profiles, property portfolios, tenant occupancy, and collected rent."
+        actions={
+          <>
+            {["csv", "xlsx", "pdf"].map((format) => (
+              <Button
+                key={format}
+                size="sm"
+                variant="outline"
+                disabled={Boolean(exportingFormat)}
+                onClick={() => handleExport(format)}
+                className="h-8.5 text-xs capitalize border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] rounded-xl cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 mr-1.5" />
+                {exportingFormat === format ? "Exporting..." : format === "xlsx" ? "Excel" : format}
+              </Button>
+            ))}
             <Button
-              key={format}
               size="sm"
-              variant="outline"
-              disabled={Boolean(exportingFormat)}
-              onClick={() => handleExport(format)}
-              className="h-8 text-xs capitalize cursor-pointer"
+              onClick={() => setLocation(adminHref("/users/new"))}
+              className="h-8.5 bg-[#168F83] hover:bg-[#12786E] text-white text-xs rounded-xl cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 mr-1.5" />
-              {exportingFormat === format ? "Exporting..." : format === "xlsx" ? "Excel" : format}
+              <UserPlus className="w-3.5 h-3.5 mr-1.5" /> Add Landlord
             </Button>
-          ))}
-          <Button
-            size="sm"
-            onClick={() => setLocation(adminHref("/users/new"))}
-            className="h-8 bg-[#059669] hover:bg-[#047857] text-white text-xs cursor-pointer"
-          >
-            <UserPlus className="w-3.5 h-3.5 mr-1.5" /> Add Landlord
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <StatCard title="Total Landlords" value={statsLoading ? "…" : stats?.totalLandlords || 0} icon={Users} accent="navy" />
-        <StatCard title="Active Landlords" value={statsLoading ? "…" : stats?.activeLandlords || 0} icon={UserCheck} accent="emerald" />
+        <StatCard title="Total Landlords" value={statsLoading ? "…" : stats?.totalLandlords || 0} icon={Users} accent="slate" />
+        <StatCard title="Active Landlords" value={statsLoading ? "…" : stats?.activeLandlords || 0} icon={UserCheck} accent="teal" />
         <StatCard title="New Today" value={statsLoading ? "…" : stats?.newToday || 0} icon={UserRoundPlus} accent="teal" />
         <StatCard title="New This Month" value={statsLoading ? "…" : stats?.newThisMonth || 0} icon={Clock3} accent="amber" />
-        <StatCard title="Verified Landlords" value={statsLoading ? "…" : stats?.verifiedLandlords || 0} icon={ShieldCheck} accent="emerald" />
+        <StatCard title="Verified Landlords" value={statsLoading ? "…" : stats?.verifiedLandlords || 0} icon={ShieldCheck} accent="teal" />
         <StatCard title="Pending Verification" value={statsLoading ? "…" : stats?.pendingVerification || 0} icon={Clock3} accent="rose" />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 rounded-xl p-4 shadow-xs xl:col-span-1">
-          <h2 className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-3">Landlord Registrations · 6 Months</h2>
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div className="bg-white border border-[#EAECF0] rounded-2xl p-4 shadow-[0_1px_2px_rgba(16,24,40,0.03)] xl:col-span-1">
+          <h2 className="text-xs font-bold text-[#101828] mb-3">Landlord Registrations · 6 Months</h2>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={stats?.registrationTrend || []}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="month" tickFormatter={formatMonth} tick={{ fontSize: 10 }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 10 }} width={28} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#EAECF0" vertical={false} />
+                <XAxis dataKey="month" tickFormatter={formatMonth} tick={{ fontSize: 10, fill: "#667085" }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#667085" }} width={28} axisLine={false} tickLine={false} />
                 <Tooltip labelFormatter={formatMonth} />
-                <Area type="monotone" dataKey="count" name="New landlords" stroke="#059669" fill="#059669" fillOpacity={0.16} />
+                <Area type="monotone" dataKey="count" name="New landlords" stroke="#168F83" fill="#168F83" fillOpacity={0.16} strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 rounded-xl p-4 shadow-xs">
-          <h2 className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-3">Active vs Inactive</h2>
+        <div className="bg-white border border-[#EAECF0] rounded-2xl p-4 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+          <h2 className="text-xs font-bold text-[#101828] mb-3">Active vs Inactive</h2>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -341,16 +341,16 @@ export default function AdminUsers() {
             </ResponsiveContainer>
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 rounded-xl p-4 shadow-xs">
-          <h2 className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-3">Landlords by County</h2>
+        <div className="bg-white border border-[#EAECF0] rounded-2xl p-4 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+          <h2 className="text-xs font-bold text-[#101828] mb-3">Landlords by County</h2>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={stats?.countyDistribution || []} layout="vertical" margin={{ left: 8, right: 12 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
-                <YAxis type="category" dataKey="county" width={76} tick={{ fontSize: 10 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#EAECF0" horizontal={false} />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: "#667085" }} axisLine={false} tickLine={false} />
+                <YAxis type="category" dataKey="county" width={76} tick={{ fontSize: 10, fill: "#667085" }} axisLine={false} tickLine={false} />
                 <Tooltip />
-                <Bar dataKey="count" name="Landlords" fill="#059669" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="count" name="Landlords" fill="#168F83" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -359,43 +359,43 @@ export default function AdminUsers() {
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-[#0B2228] dark:text-white">Landlord Portfolio Directory</h2>
+          <h2 className="text-sm font-bold text-[#101828]">Landlord Portfolio Directory</h2>
           <div className="flex items-center gap-2">
-            <span className="hidden sm:inline text-[11px] text-slate-500">Select a landlord to view properties and collections.</span>
-            <Button variant="outline" size="sm" onClick={() => refetch()} className="h-8 text-xs cursor-pointer">
+            <span className="hidden sm:inline text-[11px] text-[#667085]">Select a landlord to view properties and collections.</span>
+            <Button variant="outline" size="sm" onClick={() => refetch()} className="h-8 text-xs border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] rounded-xl cursor-pointer">
               <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Refresh
             </Button>
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200/85 dark:border-slate-800 shadow-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-white p-3.5 rounded-2xl border border-[#EAECF0] shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
           <div className="relative sm:col-span-2">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[#98A2B3] absolute left-3 top-2.5" />
             <Input
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               placeholder="Search landlord name, ID, email, or phone..."
-              className="pl-8 h-8.5 text-xs"
+              className="pl-8 h-8.5 text-xs rounded-xl border-[#EAECF0] bg-[#F5F7F9] focus-visible:bg-white focus-visible:border-[#168F83]"
             />
           </div>
-          <select value={county} onChange={(e) => { setCounty(e.target.value); setPage(1); }} className="h-8.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs">
+          <select value={county} onChange={(e) => { setCounty(e.target.value); setPage(1); }} className="h-8.5 rounded-xl border border-[#EAECF0] bg-white px-2.5 text-xs text-[#344054]">
             <option value="all">All Counties</option>
             {(data?.filters?.counties || []).map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
-          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-8.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs">
+          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-8.5 rounded-xl border border-[#EAECF0] bg-white px-2.5 text-xs text-[#344054]">
             <option value="all">All Statuses</option>
             <option value="active">Active</option>
             <option value="suspended">Suspended</option>
             <option value="pending_verification">Pending verification</option>
             <option value="deactivated">Deactivated</option>
           </select>
-          <select value={verification} onChange={(e) => { setVerification(e.target.value); setPage(1); }} className="h-8.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs">
+          <select value={verification} onChange={(e) => { setVerification(e.target.value); setPage(1); }} className="h-8.5 rounded-xl border border-[#EAECF0] bg-white px-2.5 text-xs text-[#344054]">
             <option value="all">All Verification</option>
             <option value="verified">Verified</option>
             <option value="pending">Pending verification</option>
           </select>
-          <Input type="date" aria-label="Registered from" value={startDate} onChange={(e) => { setStartDate(e.target.value); setPage(1); }} className="h-8.5 text-xs" />
-          <Input type="date" aria-label="Registered to" value={endDate} onChange={(e) => { setEndDate(e.target.value); setPage(1); }} className="h-8.5 text-xs" />
-          <Button variant="outline" size="sm" onClick={resetFilters} className="h-8.5 text-xs cursor-pointer">
+          <Input type="date" aria-label="Registered from" value={startDate} onChange={(e) => { setStartDate(e.target.value); setPage(1); }} className="h-8.5 text-xs rounded-xl border-[#EAECF0]" />
+          <Input type="date" aria-label="Registered to" value={endDate} onChange={(e) => { setEndDate(e.target.value); setPage(1); }} className="h-8.5 text-xs rounded-xl border-[#EAECF0]" />
+          <Button variant="outline" size="sm" onClick={resetFilters} className="h-8.5 text-xs rounded-xl border-[#EAECF0] text-[#344054] hover:bg-[#F5F7F9] cursor-pointer">
             Reset filters
           </Button>
         </div>

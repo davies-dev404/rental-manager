@@ -6,6 +6,7 @@ import { adminHref } from "../utils/msimamiziMode";
 import { useSupportStream } from "@/hooks/useSupportStream";
 import DataTable from "../components/DataTable";
 import StatCard from "../components/StatCard";
+import PageHeader from "../components/ui/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -85,17 +86,17 @@ export default function AdminSupport() {
             </Badge>
           )}
           {t.contactChannel === "phone_call" && (
-            <Badge variant="outline" className="text-[10px] bg-blue-50 text-blue-700 border-blue-200 inline-flex items-center gap-1">
+            <Badge variant="outline" className="text-[10px] bg-[#E7F7F4] text-[#168F83] border-[#168F83]/25 inline-flex items-center gap-1">
               <PhoneCall className="w-2.5 h-2.5" /> Phone Call
             </Badge>
           )}
           {t.contactChannel === "web_form" && (
-            <Badge variant="outline" className="text-[10px] bg-teal-50 text-teal-700 border-teal-200">
+            <Badge variant="outline" className="text-[10px] bg-[#E7F7F4] text-[#168F83] border-[#168F83]/25">
               Web Form
             </Badge>
           )}
           {t.source === "afrinextech_platform" && (
-            <Badge variant="outline" className="text-[10px] bg-blue-50 text-blue-700 border-blue-200">
+            <Badge variant="outline" className="text-[10px] bg-[#F5F7F9] text-[#344054] border-[#EAECF0]">
               afrinextech.co.ke
             </Badge>
           )}
@@ -119,10 +120,10 @@ export default function AdminSupport() {
           variant="outline"
           className={`text-[10px] capitalize ${
             t.status === "resolved" || t.status === "closed"
-              ? "bg-[#00a99d]/15 text-[#00a99d]"
+              ? "bg-[#E7F7F4] text-[#168F83] border-[#168F83]/25"
               : t.status === "open"
-              ? "bg-amber-100 text-amber-800"
-              : "bg-blue-100 text-blue-800"
+              ? "bg-amber-50 text-amber-700 border-amber-200"
+              : "bg-[#F5F7F9] text-[#344054] border-[#EAECF0]"
           }`}
         >
           {t.status.replace(/_/g, " ")}
@@ -145,7 +146,7 @@ export default function AdminSupport() {
           onClick={() => setLocation(adminHref(`/support/${t._id}`))}
           title="Open Conversation"
           aria-label={`Open ${t.ticketNumber}`}
-          className="h-8 w-8 p-0 cursor-pointer rounded-lg text-[#0d2240] dark:text-[#00d4c8] hover:bg-[#00a99d]/10 hover:text-[#00a99d]"
+          className="h-8 w-8 p-0 cursor-pointer rounded-xl border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83]"
         >
           <Eye className="w-4 h-4" />
         </Button>
@@ -155,40 +156,39 @@ export default function AdminSupport() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Support Management (AfriNexTech Hub)</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Real-time two-way support desk across MakaziFlow and all AfriNexTech platforms. Messages update live without refreshes.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <Button
-            size="sm"
-            onClick={() => setLocation(adminHref("/support/log"))}
-            className="h-8 text-xs bg-[#0d2240] hover:bg-[#163665] text-white rounded-xl cursor-pointer"
-          >
-            <PhoneCall className="w-3.5 h-3.5 mr-1.5" /> Log WhatsApp / Call
-          </Button>
-          <Badge
-            variant="outline"
-            className={`text-[11px] flex items-center gap-1.5 ${
-              isConnected
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                : "bg-slate-100 text-slate-500 border-slate-200"
-            }`}
-          >
-            <span className={`w-2 h-2 rounded-full ${isConnected ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
-            {isConnected ? "Live Real-Time Connected" : "Connecting Live..."}
-          </Badge>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Support & Outreach"
+        title="Contacts & Support Desk"
+        description="Real-time two-way support desk across MakaziFlow platforms. Messages update live without refreshes."
+        actions={
+          <>
+            <Button
+              size="sm"
+              onClick={() => setLocation(adminHref("/support/log"))}
+              className="h-8.5 text-xs bg-[#168F83] hover:bg-[#12786E] text-white rounded-xl cursor-pointer"
+            >
+              <PhoneCall className="w-3.5 h-3.5 mr-1.5" /> Log WhatsApp / Call
+            </Button>
+            <Badge
+              variant="outline"
+              className={`text-[11px] flex items-center gap-1.5 rounded-full px-3 py-1 ${
+                isConnected
+                  ? "bg-[#E7F7F4] text-[#168F83] border-[#168F83]/25"
+                  : "bg-[#F5F7F9] text-[#667085] border-[#EAECF0]"
+              }`}
+            >
+              <span className={`w-2 h-2 rounded-full ${isConnected ? "bg-[#168F83] animate-pulse" : "bg-[#98A2B3]"}`} />
+              {isConnected ? "Live Real-Time Connected" : "Connecting Live..."}
+            </Badge>
+          </>
+        }
+      />
 
-      {/* AfriNexTech Multi-Platform Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      {/* Platform Filter Bar */}
+      <div className="bg-white p-3 rounded-2xl border border-[#EAECF0] shadow-[0_1px_2px_rgba(16,24,40,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 mr-1">
-            <Globe className="w-3.5 h-3.5 text-[#00a99d]" /> Platforms:
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#667085] mr-1">
+            <Globe className="w-3.5 h-3.5 text-[#168F83]" /> Platforms:
           </span>
           <button
             type="button"

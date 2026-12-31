@@ -187,7 +187,7 @@ export default function AdminUserDetail({ id, section = "overview", detailId = n
       />
 
       {/* Horizontal Route-Based Navigation Strip (Every section opens on its own page) */}
-      <div className="bg-white dark:bg-slate-900 border border-[#E1E7EF] dark:border-slate-800 rounded-xl shadow-xs p-1.5 overflow-x-auto">
+      <div className="bg-white border border-[#EAECF0] rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.03)] p-1.5 overflow-x-auto">
         <nav className="flex items-center gap-1 min-w-max" aria-label="Landlord 360 Navigation">
           {navItems.map((tab) => {
             const Icon = tab.icon;
@@ -197,18 +197,18 @@ export default function AdminUserDetail({ id, section = "overview", detailId = n
                 key={tab.id}
                 type="button"
                 onClick={() => setLocation(adminHref(tab.path))}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? "bg-[#102B4C] text-white shadow-2xs"
-                    : "text-[#738197] hover:text-[#152238] hover:bg-[#F4F6FA] dark:hover:bg-slate-800"
+                    ? "bg-[#E7F7F4] text-[#168F83]"
+                    : "text-[#667085] hover:text-[#168F83] hover:bg-[#F5F7F9]"
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? "text-[#00B8B0]" : ""}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? "text-[#168F83]" : "text-[#98A2B3]"}`} />
                 <span>{tab.label}</span>
                 {typeof tab.count === "number" && tab.count > 0 && (
                   <span
                     className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      isActive ? "bg-white/15 text-white" : "bg-[#F4F6FA] text-[#152238]"
+                      isActive ? "bg-white text-[#168F83]" : "bg-[#F5F7F9] text-[#344054]"
                     }`}
                   >
                     {tab.count}

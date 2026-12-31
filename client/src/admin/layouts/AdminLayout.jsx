@@ -127,11 +127,11 @@ export default function AdminLayout({ children }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#f6f8fb] dark:bg-[#080d16] text-slate-600 dark:text-slate-300 gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-[#0d2240]/5 dark:bg-[#00a99d]/10 border border-[#00a99d]/20 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 animate-spin text-[#00a99d]" />
+      <div className="msimamizi-theme min-h-screen w-full flex flex-col items-center justify-center bg-[#F5F7F9] text-[#667085] gap-3">
+        <div className="w-12 h-12 rounded-2xl bg-[#E7F7F4] border border-[#168F83]/20 flex items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-[#168F83]" />
         </div>
-        <p className="text-xs font-semibold tracking-wide uppercase text-slate-500">
+        <p className="text-xs font-semibold tracking-wide uppercase text-[#667085]">
           Initializing Msimamizi Control Centre...
         </p>
       </div>
@@ -144,18 +144,18 @@ export default function AdminLayout({ children }) {
 
   if (!isSuperAdmin) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-[#f6f8fb] dark:bg-[#080d16] p-4">
-        <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-lg p-8 text-center space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center mx-auto">
+      <div className="msimamizi-theme min-h-screen w-full flex items-center justify-center bg-[#F5F7F9] p-4">
+        <div className="max-w-md w-full bg-white border border-[#EAECF0] rounded-2xl shadow-lg p-8 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
             <ShieldAlert className="w-6 h-6" />
           </div>
-          <h1 className="text-lg font-bold text-slate-900 dark:text-white">Access Denied</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="text-lg font-bold text-[#101828]">Access Denied</h1>
+          <p className="text-xs text-[#667085]">
             Msimamizi is restricted exclusively to authorized MakaziFlow Super Administrators.
           </p>
           <Button
             onClick={logout}
-            className="bg-[#0d2240] hover:bg-[#132d4a] text-white text-xs cursor-pointer rounded-xl"
+            className="bg-[#168F83] hover:bg-[#12786E] text-white text-xs cursor-pointer rounded-xl"
           >
             Sign Out &amp; Switch Account
           </Button>
@@ -176,10 +176,10 @@ export default function AdminLayout({ children }) {
   const isRouteAllowed = !requiredPerm || hasPermission(requiredPerm);
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F4F7FB] dark:bg-[#080d16] flex font-sans antialiased">
+    <div className="msimamizi-theme h-screen w-screen overflow-hidden bg-[#F5F7F9] text-[#344054] flex font-sans antialiased">
       {/* Mobile Sidebar */}
       <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
-        <SheetContent side="left" className="p-0 w-64 border-r border-slate-200 bg-white">
+        <SheetContent side="left" className="p-0 w-64 border-r border-[#EAECF0] bg-white">
           <AdminSidebar user={user} adminRole={liveAdminRole} hasPermission={hasPermission} onClose={() => setIsMobileOpen(false)} />
         </SheetContent>
       </Sheet>
@@ -188,7 +188,7 @@ export default function AdminLayout({ children }) {
       <aside
         className={cn(
           "hidden md:block shrink-0 h-screen select-none transition-all duration-300 ease-out bg-white",
-          isDesktopCollapsed ? "w-17" : "w-64"
+          isDesktopCollapsed ? "w-18" : "w-64"
         )}
       >
         <div className="w-full h-full overflow-hidden">
@@ -201,6 +201,7 @@ export default function AdminLayout({ children }) {
         <AdminNavbar
           user={user}
           adminRole={liveAdminRole}
+          hasPermission={hasPermission}
           isDesktopCollapsed={isDesktopCollapsed}
           onToggleSidebar={handleToggleSidebar}
           onLogout={logout}
@@ -208,25 +209,26 @@ export default function AdminLayout({ children }) {
 
         <main
           ref={mainRef}
-          className="flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6 lg:px-8 bg-[#F4F7FB] dark:bg-[#080d16] flex flex-col justify-between"
+          className="flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6 lg:px-8 bg-[#F5F7F9] flex flex-col justify-between"
         >
           <div className="flex-1 max-w-360 w-full mx-auto">
             {isRouteAllowed ? (
               children
             ) : (
-              <div className="max-w-lg mx-auto mt-12 bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-xs space-y-3">
+              <div className="max-w-lg mx-auto mt-12 bg-white border border-[#EAECF0] rounded-2xl p-8 text-center shadow-xs space-y-3">
                 <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
                   <ShieldAlert className="w-6 h-6" />
                 </div>
-                <h2 className="text-lg font-bold text-slate-900">Access Restricted</h2>
-                <p className="text-xs text-slate-500">
+                <h2 className="text-lg font-bold text-[#101828]">Access Restricted</h2>
+                <p className="text-xs text-[#667085]">
                   Your assigned role (<strong>{liveAdminRole?.name || "Staff"}</strong>) does not have permission to open this module. Contact your Super Admin to request access.
                 </p>
               </div>
             )}
           </div>
-          <footer className="mt-10 pt-4 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 max-w-360 w-full mx-auto">
+          <footer className="mt-10 pt-4 border-t border-[#EAECF0] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#98A2B3] max-w-360 w-full mx-auto">
             <span>© {new Date().getFullYear()} MakaziFlow. All rights reserved.</span>
+            <span>Msimamizi Platform Administration</span>
           </footer>
         </main>
       </div>

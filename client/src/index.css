@@ -322,3 +322,39 @@ html:not(.dark) .border-\[\#06083b\]:not(:hover) {
     padding: 10mm !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   Msimamizi Admin Portal — Scoped Design Tokens
+   Mint-green, teal & white enterprise identity
+   ═══════════════════════════════════════════════════════════ */
+.msimamizi-theme {
+  --ms-teal: #168F83;
+  --ms-teal-hover: #12786E;
+  --ms-teal-soft: #2BB3A3;
+  --ms-mint: #E7F7F4;
+  --ms-text: #344054;
+  --ms-text-strong: #101828;
+  --ms-text-muted: #667085;
+  --ms-section: #98A2B3;
+  --ms-bg: #F5F7F9;
+  --ms-surface: #FFFFFF;
+  --ms-border: #EAECF0;
+}
+
+.msimamizi-theme ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.msimamizi-theme ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.msimamizi-theme ::-webkit-scrollbar-thumb {
+  background: #D0D5DD;
+  border-radius: 9999px;
+}
+
+.msimamizi-theme ::-webkit-scrollbar-thumb:hover {
+  background: #98A2B3;
+}

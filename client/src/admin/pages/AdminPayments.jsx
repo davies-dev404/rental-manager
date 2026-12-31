@@ -5,6 +5,7 @@ import { adminService } from "../services/adminService";
 import { adminHref } from "../utils/msimamiziMode";
 import DataTable from "../components/DataTable";
 import StatCard from "../components/StatCard";
+import PageHeader from "../components/ui/PageHeader";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ReconciliationOverviewTab from "../components/payments/ReconciliationOverviewTab";
 import CallbacksTab from "../components/payments/CallbacksTab";
@@ -358,37 +359,33 @@ export default function AdminPayments() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0B2228] dark:text-white tracking-tight">
-            Financial Reconciliation &amp; Monitoring
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#059669] shrink-0" />
-            Strict separation between Landlord Rent Collections &amp; AfriNexTech SaaS Revenue. Tenant identities masked per Kenya ODPP Act.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => adminService.exportReport("reconciliation", "xlsx", { startDate, endDate })}
-            className="h-9 px-3 rounded-lg text-xs font-semibold cursor-pointer bg-white dark:bg-slate-900"
-          >
-            <Download className="w-3.5 h-3.5 mr-1.5" /> Excel Recon
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => adminService.exportPaymentsCsv({ propertyId, environment, provider, category, reconciliationStatus, status, startDate, endDate, search })}
-            className="h-9 px-3.5 rounded-lg bg-[#0B2228] hover:bg-[#13353E] text-white text-xs font-semibold cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 mr-1.5" /> Export CSV
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Revenue & Billing"
+        title="Financial Reconciliation & Monitoring"
+        description="Strict separation between Landlord Rent Collections & MakaziFlow SaaS Revenue. Tenant identities masked per Kenya ODPP Act."
+        actions={
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => adminService.exportReport("reconciliation", "xlsx", { startDate, endDate })}
+              className="h-9 px-3 rounded-xl border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] text-xs font-semibold cursor-pointer bg-white"
+            >
+              <Download className="w-3.5 h-3.5 mr-1.5" /> Excel Recon
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => adminService.exportPaymentsCsv({ propertyId, environment, provider, category, reconciliationStatus, status, startDate, endDate, search })}
+              className="h-9 px-3.5 rounded-xl bg-[#168F83] hover:bg-[#12786E] text-white text-xs font-semibold cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 mr-1.5" /> Export CSV
+            </Button>
+          </>
+        }
+      />
 
       {/* Main Module Navigation Tabs */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 rounded-xl p-1.5 overflow-x-auto shadow-xs">
+      <div className="bg-white border border-[#EAECF0] rounded-2xl p-1.5 overflow-x-auto shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
         <nav className="flex items-center gap-1 min-w-max">
           {[
             { id: "transactions", label: "Transactions & Reconciliation", icon: CreditCard },
@@ -403,12 +400,12 @@ export default function AdminPayments() {
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${active
-                    ? "bg-[#0B2228] text-white shadow-2xs"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${active
+                    ? "bg-[#E7F7F4] text-[#168F83]"
+                    : "text-[#667085] hover:bg-[#F5F7F9] hover:text-[#168F83]"
                   }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${active ? "text-emerald-400" : "text-slate-400"}`} />
+                <Icon className={`w-3.5 h-3.5 ${active ? "text-[#168F83]" : "text-[#98A2B3]"}`} />
                 {t.label}
               </button>
             );

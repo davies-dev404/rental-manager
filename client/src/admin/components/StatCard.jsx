@@ -15,21 +15,21 @@ export default function StatCard({
   className = ""
 }) {
   const accentStyles = {
-    emerald: "bg-[#059669]/12 text-[#059669] ring-1 ring-[#059669]/25",
-    teal: "bg-[#059669]/12 text-[#059669] ring-1 ring-[#059669]/25",
-    navy: "bg-[#0B2228]/10 text-[#0B2228] dark:bg-emerald-950/50 dark:text-emerald-300 ring-1 ring-[#0B2228]/12 dark:ring-emerald-500/25",
-    amber: "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 ring-1 ring-amber-300/60",
-    rose: "bg-rose-50 text-[#DC2626] dark:bg-rose-950/40 dark:text-rose-300 ring-1 ring-rose-300/60",
-    slate: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 ring-1 ring-slate-200 dark:ring-slate-700"
+    emerald: "bg-[#E7F7F4] text-[#168F83] ring-1 ring-[#168F83]/20",
+    teal: "bg-[#E7F7F4] text-[#168F83] ring-1 ring-[#168F83]/20",
+    navy: "bg-[#F5F7F9] text-[#344054] ring-1 ring-[#EAECF0]",
+    amber: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
+    rose: "bg-rose-50 text-rose-700 ring-1 ring-rose-200",
+    slate: "bg-[#F5F7F9] text-[#667085] ring-1 ring-[#EAECF0]"
   };
 
   const topBarStyles = {
-    emerald: "from-[#059669] to-[#10B981]",
-    teal: "from-[#059669] to-[#10B981]",
-    navy: "from-[#0B2228] to-[#16424D]",
+    emerald: "from-[#168F83] to-[#2BB3A3]",
+    teal: "from-[#168F83] to-[#2BB3A3]",
+    navy: "from-[#344054] to-[#667085]",
     amber: "from-amber-400 to-amber-500",
-    rose: "from-[#DC2626] to-rose-500",
-    slate: "from-slate-400 to-slate-500"
+    rose: "from-rose-500 to-rose-400",
+    slate: "from-[#98A2B3] to-[#667085]"
   };
 
   const isInteractive = typeof onClick === "function";
@@ -42,41 +42,41 @@ export default function StatCard({
       onKeyDown={
         isInteractive
           ? (e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onClick();
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onClick();
+              }
             }
-          }
           : undefined
       }
       className={cn(
-        "relative overflow-hidden bg-white dark:bg-slate-900 border-slate-200/85 dark:border-slate-800/85 shadow-[0_1px_2px_rgba(11,34,40,0.04)] rounded-xl transition-all duration-200",
-        isInteractive && "cursor-pointer hover:shadow-[0_8px_24px_rgba(11,34,40,0.07)] hover:-translate-y-0.5 hover:border-[#059669]/45 group",
-        variant === "hero" && "bg-linear-to-br from-white to-slate-50/70 dark:from-slate-900 dark:to-slate-900/70",
+        "relative overflow-hidden bg-white border border-[#EAECF0] shadow-[0_1px_2px_rgba(16,24,40,0.03)] rounded-2xl transition-all duration-200",
+        isInteractive &&
+          "cursor-pointer hover:shadow-[0_6px_18px_rgba(16,24,40,0.06)] hover:-translate-y-0.5 hover:border-[#168F83]/45 group",
         className
       )}
     >
       {variant === "hero" && (
-        <div className={cn("h-1 w-full bg-linear-to-r", topBarStyles[accent] || topBarStyles.emerald)} />
+        <div className={cn("h-1 w-full bg-linear-to-r", topBarStyles[accent] || topBarStyles.teal)} />
       )}
       <CardContent className={cn("flex items-start justify-between gap-2.5", variant === "hero" ? "p-5" : "p-4")}>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <p
               title={title}
-              className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-snug line-clamp-2"
+              className="text-[10.5px] font-semibold uppercase tracking-wider text-[#667085] leading-snug line-clamp-2"
             >
               {title}
             </p>
             {badge && (
-              <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[#059669]/12 text-[#059669] shrink-0">
+              <span className="px-2 py-0.5 rounded-full text-[9.5px] font-semibold bg-[#E7F7F4] text-[#168F83] shrink-0">
                 {badge}
               </span>
             )}
           </div>
           <p
             className={cn(
-              "font-extrabold text-[#0B2228] dark:text-white mt-1.5 tabular-nums tracking-tight",
+              "font-bold text-[#101828] mt-1.5 tabular-nums tracking-tight",
               variant === "hero" ? "text-2xl" : "text-lg sm:text-xl"
             )}
           >
@@ -85,7 +85,7 @@ export default function StatCard({
           {subtitle && (
             <p
               title={subtitle}
-              className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-snug tabular-nums"
+              className="text-[11px] text-[#667085] mt-1 line-clamp-2 leading-snug tabular-nums"
             >
               {subtitle}
             </p>
@@ -95,17 +95,17 @@ export default function StatCard({
           {Icon && (
             <div
               className={cn(
-                "rounded-lg flex items-center justify-center transition-transform duration-200",
+                "rounded-xl flex items-center justify-center transition-transform duration-200",
                 variant === "hero" ? "w-10 h-10" : "w-8.5 h-8.5",
                 isInteractive && "group-hover:scale-105",
-                accentStyles[accent] || accentStyles.emerald
+                accentStyles[accent] || accentStyles.teal
               )}
             >
               <Icon className={variant === "hero" ? "w-5 h-5" : "w-4 h-4"} />
             </div>
           )}
           {isInteractive && (
-            <ArrowUpRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-[#059669] transition-colors" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#98A2B3] group-hover:text-[#168F83] transition-colors" />
           )}
         </div>
       </CardContent>

@@ -376,7 +376,7 @@ export default function PaymentsTab({ userId, globalSearch = "", inspectPaymentI
           key: "category",
           label: "Plan / Category",
           render: (r) => (
-            <Badge variant="outline" className="text-[10px] capitalize bg-blue-50 text-blue-700 border-blue-200">
+            <Badge variant="outline" className="text-[10px] capitalize bg-[#E7F7F4] text-[#168F83] border-[#168F83]/25">
               {String(r.category || "subscription").replace(/_/g, " ")}
             </Badge>
           )

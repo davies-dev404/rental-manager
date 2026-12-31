@@ -76,13 +76,13 @@ export default function AdminSupportLog() {
         <CardHeader className="border-b border-slate-100 dark:border-slate-800">
           <CardTitle className="text-xl font-bold text-[#0d2240] dark:text-white flex items-center gap-2">
             {form.contactChannel === "phone_call" ? (
-              <PhoneCall className="w-5 h-5 text-blue-600" />
+              <PhoneCall className="w-5 h-5 text-[#168F83]" />
             ) : form.contactChannel === "whatsapp" ? (
-              <MessageCircle className="w-5 h-5 text-emerald-600" />
+              <MessageCircle className="w-5 h-5 text-[#168F83]" />
             ) : form.contactChannel === "email" ? (
-              <Mail className="w-5 h-5 text-[#00a99d]" />
+              <Mail className="w-5 h-5 text-[#168F83]" />
             ) : (
-              <Globe className="w-5 h-5 text-[#0d2240]" />
+              <Globe className="w-5 h-5 text-[#168F83]" />
             )}
             Log WhatsApp, Phone Call or Direct Contact
           </CardTitle>

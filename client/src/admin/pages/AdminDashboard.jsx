@@ -3,20 +3,20 @@ import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
 import { adminHref } from "../utils/msimamiziMode";
+import { useAdminAuth } from "../hooks/useAdminAuth";
+import PageHeader from "../components/ui/PageHeader";
+import StatusBadge from "../components/ui/StatusBadge";
+import { EmptyState, ErrorState } from "../components/ui/StateViews";
 import StatCard from "../components/StatCard";
 import RevenueChart from "../components/RevenueChart";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Users,
-  UserCheck,
   Building2,
   Home,
   Layers,
-  CheckCircle2,
-  DoorOpen,
   CreditCard,
   TrendingUp,
   Award,
@@ -29,15 +29,19 @@ import {
   ChevronRight,
   Scale,
   LifeBuoy,
-  Sparkles
+  Clock,
+  Calendar
 } from "lucide-react";
 
 export default function AdminDashboard() {
   const [, setLocation] = useLocation();
+  const { user, hasPermission } = useAdminAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data, isLoading, refetch, isFetching } = useQuery({
+  const canSee = (perm) => (typeof hasPermission === "function" ? hasPermission(perm) : true);
+
+  const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ["admin-dashboard"],
     queryFn: adminService.getDashboard,
     staleTime: 30_000
@@ -72,82 +76,110 @@ export default function AdminDashboard() {
   const feeds = data?.feeds || {};
   const currency = m.currency || "KES";
   const hasDemoLeftovers = (m.demoPropertiesRemaining || 0) > 0 || (m.demoUsersRemaining || 0) > 0;
-
   const occupancyPct =
     (m.totalUnits || 0) > 0 ? Math.round(((m.occupiedUnits || 0) / m.totalUnits) * 100) : 0;
 
+  const adminName = user?.name ? user.name.split(" ")[0] : "Administrator";
+  const todayLabel = new Date().toLocaleDateString("en-KE", {
+    weekday: "long",
+    year: "numeric",
+    month: "short",
+    day: "numeric"
+  });
+
+  if (isError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Command Overview"
+          title={`Welcome back, ${adminName}`}
+          description="Operational and financial overview across MakaziFlow."
+        />
+        <Card className="bg-white border border-[#EAECF0] rounded-2xl">
+          <ErrorState
+            title="Unable to load dashboard telemetry"
+            description="Could not reach the Msimamizi dashboard service. Please retry."
+            onRetry={() => refetch()}
+          />
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      {/* Executive Hero Command Strip */}
-      <div className="relative overflow-hidden rounded-xl bg-linear-to-r from-[#0B2228] via-[#0F2F37] to-[#133B45] text-white p-5 sm:p-6 shadow-md border border-white/10">
-        <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-[#059669]/20 blur-3xl pointer-events-none" />
-        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-              Platform Overview &amp; Multi-Tenant Telemetry
-            </h1>
-            <p className="text-xs text-slate-300 max-w-2xl">
-              Unified real-time command across landlord portfolios, verified rent collections, AfriNexTech SaaS subscriptions, eTIMS tax compliance, and live support operations.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <Button
-              size="sm"
-              onClick={() => setLocation(adminHref("/users"))}
-              className="bg-[#059669] hover:bg-[#047857] text-white text-xs h-8.5 rounded-lg cursor-pointer shadow-xs"
-            >
-              <Users className="w-3.5 h-3.5 mr-1.5" /> Members / Landlords
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setLocation(adminHref("/payments?tab=reconciliation"))}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs h-8.5 rounded-lg cursor-pointer"
-            >
-              <Scale className="w-3.5 h-3.5 mr-1.5 text-emerald-400" /> Financial Recon
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setLocation(adminHref("/subscriptions"))}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs h-8.5 rounded-lg cursor-pointer"
-            >
-              <Layers className="w-3.5 h-3.5 mr-1.5 text-emerald-400" /> Subscriptions
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setLocation(adminHref("/support"))}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs h-8.5 rounded-lg cursor-pointer"
-            >
-              <LifeBuoy className="w-3.5 h-3.5 mr-1.5 text-emerald-400" /> Support
-            </Button>
+      {/* Header */}
+      <PageHeader
+        eyebrow={todayLabel}
+        title={`Welcome back, ${adminName}`}
+        description="Unified administrative overview across landlord portfolios, verified rent collections, MakaziFlow SaaS subscriptions, eTIMS tax compliance, and support operations."
+        actions={
+          <>
+            {canSee("can_manage_users") && (
+              <Button
+                size="sm"
+                onClick={() => setLocation(adminHref("/users"))}
+                className="bg-[#168F83] hover:bg-[#12786E] text-white text-xs h-8.5 rounded-xl cursor-pointer shadow-2xs"
+              >
+                <Users className="w-3.5 h-3.5 mr-1.5" /> Members / Landlords
+              </Button>
+            )}
+            {canSee("can_view_transactions") && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setLocation(adminHref("/payments?tab=reconciliation"))}
+                className="bg-white border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] hover:border-[#168F83]/30 text-xs h-8.5 rounded-xl cursor-pointer"
+              >
+                <Scale className="w-3.5 h-3.5 mr-1.5 text-[#168F83]" /> Financial Recon
+              </Button>
+            )}
+            {canSee("can_manage_subscriptions") && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setLocation(adminHref("/subscriptions"))}
+                className="bg-white border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] hover:border-[#168F83]/30 text-xs h-8.5 rounded-xl cursor-pointer"
+              >
+                <Layers className="w-3.5 h-3.5 mr-1.5 text-[#168F83]" /> Subscriptions
+              </Button>
+            )}
+            {canSee("can_manage_support") && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setLocation(adminHref("/support"))}
+                className="bg-white border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] hover:border-[#168F83]/30 text-xs h-8.5 rounded-xl cursor-pointer"
+              >
+                <LifeBuoy className="w-3.5 h-3.5 mr-1.5 text-[#168F83]" /> Support
+              </Button>
+            )}
             <Button
               size="sm"
               variant="outline"
               onClick={() => refetch()}
               disabled={isFetching}
-              className="bg-white/5 hover:bg-white/15 text-slate-200 border-white/15 text-xs h-8.5 rounded-xl cursor-pointer"
+              className="bg-white border-[#EAECF0] text-[#667085] hover:text-[#168F83] hover:bg-[#E7F7F4] text-xs h-8.5 rounded-xl cursor-pointer"
               title="Refresh Live Telemetry"
+              aria-label="Refresh Live Telemetry"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-[#168F83]" : ""}`} />
             </Button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      {/* Workspace Hygiene & System Notifications Strip */}
+      {/* Workspace Hygiene & System Notifications */}
       {(hasDemoLeftovers || (m.activeLandlords || 0) > 1 || (feeds.systemNotifications || []).length > 0) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {(hasDemoLeftovers || (m.activeLandlords || 0) > 1) && (
-            <Card className="border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900 rounded-2xl shadow-xs">
+            <Card className="border-[#EAECF0] bg-white rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
               <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="text-xs">
-                  <p className="font-bold text-[#0d2240] dark:text-white">
-                    Workspace Hygiene &amp; Active Test Landlord Focus
+                  <p className="font-semibold text-[#101828]">
+                    Workspace Hygiene &amp; Active Landlord Focus
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-[#667085] mt-0.5">
                     {hasDemoLeftovers
                       ? `${m.demoPropertiesRemaining || 0} demo property record(s) & ${m.demoUsersRemaining || 0} demo account(s) excluded. `
                       : ""}
@@ -173,7 +205,7 @@ export default function AdminDashboard() {
                       variant="outline"
                       disabled={cleanupTestAccountsMutation.isPending}
                       onClick={() => cleanupTestAccountsMutation.mutate()}
-                      className="text-xs text-[#0d2240] border-slate-300 hover:bg-slate-100 rounded-xl cursor-pointer h-8"
+                      className="text-xs text-[#344054] border-[#EAECF0] hover:bg-[#F5F7F9] rounded-xl cursor-pointer h-8"
                     >
                       <Trash2 className="w-3.5 h-3.5 mr-1.5 text-rose-600" />
                       {cleanupTestAccountsMutation.isPending ? "Cleaning..." : "Focus Landlord"}
@@ -185,9 +217,9 @@ export default function AdminDashboard() {
           )}
 
           {(feeds.systemNotifications || []).length > 0 && (
-            <Card className="border-amber-200/80 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/20 rounded-2xl shadow-xs">
+            <Card className="border-amber-200 bg-amber-50/70 rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
               <CardContent className="p-4 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-200">
+                <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
                   <Bell className="w-4 h-4 text-amber-600" />
                   <span>System Notifications ({feeds.systemNotifications.length})</span>
                 </div>
@@ -195,10 +227,10 @@ export default function AdminDashboard() {
                   {feeds.systemNotifications.slice(0, 4).map((n) => (
                     <div
                       key={n.id}
-                      className="bg-white/95 dark:bg-slate-900/80 border border-amber-200/60 dark:border-amber-800/50 rounded-xl px-3 py-2 text-xs"
+                      className="bg-white border border-amber-200/70 rounded-xl px-3 py-2 text-xs"
                     >
-                      <p className="font-semibold text-slate-900 dark:text-white truncate">{n.title}</p>
-                      <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">{n.message}</p>
+                      <p className="font-semibold text-[#101828] truncate">{n.title}</p>
+                      <p className="text-[11px] text-[#667085] mt-0.5 line-clamp-1">{n.message}</p>
                     </div>
                   ))}
                 </div>
@@ -208,141 +240,273 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* Tier 1: 4 Executive Hero SaaS 360 KPI Cards */}
+      {/* Tier 1: 4 Primary Revenue & Portfolio KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           variant="hero"
-          title="Platform SaaS Revenue"
-          badge="AfriNexTech"
-          value={`${currency} ${Number(m.monthlyPlatformRevenue || 0).toLocaleString()}`}
+          title="Total Revenue (Monthly SaaS)"
+          badge="MakaziFlow"
+          value={isLoading ? "…" : `${currency} ${Number(m.monthlyPlatformRevenue || 0).toLocaleString()}`}
           subtitle={`Lifetime SaaS Revenue: ${currency} ${Number(m.totalPlatformRevenue || 0).toLocaleString()}`}
           icon={TrendingUp}
           accent="teal"
-          onClick={() => setLocation(adminHref("/subscriptions"))}
+          onClick={canSee("can_manage_subscriptions") ? () => setLocation(adminHref("/subscriptions")) : null}
         />
         <StatCard
           variant="hero"
-          title="Landlord Rent Collections"
+          title="Rent Collections Volume"
           badge="Settled"
-          value={`${currency} ${Number(m.landlordRentalRevenueTotal || 0).toLocaleString()}`}
-          subtitle={`${m.landlordPaymentsCount || 0} rent records · ${m.totalPaymentsProcessed || 0} gateway txns (${currency} ${Number(m.totalProcessedVolume || 0).toLocaleString()})`}
+          value={isLoading ? "…" : `${currency} ${Number(m.landlordRentalRevenueTotal || 0).toLocaleString()}`}
+          subtitle={`${m.landlordPaymentsCount || 0} rent records · ${m.totalPaymentsProcessed || 0} gateway txns`}
           icon={CreditCard}
-          accent="navy"
-          onClick={() => setLocation(adminHref("/payments"))}
+          accent="slate"
+          onClick={canSee("can_view_transactions") ? () => setLocation(adminHref("/payments")) : null}
         />
         <StatCard
           variant="hero"
-          title="Portfolio Occupancy Rate"
+          title="Portfolio Occupancy"
           badge={`${occupancyPct}%`}
-          value={`${m.occupiedUnits || 0} / ${m.totalUnits || 0} Units`}
-          subtitle={`${m.totalProperties || 0} properties · ${m.vacantUnits || 0} vacant unit(s) available`}
+          value={isLoading ? "…" : `${m.occupiedUnits || 0} / ${m.totalUnits || 0} Units`}
+          subtitle={`${m.totalProperties || 0} properties · ${m.vacantUnits || 0} vacant unit(s)`}
           icon={Building2}
           accent="teal"
-          onClick={() => setLocation(adminHref("/properties"))}
+          onClick={canSee("can_manage_users") ? () => setLocation(adminHref("/properties")) : null}
         />
         <StatCard
           variant="hero"
-          title="Active Landlords & Plans"
-          value={isLoading ? "…" : m.activeLandlords || 0}
-          subtitle={`${m.activeSubscriptions || 0} active/trial subs · ${m.totalTenants || 0} registered tenants`}
+          title="Active Subscriptions"
+          value={isLoading ? "…" : m.activeSubscriptions || 0}
+          subtitle={`${m.activeLandlords || 0} active landlords · ${m.expiredSubscriptions || 0} expired`}
           icon={Award}
-          accent="navy"
-          onClick={() => setLocation(adminHref("/users"))}
+          accent="slate"
+          onClick={canSee("can_manage_subscriptions") ? () => setLocation(adminHref("/subscriptions")) : null}
         />
       </div>
 
-      {/* Tier 2: 8 Operational Pulse Bento Metrics */}
+      {/* Tier 2: 8 Operational KPI Pulse Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
-        <StatCard title="Registered Users" value={isLoading ? "…" : m.totalUsers || 0} icon={Users} accent="navy" onClick={() => setLocation(adminHref("/users"))} />
-        <StatCard title="Active Landlords" value={isLoading ? "…" : m.activeLandlords || 0} icon={UserCheck} accent="teal" onClick={() => setLocation(adminHref("/users"))} />
-        <StatCard title="Total Properties" value={isLoading ? "…" : m.totalProperties || 0} icon={Building2} accent="navy" onClick={() => setLocation(adminHref("/properties"))} />
-        <StatCard title="Registered Tenants" value={isLoading ? "…" : m.totalTenants || 0} icon={Home} accent="emerald" onClick={() => setLocation(adminHref("/properties?tab=tenants"))} />
-        <StatCard title="Total Units" value={isLoading ? "…" : m.totalUnits || 0} icon={Layers} accent="navy" onClick={() => setLocation(adminHref("/properties"))} />
-        <StatCard title="Occupied Units" value={isLoading ? "…" : m.occupiedUnits || 0} icon={CheckCircle2} accent="teal" onClick={() => setLocation(adminHref("/properties"))} />
-        <StatCard title="Expired Subs" value={isLoading ? "…" : m.expiredSubscriptions || 0} icon={AlertCircle} accent="amber" onClick={() => setLocation(adminHref("/subscriptions"))} />
-        <StatCard title="Suspended" value={isLoading ? "…" : m.suspendedAccounts || 0} icon={Ban} accent="rose" onClick={() => setLocation(adminHref("/users"))} />
+        <StatCard
+          title="Members / Landlords"
+          value={isLoading ? "…" : m.activeLandlords || 0}
+          subtitle={`${m.totalUsers || 0} total`}
+          icon={Users}
+          accent="teal"
+          onClick={canSee("can_manage_users") ? () => setLocation(adminHref("/users")) : null}
+        />
+        <StatCard
+          title="Total Properties"
+          value={isLoading ? "…" : m.totalProperties || 0}
+          subtitle={`${m.totalUnits || 0} units`}
+          icon={Building2}
+          accent="slate"
+          onClick={canSee("can_manage_users") ? () => setLocation(adminHref("/properties")) : null}
+        />
+        <StatCard
+          title="Registered Tenants"
+          value={isLoading ? "…" : m.totalTenants || 0}
+          subtitle={`${m.occupiedUnits || 0} occupied`}
+          icon={Home}
+          accent="teal"
+          onClick={canSee("can_manage_users") ? () => setLocation(adminHref("/tenants")) : null}
+        />
+        <StatCard
+          title="Grace Period Subs"
+          value={isLoading ? "…" : m.graceSubscriptions || 0}
+          subtitle={`${m.expiredSubscriptions || 0} expired`}
+          icon={Calendar}
+          accent="amber"
+          onClick={canSee("can_manage_subscriptions") ? () => setLocation(adminHref("/subscriptions")) : null}
+        />
+        <StatCard
+          title="Pending Payments"
+          value={isLoading ? "…" : m.pendingPayments || 0}
+          subtitle={`${m.failedPayments || 0} failed`}
+          icon={Clock}
+          accent={(m.pendingPayments || 0) > 0 ? "amber" : "slate"}
+          onClick={canSee("can_view_transactions") ? () => setLocation(adminHref("/payments")) : null}
+        />
+        <StatCard
+          title="Discrepancies"
+          value={isLoading ? "…" : m.unmatchedCallbacksCount || 0}
+          subtitle="Unmatched"
+          icon={AlertCircle}
+          accent={(m.unmatchedCallbacksCount || 0) > 0 ? "rose" : "teal"}
+          onClick={canSee("can_view_transactions") ? () => setLocation(adminHref("/payments?tab=reconciliation")) : null}
+        />
+        <StatCard
+          title="Support Requests"
+          value={isLoading ? "…" : m.openSupportTickets || 0}
+          subtitle="Open tickets"
+          icon={LifeBuoy}
+          accent={(m.openSupportTickets || 0) > 0 ? "amber" : "teal"}
+          onClick={canSee("can_manage_support") ? () => setLocation(adminHref("/support")) : null}
+        />
+        <StatCard
+          title="Suspended Accounts"
+          value={isLoading ? "…" : m.suspendedAccounts || 0}
+          subtitle={`${m.pendingVerificationAccounts || 0} pending KYC`}
+          icon={Ban}
+          accent={(m.suspendedAccounts || 0) > 0 ? "rose" : "slate"}
+          onClick={canSee("can_manage_users") ? () => setLocation(adminHref("/users")) : null}
+        />
       </div>
 
-      {/* Tier 3: Interactive Charts Bento Grid */}
+      {/* Tier 3: Analytics Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2">
           <RevenueChart
             title="Revenue Analytics (Last 6 Months)"
-            subtitle="Strict separation: AfriNexTech SaaS subscription revenue vs. landlord tenant rent volume (KES)"
+            subtitle="MakaziFlow SaaS subscription revenue vs. landlord tenant rent volume (KES)"
             type="bar"
             height={280}
             data={charts.revenueAnalytics || []}
             headerAction={
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setLocation(adminHref("/payments?tab=reconciliation"))}
-                className="h-7 px-2.5 text-[11px] rounded-xl cursor-pointer"
-              >
-                Reconcile
-              </Button>
+              canSee("can_view_transactions") && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setLocation(adminHref("/payments?tab=reconciliation"))}
+                  className="h-7 px-2.5 text-[11px] rounded-xl border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] cursor-pointer"
+                >
+                  Reconcile
+                </Button>
+              )
             }
           />
         </div>
         <RevenueChart
-          title="Subscription Mix"
+          title="Subscription Plan Mix"
           subtitle="Active, trial & grace accounts by tier"
           type="pie"
           height={280}
           data={charts.subscriptionDistribution || []}
           headerAction={
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setLocation(adminHref("/subscriptions"))}
-              className="h-7 px-2.5 text-[11px] rounded-xl cursor-pointer"
-            >
-              Plans
-            </Button>
+            canSee("can_manage_subscriptions") && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setLocation(adminHref("/subscriptions"))}
+                className="h-7 px-2.5 text-[11px] rounded-xl border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] cursor-pointer"
+              >
+                Plans
+              </Button>
+            )
           }
         />
       </div>
 
       <RevenueChart
-        title="User Registration Growth (Last 6 Months)"
-        subtitle="New landlord & operator onboarding velocity across MakaziFlow"
+        title="User Growth (Last 6 Months)"
+        subtitle="Member & landlord onboarding velocity across MakaziFlow"
         type="line"
         height={230}
         data={charts.userRegistrationGrowth || []}
       />
 
-      {/* Tier 4: 360 Live Intelligence Feeds */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      {/* Tier 4: Operational Overview (Recent Transactions + Feeds) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Recent Transactions */}
+        <Card className="bg-white border border-[#EAECF0] shadow-[0_1px_2px_rgba(16,24,40,0.03)] rounded-2xl">
+          <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-sm font-bold text-[#101828] flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-[#168F83]" /> Recent Transactions
+              </CardTitle>
+              <CardDescription className="text-[11px] text-[#667085]">Latest platform gateway &amp; rent settlements</CardDescription>
+            </div>
+            {canSee("can_view_transactions") && (
+              <button
+                type="button"
+                onClick={() => setLocation(adminHref("/payments"))}
+                className="text-[11px] font-semibold text-[#168F83] hover:underline cursor-pointer shrink-0"
+              >
+                View All
+              </button>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-2 max-h-80 overflow-y-auto text-xs">
+            {(feeds.recentTransactions || []).length === 0 ? (
+              <EmptyState icon={CreditCard} title="No transactions yet" description="Settled gateway and rent payments will appear here." />
+            ) : (
+              feeds.recentTransactions.slice(0, 8).map((txn) => (
+                <div
+                  key={txn._id}
+                  onClick={
+                    canSee("can_view_transactions") && txn.internalTransactionId
+                      ? () => setLocation(adminHref(`/payments/${txn._id}`))
+                      : undefined
+                  }
+                  className={`border border-[#EAECF0] rounded-xl p-2.5 flex items-center justify-between gap-2 transition ${
+                    canSee("can_view_transactions") && txn.internalTransactionId
+                      ? "hover:bg-[#E7F7F4]/40 hover:border-[#168F83]/30 cursor-pointer"
+                      : ""
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#101828] truncate">
+                      {txn.internalTransactionId || txn.reference || txn.payerName || "Payment Record"}
+                    </p>
+                    <p className="text-[11px] text-[#667085] truncate">
+                      {txn.provider || txn.method || "Gateway"} ·{" "}
+                      {txn.createdAt ? new Date(txn.createdAt).toLocaleDateString("en-KE") : "—"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="text-right">
+                      <p className="font-bold text-[#101828] tabular-nums">
+                        {txn.currency || currency} {Number(txn.amountPaid || txn.amount || 0).toLocaleString()}
+                      </p>
+                      <StatusBadge
+                        variant={
+                          ["paid", "completed", "settled", "success"].includes(String(txn.status || "").toLowerCase())
+                            ? "teal"
+                            : ["failed", "reversed"].includes(String(txn.status || "").toLowerCase())
+                            ? "danger"
+                            : "warning"
+                        }
+                      >
+                        {txn.status || "pending"}
+                      </StatusBadge>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
         {/* Recent Activities Timeline */}
-        <Card className="bg-white/95 dark:bg-slate-900/95 border-slate-200/80 dark:border-slate-800/80 shadow-[0_1px_3px_rgba(13,34,64,0.04)] rounded-2xl">
+        <Card className="bg-white border border-[#EAECF0] shadow-[0_1px_2px_rgba(16,24,40,0.03)] rounded-2xl">
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-sm font-bold text-[#0d2240] dark:text-white flex items-center gap-2">
-                <Activity className="w-4 h-4 text-[#00a99d]" /> Recent Activities
+              <CardTitle className="text-sm font-bold text-[#101828] flex items-center gap-2">
+                <Activity className="w-4 h-4 text-[#168F83]" /> Recent Activities
               </CardTitle>
-              <CardDescription className="text-[11px]">Latest platform &amp; admin audit events</CardDescription>
+              <CardDescription className="text-[11px] text-[#667085]">Latest platform &amp; admin audit events</CardDescription>
             </div>
-            <button
-              type="button"
-              onClick={() => setLocation(adminHref("/activity"))}
-              className="text-[11px] font-semibold text-[#00a99d] hover:underline cursor-pointer"
-            >
-              Audit Log
-            </button>
+            {canSee("can_manage_team") && (
+              <button
+                type="button"
+                onClick={() => setLocation(adminHref("/activity"))}
+                className="text-[11px] font-semibold text-[#168F83] hover:underline cursor-pointer"
+              >
+                Audit Log
+              </button>
+            )}
           </CardHeader>
           <CardContent className="space-y-3 max-h-80 overflow-y-auto text-xs">
             {(feeds.recentActivities || []).length === 0 ? (
-              <p className="text-slate-400 text-center py-8">No recent activity logged.</p>
+              <EmptyState icon={Activity} title="No recent activity" description="Administrative actions and system events appear here." />
             ) : (
               feeds.recentActivities.map((act) => (
-                <div key={act._id} className="relative pl-4 border-l-2 border-slate-200 dark:border-slate-800 pb-2 last:pb-0">
-                  <span className="absolute -left-1.25 top-1 w-2 h-2 rounded-full bg-[#00a99d]" />
+                <div key={act._id} className="relative pl-4 border-l-2 border-[#EAECF0] pb-2 last:pb-0">
+                  <span className="absolute -left-1.25 top-1 w-2 h-2 rounded-full bg-[#168F83]" />
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#0d2240] dark:text-[#00d4c8] truncate">{act.action}</span>
-                    <Badge variant="outline" className="text-[9.5px] uppercase shrink-0 rounded-full">{act.source}</Badge>
+                    <span className="font-semibold text-[#101828] truncate">{act.action}</span>
+                    <StatusBadge variant="neutral">{act.source || "audit"}</StatusBadge>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">{act.description || act.actor}</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-[#667085] mt-0.5 line-clamp-2">{act.description || act.actor}</p>
+                  <p className="text-[10px] text-[#98A2B3] mt-0.5">
                     {act.timestamp ? new Date(act.timestamp).toLocaleString("en-KE") : "—"}
                   </p>
                 </div>
@@ -352,52 +516,54 @@ export default function AdminDashboard() {
         </Card>
 
         {/* Transactions by Property */}
-        <Card className="bg-white/95 dark:bg-slate-900/95 border-slate-200/80 dark:border-slate-800/80 shadow-[0_1px_3px_rgba(13,34,64,0.04)] rounded-2xl">
+        <Card className="bg-white border border-[#EAECF0] shadow-[0_1px_2px_rgba(16,24,40,0.03)] rounded-2xl">
           <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-sm font-bold text-[#0d2240] dark:text-white flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-[#00a99d]" /> Transactions by Property
+              <CardTitle className="text-sm font-bold text-[#101828] flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#168F83]" /> Transactions by Property
               </CardTitle>
-              <CardDescription className="text-[11px]">Settled rent totals per property (ODPP compliant)</CardDescription>
+              <CardDescription className="text-[11px] text-[#667085]">Settled rent totals per property</CardDescription>
             </div>
-            <button
-              type="button"
-              onClick={() => setLocation(adminHref("/payments"))}
-              className="text-[11px] font-semibold text-[#00a99d] hover:underline cursor-pointer shrink-0"
-            >
-              All Payments
-            </button>
+            {canSee("can_view_transactions") && (
+              <button
+                type="button"
+                onClick={() => setLocation(adminHref("/payments"))}
+                className="text-[11px] font-semibold text-[#168F83] hover:underline cursor-pointer shrink-0"
+              >
+                All Payments
+              </button>
+            )}
           </CardHeader>
           <CardContent className="space-y-2 max-h-80 overflow-y-auto text-xs">
             {(feeds.propertyTransactions || []).length === 0 ? (
-              <p className="text-slate-400 text-center py-8">No property transactions recorded yet.</p>
+              <EmptyState icon={Building2} title="No property transactions" description="Settled property rent totals will appear here." />
             ) : (
               feeds.propertyTransactions.map((p) => (
                 <button
                   key={p.propertyId}
                   type="button"
                   onClick={() => setLocation(adminHref(`/payments?propertyId=${p.propertyId}`))}
-                  className="w-full text-left border border-slate-100 dark:border-slate-800/80 rounded-xl p-2.5 flex items-center justify-between gap-2 hover:bg-[#00a99d]/4 hover:border-[#00a99d]/30 transition cursor-pointer"
+                  className="w-full text-left border border-[#EAECF0] rounded-xl p-2.5 flex items-center justify-between gap-2 hover:bg-[#E7F7F4]/40 hover:border-[#168F83]/30 transition cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-[#0d2240]/5 dark:bg-[#00a99d]/10 text-[#00a99d] flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#E7F7F4] text-[#168F83] flex items-center justify-center shrink-0">
                       <Building2 className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-semibold text-slate-900 dark:text-white truncate">{p.propertyName}</p>
-                      <p className="text-[11px] text-slate-500 truncate">
+                      <p className="font-semibold text-[#101828] truncate">{p.propertyName}</p>
+                      <p className="text-[11px] text-[#667085] truncate">
                         {p.landlordName} · {p.paymentCount || 0} {p.paymentCount === 1 ? "payment" : "payments"}
                       </p>
                     </div>
                   </div>
                   <div className="text-right shrink-0 flex items-center gap-1.5">
                     <div>
-                      <p className="font-bold text-[#0d2240] dark:text-[#00d4c8] tabular-nums">
-                        {p.currency || "KES"} {Number(p.totalPaid || 0).toLocaleString()}
+                      <p className="font-bold text-[#101828] tabular-nums">
+                        {p.currency || currency} {Number(p.totalPaid || 0).toLocaleString()}
                       </p>
-                      <span className="text-[9.5px] font-semibold uppercase text-[#00a99d]">Total Paid</span>
+                      <span className="text-[9.5px] font-semibold uppercase text-[#168F83]">Total Paid</span>
                     </div>
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                    <ChevronRight className="w-3.5 h-3.5 text-[#98A2B3]" />
                   </div>
                 </button>
               ))
@@ -406,25 +572,27 @@ export default function AdminDashboard() {
         </Card>
 
         {/* New Landlord Registrations */}
-        <Card className="bg-white/95 dark:bg-slate-900/95 border-slate-200/80 dark:border-slate-800/80 shadow-[0_1px_3px_rgba(13,34,64,0.04)] rounded-2xl">
+        <Card className="bg-white border border-[#EAECF0] shadow-[0_1px_2px_rgba(16,24,40,0.03)] rounded-2xl">
           <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-sm font-bold text-[#0d2240] dark:text-white flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#00a99d]" /> New Registrations
+              <CardTitle className="text-sm font-bold text-[#101828] flex items-center gap-2">
+                <Users className="w-4 h-4 text-[#168F83]" /> Recent Registrations
               </CardTitle>
-              <CardDescription className="text-[11px]">Click any landlord to view full profile</CardDescription>
+              <CardDescription className="text-[11px] text-[#667085]">Click any landlord to view full 360 profile</CardDescription>
             </div>
-            <button
-              type="button"
-              onClick={() => setLocation(adminHref("/users"))}
-              className="text-[11px] font-semibold text-[#00a99d] hover:underline cursor-pointer shrink-0"
-            >
-              View All
-            </button>
+            {canSee("can_manage_users") && (
+              <button
+                type="button"
+                onClick={() => setLocation(adminHref("/users"))}
+                className="text-[11px] font-semibold text-[#168F83] hover:underline cursor-pointer shrink-0"
+              >
+                View All
+              </button>
+            )}
           </CardHeader>
           <CardContent className="space-y-2 max-h-80 overflow-y-auto text-xs">
             {(feeds.newRegistrations || []).length === 0 ? (
-              <p className="text-slate-400 text-center py-8">No registered landlords yet.</p>
+              <EmptyState icon={Users} title="No recent registrations" description="Newly registered landlords and operators appear here." />
             ) : (
               feeds.newRegistrations.map((u) => {
                 const displayRole =
@@ -441,27 +609,25 @@ export default function AdminDashboard() {
                     key={u._id}
                     type="button"
                     onClick={() => setLocation(adminHref(`/users/${u._id}`))}
-                    className="w-full text-left border border-slate-100 dark:border-slate-800/80 rounded-xl p-2.5 flex items-center justify-between gap-2 hover:bg-[#00a99d]/4 hover:border-[#00a99d]/30 transition cursor-pointer"
+                    className="w-full text-left border border-[#EAECF0] rounded-xl p-2.5 flex items-center justify-between gap-2 hover:bg-[#E7F7F4]/40 hover:border-[#168F83]/30 transition cursor-pointer"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-full bg-linear-to-br from-[#0d2240] to-[#1a3a5c] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-[#E7F7F4] text-[#168F83] border border-[#168F83]/20 text-[11px] font-bold flex items-center justify-center shrink-0">
                         {initials}
                       </div>
                       <div className="min-w-0">
-                        <p className="font-semibold text-slate-900 dark:text-white truncate">{u.name}</p>
-                        <p className="text-[11px] text-slate-500 truncate">{u.email}</p>
+                        <p className="font-semibold text-[#101828] truncate">{u.name}</p>
+                        <p className="text-[11px] text-[#667085] truncate">{u.email}</p>
                       </div>
                     </div>
                     <div className="text-right shrink-0 flex items-center gap-1.5">
                       <div>
-                        <Badge variant="outline" className="text-[9.5px] rounded-full bg-[#00a99d]/10 text-[#0d2240] dark:text-[#00d4c8] border-[#00a99d]/30">
-                          {displayRole}
-                        </Badge>
-                        <p className="text-[10px] text-slate-400 mt-0.5">
+                        <StatusBadge variant="teal">{displayRole}</StatusBadge>
+                        <p className="text-[10px] text-[#98A2B3] mt-0.5">
                           {u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-KE") : "—"}
                         </p>
                       </div>
-                      <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                      <ChevronRight className="w-3.5 h-3.5 text-[#98A2B3]" />
                     </div>
                   </button>
                 );

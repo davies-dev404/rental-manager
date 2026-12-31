@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
+import PageHeader from "../components/ui/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,29 +81,25 @@ export default function AdminWallets() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Wallet className="w-5 h-5 text-[#059669]" />
-            SMS &amp; API Wallets
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Manage prepaid SMS/WhatsApp credits and verify landlord M-Pesa Daraja Paybill/Till credentials.
-          </p>
-        </div>
-        <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search landlord..."
-            className="pl-8 h-8.5 text-xs"
-          />
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Revenue & Billing"
+        title="SMS & API Wallets"
+        description="Manage prepaid SMS/WhatsApp credits and verify landlord M-Pesa Daraja Paybill/Till credentials."
+        actions={
+          <div className="relative w-full sm:w-64">
+            <Search className="w-3.5 h-3.5 text-[#98A2B3] absolute left-3 top-2.5" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search landlord..."
+              className="pl-8 h-8.5 text-xs rounded-xl border-[#EAECF0] bg-[#F5F7F9] focus-visible:bg-white focus-visible:border-[#168F83]"
+            />
+          </div>
+        }
+      />
 
       {/* Landlord Wallets & Gateways Table */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+      <div className="bg-white border border-[#EAECF0] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
         {isLoading ? (
           <div className="p-8 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-slate-400" /></div>
         ) : (

@@ -16,14 +16,15 @@ import {
   Legend
 } from "recharts";
 
-const PIE_COLORS = ["#0d2240", "#00a99d", "#00d4c8", "#3b82f6", "#f59e0b", "#64748b"];
+const PIE_COLORS = ["#168F83", "#0F6B62", "#2BB3A3", "#6ED3C6", "#98A2B3", "#344054"];
 
 const TOOLTIP_STYLE = {
   borderRadius: "12px",
-  border: "1px solid rgba(226, 232, 240, 0.9)",
-  backgroundColor: "rgba(255, 255, 255, 0.97)",
-  boxShadow: "0 10px 25px rgba(13, 34, 64, 0.08)",
-  fontSize: "12px"
+  border: "1px solid #EAECF0",
+  backgroundColor: "rgba(255, 255, 255, 0.98)",
+  boxShadow: "0 10px 25px rgba(16, 24, 40, 0.08)",
+  fontSize: "12px",
+  color: "#344054"
 };
 
 export default function RevenueChart({
@@ -36,17 +37,17 @@ export default function RevenueChart({
   headerAction = null
 }) {
   return (
-    <Card className="bg-white/95 dark:bg-slate-900/95 border-slate-200/80 dark:border-slate-800/80 shadow-[0_1px_3px_rgba(13,34,64,0.04)] rounded-2xl">
+    <Card className="bg-white border border-[#EAECF0] shadow-[0_1px_2px_rgba(16,24,40,0.03)] rounded-2xl">
       <CardHeader className="pb-2 flex flex-row items-start justify-between gap-2">
         <div>
-          <CardTitle className="text-sm font-bold text-[#0d2240] dark:text-white tracking-tight">{title}</CardTitle>
-          {subtitle && <p className="text-[11px] text-slate-500 mt-0.5">{subtitle}</p>}
+          <CardTitle className="text-sm font-bold text-[#101828] tracking-tight">{title}</CardTitle>
+          {subtitle && <p className="text-[11px] text-[#667085] mt-0.5">{subtitle}</p>}
         </div>
         {headerAction}
       </CardHeader>
       <CardContent style={{ height }}>
         {data.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-xs text-slate-400">
+          <div className="h-full flex items-center justify-center text-xs text-[#98A2B3]">
             No analytics data available yet.
           </div>
         ) : type === "pie" ? (
@@ -76,22 +77,22 @@ export default function RevenueChart({
             <AreaChart data={data}>
               <defs>
                 <linearGradient id="msimamiziGrowthFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#00a99d" stopOpacity={0.28} />
-                  <stop offset="95%" stopColor="#00a99d" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="#168F83" stopOpacity={0.24} />
+                  <stop offset="95%" stopColor="#168F83" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#e2e8f0" />
-              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#64748b" }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#64748b" }} allowDecimals={false} />
+              <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#EAECF0" />
+              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#667085" }} />
+              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#667085" }} allowDecimals={false} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Legend wrapperStyle={{ fontSize: "11px" }} iconType="circle" />
-              {(series.length > 0 ? series : [{ key: "registrations", name: "New Users", color: "#00a99d" }]).map((s) => (
+              {(series.length > 0 ? series : [{ key: "registrations", name: "New Users", color: "#168F83" }]).map((s) => (
                 <Area
                   key={s.key}
                   type="monotone"
                   dataKey={s.key}
                   name={s.name}
-                  stroke={s.color || "#00a99d"}
+                  stroke={s.color || "#168F83"}
                   fill="url(#msimamiziGrowthFill)"
                   strokeWidth={2.5}
                   dot={{ r: 3.5, strokeWidth: 2, fill: "#fff" }}
@@ -103,23 +104,23 @@ export default function RevenueChart({
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} barGap={6}>
-              <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#e2e8f0" />
-              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#64748b" }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#64748b" }} />
-              <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "rgba(0, 169, 157, 0.05)" }} />
+              <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#EAECF0" />
+              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#667085" }} />
+              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#667085" }} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "rgba(22, 143, 131, 0.05)" }} />
               <Legend wrapperStyle={{ fontSize: "11px" }} iconType="circle" />
               {(series.length > 0
                 ? series
                 : [
-                    { key: "subscriptionRevenue", name: "Subscription Revenue (KES)", color: "#0d2240" },
-                    { key: "rentPaymentsVolume", name: "Tenant Rent Volume (KES)", color: "#00a99d" }
+                    { key: "subscriptionRevenue", name: "Subscription Revenue (KES)", color: "#168F83" },
+                    { key: "rentPaymentsVolume", name: "Tenant Rent Volume (KES)", color: "#80CBC4" }
                   ]
               ).map((s) => (
                 <Bar
                   key={s.key}
                   dataKey={s.key}
                   name={s.name}
-                  fill={s.color || "#0d2240"}
+                  fill={s.color || "#168F83"}
                   radius={[6, 6, 0, 0]}
                   maxBarSize={36}
                 />

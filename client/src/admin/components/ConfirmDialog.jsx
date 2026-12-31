@@ -40,11 +40,11 @@ export default function ConfirmDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
-            <AlertTriangle className={`w-4.5 h-4.5 ${confirmVariant === "destructive" ? "text-rose-600" : "text-[#00a99d]"}`} />
+          <DialogTitle className="flex items-center gap-2 text-base font-bold text-[#101828]">
+            <AlertTriangle className={`w-4.5 h-4.5 ${confirmVariant === "destructive" ? "text-rose-600" : "text-[#168F83]"}`} />
             {title}
           </DialogTitle>
-          <DialogDescription className="text-xs text-slate-500">
+          <DialogDescription className="text-xs text-[#667085]">
             {description}
           </DialogDescription>
         </DialogHeader>
@@ -78,7 +78,7 @@ export default function ConfirmDialog({
             className={`text-xs cursor-pointer text-white ${
               confirmVariant === "destructive"
                 ? "bg-rose-600 hover:bg-rose-700"
-                : "bg-[#0d2240] hover:bg-[#132d4a]"
+                : "bg-[#168F83] hover:bg-[#12786E]"
             }`}
           >
             {isPending && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}

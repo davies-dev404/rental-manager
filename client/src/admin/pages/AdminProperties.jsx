@@ -5,6 +5,7 @@ import { adminService } from "../services/adminService";
 import { adminHref } from "../utils/msimamiziMode";
 import DataTable from "../components/DataTable";
 import StatCard from "../components/StatCard";
+import PageHeader from "../components/ui/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -74,8 +75,8 @@ export default function AdminProperties() {
       label: "Property",
       render: (p) => (
         <div>
-          <p className="font-bold text-[#0B2228] dark:text-white">{p.name}</p>
-          <p className="text-[11px] text-slate-500">{p.location} · {p.type || "Apartment"}</p>
+          <p className="font-bold text-[#101828]">{p.name}</p>
+          <p className="text-[11px] text-[#667085]">{p.location} · {p.type || "Apartment"}</p>
         </div>
       )
     },
@@ -89,15 +90,15 @@ export default function AdminProperties() {
             onClick={() => setLocation(adminHref(`/users/${p.landlord._id}`))}
             className="text-left group cursor-pointer"
           >
-            <p className="font-semibold text-[#0B2228] dark:text-emerald-300 group-hover:underline">
+            <p className="font-semibold text-[#168F83] group-hover:underline">
               {p.landlord?.name || "—"}
             </p>
-            <p className="text-[11px] text-slate-500">{p.landlord?.email}</p>
+            <p className="text-[11px] text-[#667085]">{p.landlord?.email}</p>
           </button>
         ) : (
           <div>
-            <p className="font-semibold text-slate-800 dark:text-slate-200">{p.landlord?.name || "—"}</p>
-            <p className="text-[11px] text-slate-500">{p.landlord?.email}</p>
+            <p className="font-semibold text-[#344054]">{p.landlord?.name || "—"}</p>
+            <p className="text-[11px] text-[#667085]">{p.landlord?.email}</p>
           </div>
         )
     },
@@ -106,14 +107,14 @@ export default function AdminProperties() {
       label: "Units & Assigned Tenants",
       render: (p) => (
         <div>
-          <p className="font-semibold tabular-nums text-[#0B2228] dark:text-slate-100">
+          <p className="font-semibold tabular-nums text-[#101828]">
             {p.unitStats?.occupiedUnits || 0} / {p.unitStats?.totalUnits || 0} occupied ({p.unitStats?.occupancyRate || 0}%)
           </p>
-          <p className="text-[10.5px] text-slate-500 tabular-nums">
+          <p className="text-[10.5px] text-[#667085] tabular-nums">
             {p.unitStats?.tenantCount || 0} tenant(s) registered · KES {Number(p.unitStats?.revenueGenerated || 0).toLocaleString()}
           </p>
-          <div className="w-28 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mt-1 overflow-hidden">
-            <div className="h-full bg-[#059669]" style={{ width: `${p.unitStats?.occupancyRate || 0}%` }} />
+          <div className="w-28 h-1.5 bg-[#EAECF0] rounded-full mt-1 overflow-hidden">
+            <div className="h-full bg-[#168F83]" style={{ width: `${p.unitStats?.occupancyRate || 0}%` }} />
           </div>
         </div>
       )
@@ -125,10 +126,10 @@ export default function AdminProperties() {
         <Badge
           variant="outline"
           className={`text-[10px] capitalize ${p.isFlagged || p.status === "flagged"
-              ? "bg-rose-50 text-[#DC2626] border-rose-200"
+              ? "bg-rose-50 text-rose-700 border-rose-200"
               : p.status === "inactive"
                 ? "bg-amber-50 text-amber-700 border-amber-200"
-                : "bg-[#059669]/12 text-[#059669] border-[#059669]/30"
+                : "bg-[#E7F7F4] text-[#168F83] border-[#168F83]/25"
             }`}
         >
           {p.isFlagged ? "flagged" : p.status}
@@ -138,7 +139,7 @@ export default function AdminProperties() {
     {
       key: "createdAt",
       label: "Registered",
-      render: (p) => <span className="text-slate-500 tabular-nums">{p.createdAt ? new Date(p.createdAt).toLocaleDateString("en-KE") : "—"}</span>
+      render: (p) => <span className="text-[#667085] tabular-nums">{p.createdAt ? new Date(p.createdAt).toLocaleDateString("en-KE") : "—"}</span>
     },
     {
       key: "actions",
@@ -151,7 +152,7 @@ export default function AdminProperties() {
           onClick={() => setLocation(adminHref(`/properties/${p._id}`))}
           title="Manage Property, Units & Tenants"
           aria-label={`View ${p.name}`}
-          className="h-8 px-2.5 text-xs cursor-pointer rounded-lg text-[#0B2228] dark:text-emerald-300 border-slate-200 hover:bg-[#059669]/10 hover:text-[#059669] hover:border-[#059669]/40"
+          className="h-8 px-2.5 text-xs cursor-pointer rounded-xl text-[#344054] border-[#EAECF0] hover:bg-[#E7F7F4] hover:text-[#168F83] hover:border-[#168F83]/35"
         >
           <Eye className="w-3.5 h-3.5 mr-1" /> Manage
         </Button>
@@ -165,8 +166,8 @@ export default function AdminProperties() {
       label: "Registered Property",
       render: (r) => (
         <div>
-          <p className="font-bold text-[#0B2228] dark:text-white">{r.propertyName}</p>
-          <p className="text-[11px] text-slate-500">{r.location} · {r.type}</p>
+          <p className="font-bold text-[#101828]">{r.propertyName}</p>
+          <p className="text-[11px] text-[#667085]">{r.location} · {r.type}</p>
         </div>
       )
     },
@@ -180,15 +181,15 @@ export default function AdminProperties() {
             onClick={() => setLocation(adminHref(`/users/${r.landlord._id}`))}
             className="text-left group cursor-pointer"
           >
-            <p className="font-semibold text-[#0B2228] dark:text-emerald-300 group-hover:underline">
+            <p className="font-semibold text-[#168F83] group-hover:underline">
               {r.landlord?.companyName || r.landlord?.name || "—"}
             </p>
-            <p className="text-[11px] text-slate-500">{r.landlord?.email}</p>
+            <p className="text-[11px] text-[#667085]">{r.landlord?.email}</p>
           </button>
         ) : (
           <div>
-            <p className="font-semibold text-slate-800 dark:text-slate-200">{r.landlord?.companyName || r.landlord?.name || "—"}</p>
-            <p className="text-[11px] text-slate-500">{r.landlord?.email}</p>
+            <p className="font-semibold text-[#344054]">{r.landlord?.companyName || r.landlord?.name || "—"}</p>
+            <p className="text-[11px] text-[#667085]">{r.landlord?.email}</p>
           </div>
         )
     },
@@ -205,7 +206,7 @@ export default function AdminProperties() {
       key: "registeredTenantsCount",
       label: "Registered Tenants",
       render: (r) => (
-        <span className="font-extrabold text-[#059669] text-sm tabular-nums">
+        <span className="font-extrabold text-[#168F83] text-sm tabular-nums">
           {r.registeredTenantsCount}
         </span>
       )
@@ -214,8 +215,8 @@ export default function AdminProperties() {
       key: "breakdown",
       label: "Active vs Past",
       render: (r) => (
-        <span className="text-slate-600 dark:text-slate-300 text-xs tabular-nums">
-          <strong className="text-[#059669]">{r.activeTenantsCount}</strong> active · {r.pastTenantsCount} past
+        <span className="text-[#667085] text-xs tabular-nums">
+          <strong className="text-[#168F83]">{r.activeTenantsCount}</strong> active · {r.pastTenantsCount} past
         </span>
       )
     },
@@ -230,7 +231,7 @@ export default function AdminProperties() {
           onClick={() => setLocation(adminHref(`/properties/${r._id}?tab=tenants`))}
           title="View Property & Assigned Tenants"
           aria-label={`View ${r.propertyName}`}
-          className="h-8 px-2.5 text-xs cursor-pointer rounded-lg text-[#0B2228] dark:text-emerald-300 border-slate-200 hover:bg-[#059669]/10 hover:text-[#059669] hover:border-[#059669]/40"
+          className="h-8 px-2.5 text-xs cursor-pointer rounded-xl text-[#344054] border-[#EAECF0] hover:bg-[#E7F7F4] hover:text-[#168F83] hover:border-[#168F83]/35"
         >
           <Eye className="w-3.5 h-3.5 mr-1" /> Units &amp; Tenants
         </Button>
@@ -243,19 +244,14 @@ export default function AdminProperties() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#0B2228] dark:text-white tracking-tight">
-            Properties, Units &amp; Tenants
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Unified portfolio workspace to manage registered properties, unit configurations, occupancy rates, and ODPP-compliant tenant counts.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Customer Operations"
+        title="Properties, Units & Tenants"
+        description="Unified portfolio workspace to manage registered properties, unit configurations, occupancy rates, and ODPP-compliant tenant counts."
+      />
 
       {/* Unified Pill Sub-Navigation */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 rounded-xl p-1.5 overflow-x-auto shadow-xs">
+      <div className="bg-white border border-[#EAECF0] rounded-2xl p-1.5 overflow-x-auto shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
         <nav className="flex items-center gap-1 min-w-max">
           {[
             { id: "directory", label: `Portfolio Directory (${propertiesTotal})`, icon: Building2 },
@@ -268,12 +264,12 @@ export default function AdminProperties() {
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${active
-                    ? "bg-[#0B2228] text-white shadow-2xs"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${active
+                    ? "bg-[#E7F7F4] text-[#168F83]"
+                    : "text-[#667085] hover:bg-[#F5F7F9] hover:text-[#168F83]"
                   }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${active ? "text-emerald-400" : "text-slate-400"}`} />
+                <Icon className={`w-3.5 h-3.5 ${active ? "text-[#168F83]" : "text-[#98A2B3]"}`} />
                 {t.label}
               </button>
             );
@@ -283,29 +279,29 @@ export default function AdminProperties() {
 
       {activeTab === "directory" && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200/85 dark:border-slate-800 shadow-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 bg-white p-3.5 rounded-2xl border border-[#EAECF0] shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[#98A2B3] absolute left-3 top-2.5" />
               <Input
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 placeholder="Search property or location..."
-                className="pl-8 h-8.5 text-xs rounded-lg"
+                className="pl-8 h-8.5 text-xs rounded-xl border-[#EAECF0] bg-[#F5F7F9] focus-visible:bg-white focus-visible:border-[#168F83]"
               />
             </div>
-            <select value={locationFilter} onChange={(e) => { setLocationFilter(e.target.value); setPage(1); }} className="h-8.5 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 text-xs bg-white dark:bg-slate-800">
+            <select value={locationFilter} onChange={(e) => { setLocationFilter(e.target.value); setPage(1); }} className="h-8.5 rounded-xl border border-[#EAECF0] px-2.5 text-xs bg-white text-[#344054]">
               <option value="all">All Locations</option>
               {(filters.locations || []).map((loc) => <option key={loc} value={loc}>{loc}</option>)}
             </select>
-            <select value={landlordId} onChange={(e) => { setLandlordId(e.target.value); setPage(1); }} className="h-8.5 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 text-xs bg-white dark:bg-slate-800">
+            <select value={landlordId} onChange={(e) => { setLandlordId(e.target.value); setPage(1); }} className="h-8.5 rounded-xl border border-[#EAECF0] px-2.5 text-xs bg-white text-[#344054]">
               <option value="all">All Landlords</option>
               {(filters.landlords || []).map((l) => <option key={l._id} value={l._id}>{l.name} ({l.email})</option>)}
             </select>
-            <select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className="h-8.5 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 text-xs bg-white dark:bg-slate-800">
+            <select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className="h-8.5 rounded-xl border border-[#EAECF0] px-2.5 text-xs bg-white text-[#344054]">
               <option value="all">All Types</option>
               {(filters.types || []).map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
-            <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-8.5 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 text-xs bg-white dark:bg-slate-800">
+            <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-8.5 rounded-xl border border-[#EAECF0] px-2.5 text-xs bg-white text-[#344054]">
               <option value="all">All Statuses</option>
               <option value="active">Active</option>
               <option value="flagged">Flagged</option>
@@ -327,9 +323,9 @@ export default function AdminProperties() {
       {activeTab === "tenants" && (
         <div className="space-y-4">
           {/* ODPA/ODPP Privacy Notice Banner */}
-          <Card className="border-[#059669]/30 bg-emerald-50/60 dark:bg-emerald-950/20 shadow-xs rounded-xl">
-            <CardContent className="p-3 flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-200">
-              <ShieldCheck className="w-4 h-4 text-[#059669] shrink-0" />
+          <Card className="border-[#168F83]/25 bg-[#E7F7F4]/60 shadow-2xs rounded-2xl">
+            <CardContent className="p-3 flex items-center gap-2.5 text-xs text-[#344054]">
+              <ShieldCheck className="w-4 h-4 text-[#168F83] shrink-0" />
               <span>
                 <strong>ODPP Data Privacy Active:</strong> Personal tenant names, phone numbers, emails, and ID numbers are strictly hidden from Super Admin views. Aggregated occupancy and lease telemetry per property are displayed below.
               </span>
@@ -338,30 +334,30 @@ export default function AdminProperties() {
 
           {/* Summary Counts */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <StatCard title="Total Registered Tenants" value={tenantSummary.totalRegisteredTenants || 0} icon={Users} accent="emerald" />
-            <StatCard title="Active Tenancies" value={tenantSummary.activeTenancies || 0} icon={UserCheck} accent="navy" />
+            <StatCard title="Total Registered Tenants" value={tenantSummary.totalRegisteredTenants || 0} icon={Users} accent="teal" />
+            <StatCard title="Active Tenancies" value={tenantSummary.activeTenancies || 0} icon={UserCheck} accent="slate" />
             <StatCard title="Past / Vacated" value={tenantSummary.pastTenancies || 0} icon={History} accent="amber" />
-            <StatCard title="Properties Covered" value={tenantSummary.propertiesCovered || 0} icon={Home} accent="emerald" />
+            <StatCard title="Properties Covered" value={tenantSummary.propertiesCovered || 0} icon={Home} accent="teal" />
           </div>
 
           {/* Filters */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200/85 dark:border-slate-800 shadow-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-white p-3.5 rounded-2xl border border-[#EAECF0] shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[#98A2B3] absolute left-3 top-2.5" />
               <Input
                 value={tenantSearch}
                 onChange={(e) => { setTenantSearch(e.target.value); setTenantPage(1); }}
                 placeholder="Filter by property or landlord..."
-                className="pl-8 h-8.5 text-xs rounded-lg"
+                className="pl-8 h-8.5 text-xs rounded-xl border-[#EAECF0] bg-[#F5F7F9] focus-visible:bg-white focus-visible:border-[#168F83]"
               />
             </div>
-            <select value={tenantPropId} onChange={(e) => { setTenantPropId(e.target.value); setTenantPage(1); }} className="h-8.5 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 text-xs bg-white dark:bg-slate-800">
+            <select value={tenantPropId} onChange={(e) => { setTenantPropId(e.target.value); setTenantPage(1); }} className="h-8.5 rounded-xl border border-[#EAECF0] px-2.5 text-xs bg-white text-[#344054]">
               <option value="all">All Registered Properties</option>
               {registeredProperties.map((p) => (
                 <option key={p._id} value={p._id}>{p.name} ({p.tenantCount} tenants)</option>
               ))}
             </select>
-            <select value={tenantLandlordId} onChange={(e) => { setTenantLandlordId(e.target.value); setTenantPage(1); }} className="h-8.5 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 text-xs bg-white dark:bg-slate-800">
+            <select value={tenantLandlordId} onChange={(e) => { setTenantLandlordId(e.target.value); setTenantPage(1); }} className="h-8.5 rounded-xl border border-[#EAECF0] px-2.5 text-xs bg-white text-[#344054]">
               <option value="all">All Landlords</option>
               {registeredLandlords.map((l) => (
                 <option key={l._id} value={l._id}>{l.companyName || l.name} ({l.email})</option>

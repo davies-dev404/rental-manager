@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { adminService } from "../services/adminService";
 import DataTable from "../components/DataTable";
+import PageHeader from "../components/ui/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -45,52 +46,51 @@ export default function AdminReports() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Reports &amp; Analytics Centre</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Generate platform-wide weekly, monthly, or annual reports across 8 core operational datasets with CSV &amp; PDF exports.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => adminService.exportReport(reportType, "csv", { period, startDate, endDate })}
-            className="text-xs cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 mr-1.5" /> Export CSV
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => adminService.exportReport(reportType, "xlsx", { period, startDate, endDate })}
-            className="text-xs cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 mr-1.5" /> Export Excel
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => adminService.exportReport(reportType, "pdf", { period, startDate, endDate })}
-            className="bg-[#0d2240] hover:bg-[#132d4a] text-white text-xs cursor-pointer"
-          >
-            <FileText className="w-3.5 h-3.5 mr-1.5" /> Export PDF
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Revenue & Billing"
+        title="Reports & Analytics Centre"
+        description="Generate platform-wide weekly, monthly, or annual reports across operational datasets with CSV, Excel & PDF exports."
+        actions={
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => adminService.exportReport(reportType, "csv", { period, startDate, endDate })}
+              className="text-xs rounded-xl border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 mr-1.5" /> Export CSV
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => adminService.exportReport(reportType, "xlsx", { period, startDate, endDate })}
+              className="text-xs rounded-xl border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 mr-1.5" /> Export Excel
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => adminService.exportReport(reportType, "pdf", { period, startDate, endDate })}
+              className="bg-[#168F83] hover:bg-[#12786E] text-white text-xs rounded-xl cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5 mr-1.5" /> Export PDF
+            </Button>
+          </>
+        }
+      />
 
       {/* Horizontal Report Type Selector */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-1.5 overflow-x-auto shadow-xs">
+      <div className="bg-white border border-[#EAECF0] rounded-2xl p-1.5 overflow-x-auto shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
         <nav className="flex items-center gap-1 min-w-max">
           {REPORT_TYPES.map((rt) => (
             <button
               key={rt.id}
               type="button"
               onClick={() => setReportType(rt.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                 reportType === rt.id
-                  ? "bg-[#0d2240] text-white shadow-2xs"
-                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  ? "bg-[#E7F7F4] text-[#168F83]"
+                  : "text-[#667085] hover:bg-[#F5F7F9] hover:text-[#168F83]"
               }`}
             >
               {rt.label}

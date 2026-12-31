@@ -31,7 +31,7 @@ export default function User360Header({
 
   return (
     <div className="space-y-2.5">
-      <Card className="bg-white dark:bg-slate-900 border border-[#E1E7EF] dark:border-slate-800 rounded-xl shadow-xs px-4 py-3">
+      <Card className="bg-white border border-[#EAECF0] rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.03)] px-4 py-3.5">
         <div className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-3">
           {/* Left: Strictly Horizontal Identity Strip */}
           <div className="flex items-center gap-3 min-w-0">
@@ -39,17 +39,17 @@ export default function User360Header({
               variant="outline"
               size="sm"
               onClick={() => setLocation(adminHref("/users"))}
-              className="h-8 px-2.5 text-xs border-[#E1E7EF] text-[#152238] hover:bg-[#F4F6FA] shrink-0 cursor-pointer"
+              className="h-8 px-2.5 text-xs border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] rounded-xl shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Members
             </Button>
 
-            <div className="w-9 h-9 rounded-lg bg-[#102B4C] text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-[#E7F7F4] text-[#168F83] border border-[#168F83]/20 font-bold text-xs flex items-center justify-center shrink-0">
               {getInitials(user.name)}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <h1 className="text-base sm:text-lg font-bold text-[#152238] dark:text-white tracking-tight truncate">
+              <h1 className="text-base sm:text-lg font-bold text-[#101828] tracking-tight truncate">
                 {user.name}
               </h1>
               <Badge variant="outline" className={`text-[10.5px] capitalize font-semibold ${statusBadgeClass(user.accountStatus)}`}>
@@ -59,14 +59,14 @@ export default function User360Header({
                 variant="outline"
                 className={`text-[10.5px] font-medium inline-flex items-center gap-1 ${
                   user.isVerified
-                    ? "bg-[#16A36A]/10 text-[#16A36A] border-[#16A36A]/30"
-                    : "bg-[#E9A23B]/15 text-[#B47412] border-[#E9A23B]/40"
+                    ? "bg-[#E7F7F4] text-[#168F83] border-[#168F83]/25"
+                    : "bg-amber-50 text-amber-700 border-amber-200"
                 }`}
               >
                 {user.isVerified ? <CheckCircle2 className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
                 {user.isVerified ? "Verified" : "Unverified"}
               </Badge>
-              <Badge variant="outline" className="text-[10.5px] capitalize bg-[#102B4C]/5 text-[#102B4C] border-[#102B4C]/20">
+              <Badge variant="outline" className="text-[10.5px] capitalize bg-[#F5F7F9] text-[#344054] border-[#EAECF0]">
                 {roleLabel}
               </Badge>
             </div>
@@ -75,12 +75,12 @@ export default function User360Header({
           {/* Right: Horizontal Search + Dedicated Action Page Links (Zero Popups) */}
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             <div className="relative w-44 sm:w-48">
-              <Search className="w-3.5 h-3.5 text-[#738197] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-[#98A2B3] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 value={globalSearch}
                 onChange={(e) => onGlobalSearchChange(e.target.value)}
                 placeholder="Search landlord data..."
-                className="h-8 pl-8 pr-2.5 text-xs border-[#E1E7EF] bg-[#F4F6FA]/60 focus:bg-white"
+                className="h-8 pl-8 pr-2.5 text-xs border-[#EAECF0] bg-[#F5F7F9] rounded-xl focus-visible:bg-white focus-visible:border-[#168F83]"
               />
             </div>
 
@@ -88,10 +88,10 @@ export default function User360Header({
               size="sm"
               variant={activeSection === "kyc" ? "default" : "outline"}
               onClick={() => setLocation(adminHref(`/users/${user._id}/kyc`))}
-              className={`h-8 text-xs cursor-pointer ${
+              className={`h-8 text-xs rounded-xl cursor-pointer ${
                 activeSection === "kyc"
-                  ? "bg-[#00a99d] hover:bg-[#008f85] text-white"
-                  : "border-[#E1E7EF] text-[#152238] hover:bg-[#F4F6FA]"
+                  ? "bg-[#168F83] hover:bg-[#12786E] text-white"
+                  : "border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83]"
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5 mr-1.5" /> KYC
@@ -101,7 +101,7 @@ export default function User360Header({
               size="sm"
               variant="outline"
               onClick={() => setLocation(adminHref(`/users/${user._id}/edit`))}
-              className="h-8 text-xs border-[#E1E7EF] text-[#152238] hover:bg-[#F4F6FA] cursor-pointer"
+              className="h-8 text-xs border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83] rounded-xl cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5 mr-1.5" /> Edit
             </Button>
@@ -110,17 +110,17 @@ export default function User360Header({
               size="icon"
               variant="outline"
               onClick={() => setLocation(adminHref(`/users/${user._id}/password`))}
-              className="h-8 w-8 border-[#E1E7EF] text-[#152238] hover:bg-[#F4F6FA] cursor-pointer"
+              className="h-8 w-8 border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] rounded-xl cursor-pointer"
               title="Reset Password"
               aria-label="Reset Password"
             >
-              <Lock className="w-3.5 h-3.5 text-[#00a99d]" />
+              <Lock className="w-3.5 h-3.5 text-[#168F83]" />
             </Button>
 
             <Button
               size="sm"
               onClick={() => setLocation(adminHref(`/users/${user._id}/notify`))}
-              className="h-8 text-xs bg-[#102B4C] hover:bg-[#16385E] text-white cursor-pointer"
+              className="h-8 text-xs bg-[#168F83] hover:bg-[#12786E] text-white rounded-xl cursor-pointer"
             >
               <Bell className="w-3.5 h-3.5 mr-1.5" /> Notify
             </Button>
@@ -129,10 +129,10 @@ export default function User360Header({
               size="sm"
               variant={activeSection === "controls" ? "default" : "outline"}
               onClick={() => setLocation(adminHref(`/users/${user._id}/controls`))}
-              className={`h-8 text-xs cursor-pointer ${
+              className={`h-8 text-xs rounded-xl cursor-pointer ${
                 activeSection === "controls"
-                  ? "bg-[#102B4C] hover:bg-[#16385E] text-white"
-                  : "border-[#E1E7EF] text-[#152238] hover:bg-[#F4F6FA]"
+                  ? "bg-[#168F83] hover:bg-[#12786E] text-white"
+                  : "border-[#EAECF0] text-[#344054] hover:bg-[#E7F7F4] hover:text-[#168F83]"
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5 mr-1.5" /> Controls
