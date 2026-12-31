@@ -17,6 +17,8 @@ import {
   ChevronDown,
   ChevronRight,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   LogOut,
   FlaskConical,
   Search,
@@ -44,7 +46,8 @@ import {
   History,
   RefreshCw,
   ShieldCheck,
-  Wallet
+  Wallet,
+  Check
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useToast } from "@/hooks/use-toast";
@@ -240,9 +243,15 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
 
   if (isCollapsed) {
     return (
-      <div className="flex flex-col h-full bg-[#0a1e35] text-[#a8bfd4] select-none border-r border-[#1a3a5c] w-16 items-center justify-between py-2">
-        {/* Main Navigation Icons matching Screenshot 3 */}
-        <div className="flex-1 w-full space-y-2 pt-2">
+      <div className="flex flex-col h-full bg-white text-[#344054] select-none border-r border-[#EAECF0] w-18 items-center justify-between py-3">
+        <Link href="/dashboard" onClick={onClose} title="MakaziFlow Dashboard" className="cursor-pointer mb-2">
+          <div className="w-9 h-9 rounded-xl bg-[#E7F7F4] text-[#168F83] border border-[#168F83]/25 font-extrabold text-sm flex items-center justify-center shadow-2xs hover:bg-[#168F83] hover:text-white transition-colors">
+            M
+          </div>
+        </Link>
+
+        {/* Main Navigation Icons */}
+        <div className="flex-1 w-full overflow-y-auto space-y-1 px-2 py-2">
           {menuItems.map((item) => {
             const isDashboard = item.id === "dashboard";
             const isTopActive = isDashboard
@@ -254,27 +263,29 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
             const targetHref = item.href || (item.subItems ? item.subItems[0].href : "/dashboard");
 
             return (
-              <Link key={item.id} href={targetHref} onClick={onClose} title={item.label}>
+              <Link key={item.id} href={targetHref} onClick={onClose} title={item.label} className="group relative block">
                 <div
                   className={cn(
-                    "relative flex items-center justify-center h-10 w-full transition-colors cursor-pointer",
-                    isTopActive ? "text-white" : "text-[#7fa8c0] hover:text-white"
+                    "relative flex items-center justify-center h-10 w-full rounded-xl transition-all cursor-pointer",
+                    isTopActive
+                      ? "text-[#168F83] bg-[#E7F7F4] font-semibold"
+                      : "text-[#667085] hover:text-[#168F83] hover:bg-[#F5F7F9]"
                   )}
                 >
-                  {isTopActive && (
-                    <div className="absolute left-0 top-1 bottom-1 w-1 bg-[#00a99d] rounded-r-lg" />
-                  )}
-                  <item.icon className="w-5 h-5 shrink-0" />
+                  <item.icon className="w-4 h-4 shrink-0" />
                 </div>
+                <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg bg-[#101828] px-2.5 py-1 text-[11px] font-medium text-white shadow-lg">
+                  {item.label}
+                </span>
               </Link>
             );
           })}
         </div>
 
-        {/* Footer Icons matching Screenshot 3 */}
-        <div className="w-full pt-2 border-t border-[#1a3a5c]/80 flex flex-col items-center gap-2.5 bg-[#0a1e35] pb-2">
+        {/* Footer Icons */}
+        <div className="w-full pt-2.5 border-t border-[#EAECF0] flex flex-col items-center gap-2 bg-white pb-1">
           <Link href="/support" onClick={onClose} title="Support">
-            <div className="p-1.5 text-[#7fa8c0] hover:text-white rounded-md transition cursor-pointer">
+            <div className="p-2 text-[#667085] hover:text-[#168F83] hover:bg-[#E7F7F4] rounded-xl transition cursor-pointer">
               <Headphones className="w-4 h-4" />
             </div>
           </Link>
@@ -286,13 +297,13 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
               });
             }}
             title="Tutorials — Coming Soon"
-            className="p-1.5 text-[#7fa8c0] hover:text-white rounded-md transition cursor-pointer"
+            className="p-2 text-[#667085] hover:text-[#168F83] hover:bg-[#E7F7F4] rounded-xl transition cursor-pointer"
           >
             <Video className="w-4 h-4" />
           </div>
           {/* Flask + Demo Switch */}
-          <div className="flex items-center justify-center gap-1 pt-1.5 border-t border-[#1a3a5c] w-full px-1" title="Demo Mode">
-            <FlaskConical className="w-3.5 h-3.5 text-[#7fa8c0] shrink-0" />
+          <div className="flex items-center justify-center gap-1 pt-2 border-t border-[#EAECF0] w-full px-1" title="Demo Mode">
+            <FlaskConical className="w-3.5 h-3.5 text-[#667085] shrink-0" />
             <label className="relative inline-flex items-center cursor-pointer">
               <input
                 type="checkbox"
@@ -300,7 +311,7 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
                 onChange={handleToggleDemoMode}
                 className="sr-only peer"
               />
-              <div className="w-6.5 h-3.5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[1.5px] after:left-[1.5px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-2.5 after:w-2.5 after:transition-all peer-checked:bg-blue-600"></div>
+              <div className="w-6.5 h-3.5 bg-[#D0D5DD] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[1.5px] after:left-[1.5px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-2.5 after:w-2.5 after:transition-all peer-checked:bg-[#168F83]"></div>
             </label>
           </div>
         </div>
@@ -309,16 +320,16 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
   }
 
   return (
-    <div className="flex flex-col h-full bg-white text-slate-700 select-none border-r border-slate-200">
+    <div className="flex flex-col h-full bg-white text-[#344054] select-none border-r border-[#EAECF0]">
       {/* Brand Header */}
-      <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-center shrink-0 bg-white overflow-hidden">
+      <div className="h-14 px-4 border-b border-[#EAECF0] flex items-center justify-center shrink-0 bg-white overflow-hidden">
         <Link href="/dashboard" onClick={onClose} className="cursor-pointer flex items-center justify-center w-full">
           <DwelloLogo className="justify-center" />
         </Link>
       </div>
 
       {/* Main Navigation List */}
-      <div className="flex-1 overflow-y-auto py-3 px-3 space-y-0.5 custom-sidebar-scroll">
+      <div className="flex-1 overflow-y-auto py-3.5 px-3 space-y-1">
         {menuItems.map((item) => {
           const isDashboard = item.id === "dashboard";
           const isTopActive = isDashboard
@@ -333,17 +344,17 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
                   type="button"
                   onClick={() => toggleSubmenu(item.id)}
                   className={cn(
-                    "w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors text-slate-600 hover:text-[#008f85] hover:bg-slate-100/80 cursor-pointer"
+                    "w-full group flex items-center justify-between px-3 py-2 rounded-xl text-[12.5px] font-medium transition-colors text-[#344054] hover:text-[#168F83] hover:bg-[#F5F7F9] cursor-pointer"
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <item.icon className="w-4 h-4 text-slate-400 shrink-0" />
+                    <item.icon className="w-4 h-4 text-[#667085] group-hover:text-[#168F83] shrink-0 transition-colors" />
                     <span>{item.label}</span>
                   </div>
                   {isExpanded ? (
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[#98A2B3]" />
                   ) : (
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                    <ChevronRight className="w-3.5 h-3.5 text-[#98A2B3]" />
                   )}
                 </button>
 
@@ -361,10 +372,10 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
                               if (onOpenModal) onOpenModal(sub.action);
                               if (onClose) onClose();
                             }}
-                            className="w-full flex items-center gap-2.5 pl-9 pr-3 py-1.5 rounded-lg text-[12.5px] text-slate-500 hover:text-[#008f85] hover:bg-slate-100/70 transition-colors cursor-pointer text-left"
+                            className="w-full flex items-center gap-2.5 pl-9 pr-3 py-1.5 rounded-xl text-[12px] text-[#667085] hover:text-[#168F83] hover:bg-[#F5F7F9] transition-colors cursor-pointer text-left"
                           >
                             {SubIcon && (
-                              <SubIcon className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                              <SubIcon className="w-3.5 h-3.5 shrink-0 text-[#98A2B3]" />
                             )}
                             <span>{sub.label}</span>
                           </button>
@@ -389,17 +400,17 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
                           href={sub.href}
                           onClick={() => handleTabClick(sub.href)}
                           className={cn(
-                            "relative flex items-center gap-2.5 pl-9 pr-3 py-1.5 rounded-lg text-[12.5px] transition-colors cursor-pointer",
+                            "relative flex items-center gap-2.5 pl-9 pr-3 py-1.5 rounded-xl text-[12px] transition-colors cursor-pointer",
                             isSubActive
-                              ? "text-[#008f85] font-semibold bg-[#E6F7F5]"
-                              : "text-slate-500 hover:text-[#008f85] hover:bg-slate-100/70"
+                              ? "text-[#168F83] font-semibold bg-[#E7F7F4]"
+                              : "text-[#667085] hover:text-[#168F83] hover:bg-[#F5F7F9]"
                           )}
                         >
                           {SubIcon && (
                             <SubIcon
                               className={cn(
                                 "w-3.5 h-3.5 shrink-0 transition-colors",
-                                isSubActive ? "text-[#008f85]" : "text-slate-400"
+                                isSubActive ? "text-[#168F83]" : "text-[#98A2B3]"
                               )}
                             />
                           )}
@@ -417,16 +428,16 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
             <Link key={item.id} href={item.href} onClick={onClose}>
               <div
                 className={cn(
-                  "relative flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-pointer",
+                  "group relative flex items-center gap-3 px-3 py-2 rounded-xl text-[12.5px] font-medium transition-colors cursor-pointer",
                   isTopActive
-                    ? "text-[#008f85] font-semibold bg-[#E6F7F5]"
-                    : "text-slate-600 hover:text-[#008f85] hover:bg-slate-100/80"
+                    ? "text-[#168F83] font-semibold bg-[#E7F7F4]"
+                    : "text-[#344054] hover:text-[#168F83] hover:bg-[#F5F7F9]"
                 )}
               >
                 <item.icon
                   className={cn(
-                    "w-4 h-4 shrink-0",
-                    isTopActive ? "text-[#008f85]" : "text-slate-400"
+                    "w-4 h-4 shrink-0 transition-colors",
+                    isTopActive ? "text-[#168F83]" : "text-[#667085] group-hover:text-[#168F83]"
                   )}
                 />
                 <span>{item.label}</span>
@@ -437,10 +448,10 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
       </div>
 
       {/* Sidebar Footer Controls */}
-      <div className="p-3 border-t border-slate-200 space-y-1 bg-[#F8FAFC]">
+      <div className="p-3 border-t border-[#EAECF0] space-y-1 bg-[#F9FAFB]">
         <Link href="/support" onClick={onClose}>
-          <div className="flex items-center gap-3 px-3 py-2 text-xs text-slate-600 hover:text-[#008f85] hover:bg-slate-100 rounded-md transition cursor-pointer">
-            <Headphones className="w-3.5 h-3.5 text-slate-400" />
+          <div className="flex items-center gap-3 px-3 py-2 text-xs text-[#667085] hover:text-[#168F83] hover:bg-[#E7F7F4]/60 rounded-xl transition cursor-pointer">
+            <Headphones className="w-3.5 h-3.5 text-[#98A2B3]" />
             <span>Support</span>
           </div>
         </Link>
@@ -452,18 +463,18 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
               description: "MakaziFlow video tutorials and step-by-step guides are coming soon."
             });
           }}
-          className="flex items-center gap-3 px-3 py-2 text-xs text-slate-600 hover:text-[#008f85] hover:bg-slate-100 rounded-md transition cursor-pointer"
+          className="flex items-center gap-3 px-3 py-2 text-xs text-[#667085] hover:text-[#168F83] hover:bg-[#E7F7F4]/60 rounded-xl transition cursor-pointer"
         >
-          <Video className="w-3.5 h-3.5 text-slate-400" />
+          <Video className="w-3.5 h-3.5 text-[#98A2B3]" />
           <span>Tutorials</span>
-          <span className="ml-auto text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
+          <span className="ml-auto text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#EAECF0] text-[#667085]">
             Soon
           </span>
         </div>
 
-        <div className="pt-2 border-t border-slate-200 flex items-center justify-between px-3 py-1 text-xs text-slate-600">
+        <div className="pt-2 border-t border-[#EAECF0] flex items-center justify-between px-3 py-1 text-xs text-[#667085]">
           <div className="flex items-center gap-3">
-            <FlaskConical className="w-3.5 h-3.5 text-slate-400" />
+            <FlaskConical className="w-3.5 h-3.5 text-[#98A2B3]" />
             <span>Demo mode</span>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
@@ -473,7 +484,7 @@ function SidebarNavigation({ onClose, onOpenModal, isCollapsed = false }) {
               onChange={handleToggleDemoMode}
               className="sr-only peer"
             />
-            <div className="w-8 h-4.5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-[#00a99d]"></div>
+            <div className="w-8 h-4.5 bg-[#D0D5DD] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-[#168F83]"></div>
           </label>
         </div>
       </div>
@@ -485,21 +496,29 @@ export default function AppLayout({ children }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const { user, logout } = useAuth();
   const searchString = useSearch();
   const mainRef = useRef(null);
+  const switcherRef = useRef(null);
   const accountRef = useRef(null);
 
   useEffect(() => {
     const handleOutside = (e) => {
+      if (switcherRef.current && !switcherRef.current.contains(e.target)) {
+        setSwitcherOpen(false);
+      }
       if (accountRef.current && !accountRef.current.contains(e.target)) {
         setAccountOpen(false);
       }
     };
     const handleKey = (e) => {
-      if (e.key === "Escape") setAccountOpen(false);
+      if (e.key === "Escape") {
+        setSwitcherOpen(false);
+        setAccountOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleOutside);
     document.addEventListener("keydown", handleKey);
@@ -701,11 +720,26 @@ export default function AppLayout({ children }) {
 
   const { title: headerTitle, Icon: HeaderIcon } = getHeaderInfo();
 
+  const quickWorkspaces = [
+    { id: "dashboard", label: "Overview", desc: "Portfolio KPIs & arrears", path: "/dashboard", icon: LayoutGrid },
+    { id: "financials", label: "Financials", desc: "Invoices, payments & expenses", path: "/financials/payments", icon: CreditCard },
+    { id: "properties", label: "Properties", desc: "Buildings, units & utilities", path: "/properties", icon: Building2 },
+    { id: "tenants", label: "Tenants", desc: "Profiles & lease agreements", path: "/tenants", icon: Users },
+    { id: "reports", label: "Reports", desc: "Statements & insights", path: "/reports/statements", icon: BarChart2 }
+  ];
+
+  const activeQuickWorkspace =
+    quickWorkspaces.find((w) =>
+      w.id === "dashboard"
+        ? location === "/" || location === "/dashboard"
+        : location.startsWith(w.path.split("/").slice(0, 2).join("/"))
+    ) || quickWorkspaces[0];
+
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#f4f6fa] dark:bg-slate-950 flex font-sans">
+    <div className="msimamizi-theme h-screen w-screen overflow-hidden bg-[#F5F7F9] text-[#344054] flex font-sans antialiased">
       {/* Mobile Sidebar Sheet */}
       <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
-        <SheetContent side="left" className="p-0 w-60 border-r-0">
+        <SheetContent side="left" className="p-0 w-64 border-r border-[#EAECF0] bg-white">
           <SidebarNavigation
             onClose={() => setIsMobileOpen(false)}
             onOpenModal={(modal) => setActiveModal(modal)}
@@ -713,11 +747,11 @@ export default function AppLayout({ children }) {
         </SheetContent>
       </Sheet>
 
-      {/* Desktop Fixed Left Sidebar: toggles between w-60 (full) and w-16 (mini icon sidebar) matching Screenshot 3 */}
+      {/* Desktop Fixed Left Sidebar: toggles between w-64 (full) and w-18 (mini icon rail) */}
       <aside
         className={cn(
-          "hidden md:block shrink-0 h-screen select-none transition-all duration-300 ease-in-out bg-white",
-          isDesktopCollapsed ? "w-16" : "w-60"
+          "hidden md:block shrink-0 h-screen select-none transition-all duration-300 ease-out bg-white",
+          isDesktopCollapsed ? "w-18" : "w-64"
         )}
       >
         <div className="w-full h-full overflow-hidden">
@@ -728,15 +762,15 @@ export default function AppLayout({ children }) {
         </div>
       </aside>
 
-      {/* Main Content Area with Top Header Bar */}
+      {/* Main Content Area with Clean White Msimamizi-Style Header */}
       <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden transition-all duration-300">
         {/* Global Active / Scheduled Maintenance Notice Banner */}
         <MaintenanceBanner variant="app" />
 
-        {/* Top Header Bar (MakaziFlow Navy + Teal brand bar) */}
-        <header className="h-14 bg-[#0d2240] border-b-2 border-[#00a99d] px-4 flex items-center justify-between gap-4 shrink-0 z-20 shadow-xs">
+        <header className="h-14 bg-white border-b border-[#EAECF0] px-4 md:px-6 flex items-center justify-between gap-3 shrink-0 z-20">
           <div className="flex items-center gap-3 shrink-0 min-w-0">
             <button
+              type="button"
               onClick={() => {
                 if (typeof window !== "undefined" && window.innerWidth < 768) {
                   setIsMobileOpen((prev) => !prev);
@@ -744,15 +778,18 @@ export default function AppLayout({ children }) {
                   setIsDesktopCollapsed((prev) => !prev);
                 }
               }}
-              className="p-1.5 -ml-1 text-white/90 hover:text-white rounded-md hover:bg-white/10 cursor-pointer transition-colors shrink-0"
-              title={isDesktopCollapsed ? "Maximize Sidebar" : "Minimize Sidebar"}
+              className="p-2 -ml-1.5 text-[#667085] hover:text-[#168F83] rounded-xl hover:bg-[#E7F7F4] cursor-pointer transition-colors shrink-0"
+              title={isDesktopCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
               aria-label="Toggle Navigation Sidebar"
             >
-              <Menu className="w-5 h-5" />
+              {isDesktopCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
             </button>
-            <div className="flex items-center gap-2 text-white font-semibold text-xs sm:text-sm whitespace-nowrap">
-              <HeaderIcon className="w-4 h-4 text-[#00d4c8] shrink-0" />
-              <span>{headerTitle}</span>
+            <div className="h-5 w-px bg-[#EAECF0] hidden sm:block" />
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm whitespace-nowrap min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-[#E7F7F4] text-[#168F83] flex items-center justify-center shrink-0">
+                <HeaderIcon className="w-3.5 h-3.5" />
+              </div>
+              <span className="font-semibold text-[#101828] truncate">{headerTitle}</span>
             </div>
           </div>
 
@@ -761,60 +798,140 @@ export default function AppLayout({ children }) {
             <GlobalSearchBar onOpenModal={(modal) => setActiveModal(modal)} />
           </div>
 
-          {/* Right User Profile Dropdown (includes Logout) */}
-          <div ref={accountRef} className="relative shrink-0">
-            <button
-              type="button"
-              onClick={() => setAccountOpen((v) => !v)}
-              aria-expanded={accountOpen}
-              aria-haspopup="menu"
-              className="flex items-center gap-2 bg-white hover:bg-slate-50 rounded-full pl-1.5 pr-3 py-1 shadow-xs cursor-pointer transition-colors"
-            >
-              <div className="w-7 h-7 rounded-full bg-[#E6F7F5] text-[#008f85] border border-[#00a99d]/30 flex items-center justify-center text-[11px] font-bold shrink-0">
-                {userInitials}
-              </div>
-              <span className="hidden sm:inline text-xs font-semibold text-[#0d2240] max-w-36 truncate">
-                {user?.name || user?.companyName || "Account"}
-              </span>
-              <ChevronDown className={cn("w-3.5 h-3.5 text-slate-500 transition-transform", accountOpen && "rotate-180")} />
-            </button>
-
-            {accountOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 p-3 space-y-2.5 text-xs"
+          {/* Right: Quick Module Switcher & User Profile Dropdown */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div ref={switcherRef} className="relative hidden sm:block">
+              <button
+                type="button"
+                onClick={() => {
+                  setSwitcherOpen((v) => !v);
+                  setAccountOpen(false);
+                }}
+                aria-expanded={switcherOpen}
+                aria-haspopup="menu"
+                className="flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#E7F7F4] hover:bg-[#D5F0EB] text-[#168F83] border border-[#168F83]/20 text-xs font-semibold transition-colors cursor-pointer"
               >
-                <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-100 dark:border-slate-800">
-                  <div className="w-9 h-9 rounded-full bg-[#E6F7F5] text-[#008f85] border border-[#00a99d]/30 flex items-center justify-center text-xs font-bold shrink-0">
-                    {userInitials}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold text-slate-900 dark:text-white truncate">
-                      {user?.name || user?.companyName || "Account"}
-                    </p>
-                    {user?.email && (
-                      <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
-                    )}
-                    <span className="inline-flex mt-1 items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E6F7F5] text-[#007A71]">
-                      {userRoleLabel}
-                    </span>
-                  </div>
-                </div>
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden lg:inline">{activeQuickWorkspace.label}</span>
+                <ChevronDown className={cn("w-3.5 h-3.5 transition-transform", switcherOpen && "rotate-180")} />
+              </button>
 
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setAccountOpen(false);
-                    logout();
-                  }}
-                  className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold transition cursor-pointer"
+              {switcherOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-68 bg-white border border-[#EAECF0] rounded-2xl shadow-xl z-50 p-3 space-y-1 text-xs"
                 >
-                  <Power className="w-3.5 h-3.5" />
-                  Logout
-                </button>
-              </div>
-            )}
+                  <p className="px-2 pt-0.5 pb-1 text-[10px] font-bold uppercase tracking-[0.09em] text-[#98A2B3]">
+                    Switch Module
+                  </p>
+                  {quickWorkspaces.map((ws) => {
+                    const isCurrent = ws.id === activeQuickWorkspace.id;
+                    return (
+                      <button
+                        key={ws.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setSwitcherOpen(false);
+                          setLocation(ws.path);
+                        }}
+                        className={cn(
+                          "w-full text-left flex items-center gap-3 px-2.5 py-2 rounded-xl transition-colors cursor-pointer",
+                          isCurrent ? "bg-[#E7F7F4]" : "hover:bg-[#F5F7F9]"
+                        )}
+                      >
+                        <div
+                          className={cn(
+                            "w-8 h-8 rounded-xl flex items-center justify-center shrink-0",
+                            isCurrent ? "bg-[#168F83] text-white" : "bg-[#E7F7F4] text-[#168F83]"
+                          )}
+                        >
+                          <ws.icon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-[#101828] truncate">{ws.label}</p>
+                          <p className="text-[11px] text-[#667085] truncate">
+                            {isCurrent ? "You are here" : ws.desc}
+                          </p>
+                        </div>
+                        {isCurrent && <Check className="w-4 h-4 text-[#168F83] shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div ref={accountRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setAccountOpen((v) => !v);
+                  setSwitcherOpen(false);
+                }}
+                aria-expanded={accountOpen}
+                aria-haspopup="menu"
+                className="flex items-center gap-2 bg-[#F5F7F9] hover:bg-[#E7F7F4]/70 border border-[#EAECF0] rounded-full pl-1.5 pr-3 py-1 cursor-pointer transition-colors"
+              >
+                <div className="w-7 h-7 rounded-full bg-[#E7F7F4] text-[#168F83] border border-[#168F83]/25 flex items-center justify-center text-[11px] font-bold shrink-0">
+                  {userInitials}
+                </div>
+                <span className="hidden sm:inline text-xs font-semibold text-[#344054] max-w-36 truncate">
+                  {user?.name || user?.companyName || "Account"}
+                </span>
+                <ChevronDown className={cn("w-3.5 h-3.5 text-[#667085] transition-transform", accountOpen && "rotate-180")} />
+              </button>
+
+              {accountOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-64 bg-white border border-[#EAECF0] rounded-2xl shadow-xl z-50 p-3 space-y-2 text-xs"
+                >
+                  <div className="flex items-center gap-2.5 pb-2.5 border-b border-[#EAECF0]">
+                    <div className="w-9 h-9 rounded-full bg-[#E7F7F4] text-[#168F83] border border-[#168F83]/25 flex items-center justify-center text-xs font-bold shrink-0">
+                      {userInitials}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-[#101828] truncate">
+                        {user?.name || user?.companyName || "Account"}
+                      </p>
+                      {user?.email && (
+                        <p className="text-[11px] text-[#667085] truncate">{user.email}</p>
+                      )}
+                      <span className="inline-flex mt-1 items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E7F7F4] text-[#168F83]">
+                        {userRoleLabel}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAccountOpen(false);
+                      setLocation("/settings");
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[#344054] hover:bg-[#F5F7F9] hover:text-[#168F83] font-medium transition cursor-pointer"
+                  >
+                    <Settings className="w-3.5 h-3.5" />
+                    Account Settings
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAccountOpen(false);
+                      logout();
+                    }}
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold transition cursor-pointer"
+                  >
+                    <Power className="w-3.5 h-3.5" />
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
@@ -931,16 +1048,13 @@ export default function AppLayout({ children }) {
         )}
 
         {/* Scrollable Page Body */}
-        <main ref={mainRef} className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 bg-[#f4f6fa] dark:bg-slate-950 flex flex-col justify-between">
-          <div className="flex-1">
+        <main ref={mainRef} className="flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6 lg:px-8 bg-[#F5F7F9] flex flex-col justify-between">
+          <div className="flex-1 max-w-360 w-full mx-auto">
             {children}
           </div>
-          <footer className="mt-8 pt-4 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
-            © {new Date().getFullYear()} MakaziFlow. All rights reserved. A product of{" "}
-            <a href="https://afrinextech.co.ke" target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200">
-              AfriNexTech
-            </a>
-            .
+          <footer className="mt-10 pt-4 border-t border-[#EAECF0] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#98A2B3] max-w-360 w-full mx-auto">
+            <span>© {new Date().getFullYear()} MakaziFlow. All rights reserved.</span>
+            <span>Smart Property &amp; Rental Management</span>
           </footer>
         </main>
       </div>

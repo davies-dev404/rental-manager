@@ -423,7 +423,7 @@ export function GlobalSearchBar({ onOpenModal }) {
             onFocus={() => setIsOpen(true)}
             onKeyDown={handleKeyDown}
             placeholder="Search... Pages, Actions, Tutorials"
-            className="w-full h-8 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg pl-3 pr-16 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 shadow-2xs transition-all"
+            className="w-full h-9 bg-[#F5F7F9] border border-[#EAECF0] rounded-xl pl-3.5 pr-16 text-xs text-[#344054] placeholder:text-[#98A2B3] focus:bg-white focus:outline-none focus:border-[#168F83] focus:ring-2 focus:ring-[#168F83]/15 transition-all"
             aria-label="Global search across pages, actions, properties, tenants, and tutorials"
           />
 
@@ -436,27 +436,27 @@ export function GlobalSearchBar({ onOpenModal }) {
                   setQuery("");
                   inputRef.current?.focus();
                 }}
-                className="pointer-events-auto p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="pointer-events-auto p-0.5 text-[#98A2B3] hover:text-[#344054] cursor-pointer"
                 title="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             ) : (
-              <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 bg-slate-100 dark:bg-slate-700/60 rounded border border-slate-200 dark:border-slate-600">
-                <span className="text-[9px]">⌘</span>K
+              <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-semibold text-[#98A2B3] bg-white rounded-md border border-[#EAECF0]">
+                Ctrl K
               </kbd>
             )}
-            <Search className="w-3.5 h-3.5 text-slate-400" />
+            <Search className="w-3.5 h-3.5 text-[#667085]" />
           </div>
         </div>
 
         {/* Dropdown Floating Palette */}
         {isOpen && (
-          <div className="absolute left-0 right-0 top-10 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150 max-h-[75vh] flex flex-col">
+          <div className="absolute left-0 right-0 top-10 mt-1.5 bg-white border border-[#EAECF0] rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150 max-h-[75vh] flex flex-col">
             {/* Header info */}
-            <div className="px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 font-medium">
+            <div className="px-3.5 py-2 bg-[#F9FAFB] border-b border-[#EAECF0] flex items-center justify-between text-[11px] text-[#667085] font-medium">
               <span>{query ? `Results for "${query}"` : "Suggested Pages & Actions"}</span>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px] text-[#98A2B3]">
                 {totalResultsCount} items • Esc to close
               </span>
             </div>
@@ -596,15 +596,15 @@ export function GlobalSearchBar({ onOpenModal }) {
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="p-1.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-600">
+                            <div className="p-1.5 rounded-md bg-[#E7F7F4] text-[#168F83]">
                               <Building2 className="w-3.5 h-3.5" />
                             </div>
                             <div className="truncate">
                               <p className="truncate font-semibold">{item.name}</p>
-                              <p className="text-[10px] text-slate-400 truncate">{item.sub}</p>
+                              <p className="text-[10px] text-[#98A2B3] truncate">{item.sub}</p>
                             </div>
                           </div>
-                          <span className="text-[10px] text-blue-600 font-medium shrink-0">View Property</span>
+                          <span className="text-[10px] text-[#168F83] font-medium shrink-0">View Property</span>
                         </div>
                       );
                     })}
@@ -640,15 +640,15 @@ export function GlobalSearchBar({ onOpenModal }) {
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="p-1.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600">
+                            <div className="p-1.5 rounded-md bg-[#E7F7F4] text-[#168F83]">
                               <Layers className="w-3.5 h-3.5" />
                             </div>
                             <div className="truncate">
                               <p className="truncate font-semibold">{item.name}</p>
-                              <p className="text-[10px] text-slate-400 truncate">{item.sub}</p>
+                              <p className="text-[10px] text-[#98A2B3] truncate">{item.sub}</p>
                             </div>
                           </div>
-                          <span className="text-[10px] text-indigo-600 font-medium shrink-0">View Unit</span>
+                          <span className="text-[10px] text-[#168F83] font-medium shrink-0">View Unit</span>
                         </div>
                       );
                     })}
@@ -703,10 +703,10 @@ export function GlobalSearchBar({ onOpenModal }) {
               {/* Tutorials & Guides */}
               {filteredResults.tutorials?.length > 0 && (
                 <div className="pt-2">
-                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center justify-between">
-                    <span>Tutorials & Guides</span>
-                    <span className="text-[9px] bg-purple-50 dark:bg-purple-950/50 px-1.5 py-0.5 rounded text-purple-600 dark:text-purple-400">
-                      📖 Guide
+                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#168F83] flex items-center justify-between">
+                    <span>Tutorials &amp; Guides</span>
+                    <span className="text-[9px] bg-[#E7F7F4] px-1.5 py-0.5 rounded text-[#168F83]">
+                      Guide
                     </span>
                   </div>
                   <div className="space-y-0.5 mt-1">
@@ -723,20 +723,20 @@ export function GlobalSearchBar({ onOpenModal }) {
                           onMouseEnter={() => setActiveIndex(globalIdx)}
                           className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-xs cursor-pointer transition ${
                             isSelected
-                              ? "bg-teal-50 dark:bg-teal-950/40 text-teal-900 dark:text-teal-200 font-medium"
-                              : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                              ? "bg-[#E7F7F4] text-[#168F83] font-medium"
+                              : "text-[#344054] hover:bg-[#F5F7F9]"
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="p-1.5 rounded-md bg-purple-50 dark:bg-purple-950/50 text-purple-600">
+                            <div className="p-1.5 rounded-md bg-[#E7F7F4] text-[#168F83]">
                               <BookOpen className="w-3.5 h-3.5" />
                             </div>
                             <div className="truncate">
                               <p className="truncate font-semibold">{item.title}</p>
-                              <p className="text-[10px] text-slate-400 truncate">{item.description}</p>
+                              <p className="text-[10px] text-[#98A2B3] truncate">{item.description}</p>
                             </div>
                           </div>
-                          <span className="text-[10px] font-medium text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950 px-2 py-0.5 rounded-full border border-purple-200 dark:border-purple-800 shrink-0">
+                          <span className="text-[10px] font-medium text-[#168F83] bg-[#E7F7F4] px-2 py-0.5 rounded-full border border-[#168F83]/20 shrink-0">
                             Open Guide
                           </span>
                         </div>
