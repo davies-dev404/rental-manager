@@ -74,8 +74,10 @@ const settingsSchema = new mongoose.Schema({
       },
       sms: {
           enabled: { type: Boolean, default: true },
-          provider: { type: String, default: 'brevo' },
-          senderName: { type: String, default: 'MakaziFlow' }
+          provider: { type: String, default: 'mobilesasa' },
+          senderName: { type: String, default: 'MakaziFlow' },
+          apiToken: { type: String, default: '' },
+          senderId: { type: String, default: 'MOBILESASA' }
       },
       whatsapp: {
           enabled: { type: Boolean, default: false },

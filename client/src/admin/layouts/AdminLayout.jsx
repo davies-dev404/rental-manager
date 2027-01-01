@@ -3,19 +3,26 @@ import { Redirect, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { ShieldAlert, Loader2 } from "lucide-react";
+import { ShieldAlert, Loader2, Smartphone, CheckCircle2 } from "lucide-react";
 import AdminSidebar, { getRequiredPermissionForAdminPath } from "../components/AdminSidebar";
 import AdminNavbar from "../components/AdminNavbar";
 import { useAdminAuth } from "../hooks/useAdminAuth";
 import { adminHref } from "../utils/msimamiziMode";
+import { adminService } from "../services/adminService";
+import { useToast } from "@/hooks/use-toast";
 import { API_URL, smartFetch, getAuthHeaders } from "@/lib/api";
 
 const DEFAULT_IDLE_TIMEOUT_MS = 5 * 60 * 60 * 1000; // 5 hours
 
 export default function AdminLayout({ children }) {
   const { user, adminRole: initialAdminRole, permissions: initialPermissions, isLoading, isAuthenticated, isSuperAdmin, logout } = useAdminAuth();
+  const { toast } = useToast();
   const [liveAdminRole, setLiveAdminRole] = useState(initialAdminRole);
   const [livePermissions, setLivePermissions] = useState(initialPermissions);
+  const [phoneInput, setPhoneInput] = useState("");
+  const [savingPhone, setSavingPhone] = useState(false);
+  const [phoneSaved, setPhoneSaved] = useState(() => Boolean(user?.phone));
+  const [phoneBannerDismissed, setPhoneBannerDismissed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
   const [location] = useLocation();
@@ -25,6 +32,42 @@ export default function AdminLayout({ children }) {
     setLiveAdminRole(initialAdminRole);
     setLivePermissions(initialPermissions);
   }, [initialAdminRole, initialPermissions]);
+
+  useEffect(() => {
+    if (user?.phone) setPhoneSaved(true);
+  }, [user?.phone]);
+
+  const handleSaveAdminPhone = async (e) => {
+    e.preventDefault();
+    const clean = phoneInput.trim();
+    if (!clean) return;
+    setSavingPhone(true);
+    try {
+      const res = await adminService.updateAdminPhone(clean);
+      const savedPhone = res?.phone || clean;
+      try {
+        const stored = localStorage.getItem("rental_user");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          parsed.phone = savedPhone;
+          localStorage.setItem("rental_user", JSON.stringify(parsed));
+        }
+      } catch {}
+      setPhoneSaved(true);
+      toast({
+        title: "Phone Number Saved",
+        description: `SMS OTPs will now be sent to ${savedPhone} on sign-in.`
+      });
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Could not save phone number",
+        description: err.message
+      });
+    } finally {
+      setSavingPhone(false);
+    }
+  };
 
   useEffect(() => {
     if (!isAuthenticated || !isSuperAdmin) return;
@@ -212,6 +255,49 @@ export default function AdminLayout({ children }) {
           className="flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6 lg:px-8 bg-[#F5F7F9] flex flex-col justify-between"
         >
           <div className="flex-1 max-w-360 w-full mx-auto">
+            {!phoneSaved && !phoneBannerDismissed && !user?.phone && (
+              <form
+                onSubmit={handleSaveAdminPhone}
+                className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs"
+              >
+                <div className="flex items-start gap-2.5">
+                  <Smartphone className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="text-xs text-amber-950">
+                    <p className="font-semibold">Add your phone number for SMS OTP verification</p>
+                    <p className="text-amber-800 mt-0.5">
+                      Your Msimamizi account has no phone number yet. Add one so future login OTPs arrive on both Email and SMS.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <input
+                    type="tel"
+                    required
+                    value={phoneInput}
+                    onChange={(e) => setPhoneInput(e.target.value)}
+                    placeholder="+254712345678"
+                    aria-label="Administrator phone number for SMS OTP"
+                    className="h-8.5 w-44 rounded-lg border border-amber-300 bg-white px-2.5 text-xs text-slate-900 focus:outline-none focus:border-[#00a99d]"
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={savingPhone}
+                    className="h-8.5 bg-[#00a99d] hover:bg-[#008f85] text-white text-xs cursor-pointer"
+                  >
+                    {savingPhone ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 mr-1" />}
+                    Save
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setPhoneBannerDismissed(true)}
+                    className="text-[11px] text-amber-700 hover:text-amber-950 px-1.5 cursor-pointer"
+                  >
+                    Later
+                  </button>
+                </div>
+              </form>
+            )}
             {isRouteAllowed ? (
               children
             ) : (

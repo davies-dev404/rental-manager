@@ -151,8 +151,6 @@ app.use(
           "https://www.makaziflow.co.ke",
           "https://app.makaziflow.co.ke",
           "https://msimamizi.makaziflow.co.ke",
-          "https://makaziflow.afrinextech.co.ke",
-          "https://msimamizi.afrinextech.co.ke",
           "https://afrinextech.co.ke",
           "https://rental-manager-1-7jmg.onrender.com",
           "https://rental-manager-gold.vercel.app",
@@ -206,7 +204,14 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({
+  limit: '2mb',
+  verify: (req, _res, buf) => {
+    if (req.originalUrl && req.originalUrl.includes('/webhooks/mobilesasa')) {
+      req.rawBody = buf.toString('utf8');
+    }
+  }
+}));
 app.use(express.urlencoded({ extended: false, limit: '2mb' }));
 app.use(sanitizeRequest);
 

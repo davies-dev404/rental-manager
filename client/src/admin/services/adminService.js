@@ -60,6 +60,15 @@ export const adminService = {
     });
     return parseApiResponse(res, "Failed to resend OTP");
   },
+  updateAdminPhone: async (phone) => {
+    const res = await smartFetch(`${API_URL}/admin/auth/account/phone`, {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      credentials: "include",
+      body: JSON.stringify({ phone })
+    });
+    return parseApiResponse(res, "Failed to save phone number");
+  },
   getAccessSetupStatus: async () => {
     const res = await smartFetch(`${API_URL}/admin/auth/access-status`, {
       method: "GET",

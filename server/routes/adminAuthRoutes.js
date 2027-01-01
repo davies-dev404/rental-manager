@@ -217,12 +217,15 @@ router.post('/login', authLoginLimiter, async (req, res) => {
       });
     }
 
+    const hasPhone = Boolean(user.phone && String(user.phone).trim());
     return res.json({
       requiresOTP: true,
       email: user.email,
       name: user.name,
       emailSent,
-      smsSent
+      smsSent,
+      hasPhone,
+      missingPhone: !hasPhone
     });
   } catch (err) {
     return res.status(500).json({ message: 'Unable to process administrator login.' });
@@ -299,6 +302,7 @@ router.post('/verify-otp', authOtpLimiter, async (req, res) => {
       id: user._id,
       name: user.name,
       email: user.email,
+      phone: user.phone || '',
       role: isSuperAdminRole(user.role) ? user.role : 'SUPER_ADMIN',
       isSuperAdmin: true,
       adminRoleId: user.adminRoleId || null,
@@ -720,6 +724,43 @@ router.post('/logout', async (req, res) => {
   res.clearCookie('msimamizi_jwt', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
   res.clearCookie('msimamizi_refresh', { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' });
   res.json({ success: true });
+});
+
+// @desc    Update authenticated Msimamizi administrator phone number for SMS OTPs
+// @route   PATCH /api/admin/auth/account/phone
+// @access  Private (Msimamizi Super Admin)
+router.patch('/account/phone', protect, async (req, res) => {
+  try {
+    if (!isAllowedSuperAdminUser(req.user)) {
+      return res.status(403).json({ message: 'Super Admin authorization required.' });
+    }
+    const cleanPhone = String(req.body?.phone || '').trim();
+    const digits = cleanPhone.replace(/\D/g, '');
+    if (!cleanPhone || digits.length < 9 || digits.length > 15) {
+      return res.status(400).json({ message: 'Please enter a valid phone number (e.g. +254712345678 or 0712345678).' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'Administrator account not found.' });
+
+    user.phone = cleanPhone;
+    await user.save();
+
+    await logAdminAction({
+      req,
+      admin: user,
+      action: 'MSIMAMIZI_ADMIN_PHONE_UPDATED',
+      category: 'auth',
+      targetType: 'User',
+      targetId: String(user._id),
+      details: `Updated Msimamizi SMS OTP phone number for ${user.email}`,
+      status: 'success'
+    });
+
+    return res.json({ success: true, phone: user.phone, message: 'Phone number saved for SMS OTP verification.' });
+  } catch (err) {
+    return res.status(500).json({ message: 'Failed to update phone number.' });
+  }
 });
 
 module.exports = router;

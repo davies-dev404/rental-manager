@@ -33,7 +33,11 @@ All variables belong in `server/.env` (or Render / Vercel project dashboards). N
 - Msimamizi administrator emails must end in `@makaziflow.co.ke`. Create or migrate an administrator with `server/scripts/provisionSuperAdmin.js`; use `--current-email` when changing an existing account's email and provide a new password.
 - `CLOUDFLARE_TURNSTILE_SECRET_KEY`: Turnstile verification secret set in Render. It must be the secret for the widget configured by `VITE_CLOUDFLARE_TURNSTILE_SITE_KEY`; link requests fail closed if the server cannot verify the token.
 - `NO_REPLY_EMAIL` (optional): Verified sender address for setup and recovery messages; defaults to `no-reply@makaziflow.co.ke`.
-- `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SMS_SENDER`: Transactional email/SMS delivery.
+- `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SMS_SENDER`: Transactional email delivery (and SMS fallback).
+- `MOBILESASA_API_TOKEN`: MobileSasa Bearer API token (`mbs_...`) for primary SMS delivery (OTPs, rent reminders, broadcasts, test SMS).
+- `MOBILESASA_SENDER_ID` (optional): Approved MobileSasa sender ID (defaults to `MOBILESASA`).
+- `MOBILESASA_WEBHOOK_SECRET` (optional): Webhook signing secret (`whsec_...`) for verifying `POST /api/public/webhooks/mobilesasa` delivery reports.
+- `MOBILESASA_CALLBACK_URL` (optional): Public HTTPS URL (`https://rental-manager-1-7jmg.onrender.com/api/public/webhooks/mobilesasa`).
 
 Remove `MSIMAMIZI_BOOTSTRAP_SECRET` from Render; the public setup flow no longer accepts or requires it. Password link emails use the existing configured mail delivery, expire after 30 minutes, and always point to `https://msimamizi.makaziflow.co.ke` in production.
 

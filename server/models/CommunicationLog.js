@@ -21,6 +21,7 @@ const communicationLogSchema = new mongoose.Schema({
   status: { type: String, enum: ['pending', 'delivered', 'failed'], default: 'delivered', index: true },
   charge: { type: Number, default: 0 },
   provider: { type: String, default: '' },
+  providerMessageId: { type: String, default: '', index: true },
   errorMessage: { type: String, default: '' },
   reminderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Reminder' },
   createdAt: { type: Date, default: Date.now, index: true }

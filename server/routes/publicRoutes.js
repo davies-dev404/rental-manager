@@ -641,4 +641,55 @@ router.get('/blogs/:slug', cmsController.getPublicBlogBySlug);
 router.get('/projects', cmsController.listPublicProjects);
 router.get('/projects/:slug', cmsController.getPublicProjectBySlug);
 
+// MobileSasa Delivery Report & Inbound SMS Webhook
+router.post('/webhooks/mobilesasa', async (req, res) => {
+  try {
+    const { verifyMobileSasaWebhook } = require('../utils/mobileSasaService');
+    const CommunicationLog = require('../models/CommunicationLog');
+    const secret = (process.env.MOBILESASA_WEBHOOK_SECRET || '').trim();
+    const rawBody = req.rawBody || JSON.stringify(req.body || {});
+
+    if (secret) {
+      const verified = verifyMobileSasaWebhook({
+        secret,
+        signatureHeader: req.headers['x-mobilesasa-signature'],
+        secretHeader: req.headers['x-mobilesasa-secret'],
+        rawBody
+      });
+      if (!verified) {
+        return res.status(401).json({ message: 'Invalid MobileSasa webhook signature.' });
+      }
+    }
+
+    const payload = req.body || {};
+    const messageId = String(payload.messageId || payload.message_id || '').trim();
+    const rawStatus = String(payload.status || payload.deliveryStatus || '').toLowerCase();
+
+    if (messageId) {
+      const mappedStatus = /fail|undelivered|reject|expired|error/.test(rawStatus)
+        ? 'failed'
+        : /deliver|sent|success|accept/.test(rawStatus)
+        ? 'delivered'
+        : null;
+
+      if (mappedStatus) {
+        await CommunicationLog.updateOne(
+          { providerMessageId: messageId },
+          {
+            $set: {
+              status: mappedStatus,
+              ...(mappedStatus === 'failed' && payload.reason ? { errorMessage: String(payload.reason).slice(0, 300) } : {})
+            }
+          }
+        ).catch(() => {});
+      }
+    }
+
+    return res.status(200).json({ received: true });
+  } catch (err) {
+    console.error('MobileSasa webhook error:', err.message);
+    return res.status(500).json({ message: 'Webhook processing failed.' });
+  }
+});
+
 module.exports = router;

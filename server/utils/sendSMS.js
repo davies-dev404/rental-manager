@@ -1,10 +1,13 @@
 const mongoose = require('mongoose');
 const Settings = require('../models/Settings');
 const { resolveBrevoApiKey, sendTransactionalSMS } = require('./brevoService');
+const { resolveMobileSasaToken, sendMobileSasaSMS } = require('./mobileSasaService');
 const { logCommunication } = require('./logCommunication');
 
 /**
- * Unified Brevo Transactional SMS / OTP Dispatcher
+ * Unified Dual-Channel SMS Dispatcher:
+ * - MobileSasa is primary for SMS (OTPs, reminders, broadcasts, test messages)
+ * - Brevo remains primary for Emails (via sendEmail.js) and acts as fallback for SMS if MobileSasa is unconfigured or fails
  */
 const sendSMS = async (options) => {
   const { phone, message, sender, type, skipCommunicationLog, commMeta } = options || {};
@@ -17,7 +20,7 @@ const sendSMS = async (options) => {
   const cleanDigits = String(phone).replace(/\D/g, '');
   if (process.env.NODE_ENV === 'test' || cleanDigits === '0700000000' || cleanDigits === '254700000000') {
     console.log(`[SMS Suppressed in Test] Skipped delivery to ${phone}`);
-    return { success: true, simulated: true, provider: 'brevo' };
+    return { success: true, simulated: true, provider: 'mobilesasa' };
   }
 
   let settings = null;
@@ -29,6 +32,61 @@ const sendSMS = async (options) => {
     console.warn('Could not load DB settings for SMS:', err.message);
   }
 
+  const configuredProvider = String(
+    process.env.SMS_PROVIDER || settings?.integrations?.sms?.provider || 'mobilesasa'
+  ).toLowerCase();
+
+  const mobileSasaToken = resolveMobileSasaToken(
+    process.env.MOBILESASA_API_TOKEN || settings?.integrations?.sms?.apiToken
+  );
+
+  // 1. MobileSasa Primary SMS Delivery
+  if (mobileSasaToken && configuredProvider !== 'brevo_only') {
+    try {
+      const senderID = sender || process.env.MOBILESASA_SENDER_ID || settings?.integrations?.sms?.senderId || 'MOBILESASA';
+      const result = await sendMobileSasaSMS({
+        apiToken: mobileSasaToken,
+        phone,
+        message,
+        senderID
+      });
+      console.log(`📱 SMS sent via MobileSasa to ${phone} [ID: ${result?.messageId || 'ok'}]`);
+      if (!skipCommunicationLog) {
+        logCommunication({
+          type: 'sms',
+          phone,
+          subject: commMeta?.title || 'SMS Notification',
+          message,
+          status: 'delivered',
+          provider: 'mobilesasa',
+          providerMessageId: result?.messageId || '',
+          charge: 0.80,
+          commMeta
+        });
+      }
+      return { success: true, provider: 'mobilesasa', messageId: result?.messageId || '', result };
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message;
+      console.warn(`⚠️ MobileSasa SMS failed (${errMsg}), checking Brevo SMS fallback...`);
+      if (!resolveBrevoApiKey(process.env.BREVO_API_KEY || settings?.integrations?.email?.brevo?.apiKey)) {
+        if (!skipCommunicationLog) {
+          logCommunication({
+            type: 'sms',
+            phone,
+            subject: commMeta?.title || 'SMS Notification',
+            message,
+            status: 'failed',
+            provider: 'mobilesasa',
+            errorMessage: errMsg,
+            commMeta
+          });
+        }
+        return { success: false, provider: 'mobilesasa', error: errMsg };
+      }
+    }
+  }
+
+  // 2. Brevo Transactional SMS Fallback
   const brevoApiKey = resolveBrevoApiKey(
     process.env.BREVO_API_KEY || settings?.integrations?.email?.brevo?.apiKey
   );
@@ -51,6 +109,7 @@ const sendSMS = async (options) => {
           message,
           status: 'delivered',
           provider: 'brevo_sms',
+          providerMessageId: result?.messageId || result?.reference || '',
           charge: 0.80,
           commMeta
         });
@@ -75,8 +134,13 @@ const sendSMS = async (options) => {
     }
   }
 
-  console.warn('⚠️ BREVO_API_KEY missing: SMS simulated cleanly without crash.');
-  return { success: false, simulated: true, provider: 'brevo', reason: 'BREVO_API_KEY not configured' };
+  console.warn('⚠️ MOBILESASA_API_TOKEN and BREVO_API_KEY missing: SMS simulated cleanly without crash.');
+  return {
+    success: false,
+    simulated: true,
+    provider: 'mobilesasa',
+    reason: 'MOBILESASA_API_TOKEN not configured'
+  };
 };
 
 module.exports = sendSMS;

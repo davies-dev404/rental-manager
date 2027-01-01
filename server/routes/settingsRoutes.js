@@ -235,4 +235,43 @@ router.post('/test-smtp', protect, admin, async (req, res) => {
     }
 });
 
+// @desc    Send a Test SMS (via MobileSasa primary / Brevo fallback)
+// @route   POST /api/settings/test-sms
+// @access  Private (Admin)
+router.post('/test-sms', protect, admin, async (req, res) => {
+    const { phone, message, senderID } = req.body || {};
+    const cleanPhone = String(phone || '').trim();
+    if (!cleanPhone) {
+        return res.status(400).json({ message: 'Recipient phone number is required.' });
+    }
+    const text = String(message || 'MakaziFlow test SMS: MobileSasa + Brevo integration is active.').trim();
+    try {
+        const sendSMS = require('../utils/sendSMS');
+        const result = await sendSMS({
+            phone: cleanPhone,
+            message: text,
+            sender: senderID,
+            commMeta: {
+                userId: req.user._id || req.user.id,
+                category: 'other',
+                title: 'Test SMS'
+            }
+        });
+        if (!result?.success) {
+            return res.status(400).json({
+                message: result?.error || result?.reason || 'Test SMS failed.',
+                provider: result?.provider || 'mobilesasa'
+            });
+        }
+        return res.json({
+            success: true,
+            provider: result.provider,
+            messageId: result.messageId || '',
+            message: `Test SMS sent via ${result.provider} to ${cleanPhone}.`
+        });
+    } catch (error) {
+        return res.status(500).json({ message: 'Test SMS failed: ' + error.message });
+    }
+});
+
 module.exports = router;

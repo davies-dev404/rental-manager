@@ -30,6 +30,7 @@ async function logCommunication({
   toName = '',
   status = 'delivered',
   provider = '',
+  providerMessageId = '',
   charge = null,
   errorMessage = '',
   commMeta = null,
@@ -144,6 +145,7 @@ async function logCommunication({
       status,
       charge: resolvedCharge,
       provider,
+      providerMessageId: String(providerMessageId || '').trim(),
       errorMessage: String(errorMessage || '').slice(0, 300),
       reminderId: meta.reminderId || undefined
     });

@@ -33,6 +33,7 @@ export default function AdminLogin() {
     return new URLSearchParams(window.location.search).get("email") || "";
   });
   const [otpCode, setOtpCode] = useState("");
+  const [missingPhoneNotice, setMissingPhoneNotice] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(() => {
@@ -105,6 +106,7 @@ export default function AdminLogin() {
       const res = await adminService.adminLogin(email.trim(), password, turnstileToken);
       if (res.requiresOTP) {
         setOtpEmail(res.email || email.trim());
+        setMissingPhoneNotice(Boolean(res.missingPhone));
         setIsOtpStep(true);
         toast({
           title: "Verification Code Sent",
@@ -395,6 +397,12 @@ export default function AdminLogin() {
                   autoFocus
                 />
               </div>
+
+              {missingPhoneNotice && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
+                  <strong>No phone number set:</strong> OTPs are currently only sent via email. After signing in, add your phone number in the portal banner to receive SMS OTPs too.
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <Button
