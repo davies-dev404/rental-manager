@@ -2,12 +2,14 @@ const mongoose = require('mongoose');
 const Settings = require('../models/Settings');
 const { resolveBrevoApiKey, sendTransactionalSMS } = require('./brevoService');
 const { resolveMobileSasaToken, sendMobileSasaSMS } = require('./mobileSasaService');
+const { getTwilioConfig, sendTwilioSMS } = require('./twilioService');
 const { logCommunication } = require('./logCommunication');
 
 /**
- * Unified Dual-Channel SMS Dispatcher:
- * - MobileSasa is primary for SMS (OTPs, reminders, broadcasts, test messages)
- * - Brevo remains primary for Emails (via sendEmail.js) and acts as fallback for SMS if MobileSasa is unconfigured or fails
+ * Unified Multi-Provider SMS Dispatcher:
+ * - Twilio (primary when configured: OTPs on login/signup, reminders, broadcasts, test SMS)
+ * - MobileSasa (secondary fallback)
+ * - Brevo SMS (tertiary fallback; Brevo remains primary for Email)
  */
 const sendSMS = async (options) => {
   const { phone, message, sender, type, skipCommunicationLog, commMeta } = options || {};
@@ -20,7 +22,7 @@ const sendSMS = async (options) => {
   const cleanDigits = String(phone).replace(/\D/g, '');
   if (process.env.NODE_ENV === 'test' || cleanDigits === '0700000000' || cleanDigits === '254700000000') {
     console.log(`[SMS Suppressed in Test] Skipped delivery to ${phone}`);
-    return { success: true, simulated: true, provider: 'mobilesasa' };
+    return { success: true, simulated: true, provider: 'twilio' };
   }
 
   let settings = null;
@@ -33,14 +35,58 @@ const sendSMS = async (options) => {
   }
 
   const configuredProvider = String(
-    process.env.SMS_PROVIDER || settings?.integrations?.sms?.provider || 'mobilesasa'
+    process.env.SMS_PROVIDER || settings?.integrations?.sms?.provider || 'twilio'
   ).toLowerCase();
 
+  const twilioCfg = getTwilioConfig();
   const mobileSasaToken = resolveMobileSasaToken(
     process.env.MOBILESASA_API_TOKEN || settings?.integrations?.sms?.apiToken
   );
+  const brevoApiKey = resolveBrevoApiKey(
+    process.env.BREVO_API_KEY || settings?.integrations?.email?.brevo?.apiKey
+  );
 
-  // 1. MobileSasa Primary SMS Delivery
+  // 1. Twilio Primary SMS Delivery
+  if (twilioCfg.isConfigured && !['mobilesasa_only', 'brevo_only'].includes(configuredProvider)) {
+    try {
+      const result = await sendTwilioSMS({ phone, message });
+      console.log(`📱 SMS sent via Twilio to ${phone} [SID: ${result?.sid || 'ok'}]`);
+      if (!skipCommunicationLog) {
+        logCommunication({
+          type: 'sms',
+          phone,
+          subject: commMeta?.title || 'SMS Notification',
+          message,
+          status: 'delivered',
+          provider: 'twilio',
+          providerMessageId: result?.sid || '',
+          charge: 0.80,
+          commMeta
+        });
+      }
+      return { success: true, provider: 'twilio', messageId: result?.sid || '', result };
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message;
+      console.warn(`⚠️ Twilio SMS failed (${errMsg}), checking fallback SMS providers...`);
+      if (!mobileSasaToken && !brevoApiKey) {
+        if (!skipCommunicationLog) {
+          logCommunication({
+            type: 'sms',
+            phone,
+            subject: commMeta?.title || 'SMS Notification',
+            message,
+            status: 'failed',
+            provider: 'twilio',
+            errorMessage: errMsg,
+            commMeta
+          });
+        }
+        return { success: false, provider: 'twilio', error: errMsg };
+      }
+    }
+  }
+
+  // 2. MobileSasa SMS Delivery / Fallback
   if (mobileSasaToken && configuredProvider !== 'brevo_only') {
     try {
       const senderID = sender || process.env.MOBILESASA_SENDER_ID || settings?.integrations?.sms?.senderId || 'MOBILESASA';
@@ -68,7 +114,7 @@ const sendSMS = async (options) => {
     } catch (err) {
       const errMsg = err.response?.data?.message || err.message;
       console.warn(`⚠️ MobileSasa SMS failed (${errMsg}), checking Brevo SMS fallback...`);
-      if (!resolveBrevoApiKey(process.env.BREVO_API_KEY || settings?.integrations?.email?.brevo?.apiKey)) {
+      if (!brevoApiKey) {
         if (!skipCommunicationLog) {
           logCommunication({
             type: 'sms',
@@ -86,11 +132,7 @@ const sendSMS = async (options) => {
     }
   }
 
-  // 2. Brevo Transactional SMS Fallback
-  const brevoApiKey = resolveBrevoApiKey(
-    process.env.BREVO_API_KEY || settings?.integrations?.email?.brevo?.apiKey
-  );
-
+  // 3. Brevo Transactional SMS Fallback
   if (brevoApiKey) {
     try {
       const result = await sendTransactionalSMS({
@@ -134,12 +176,12 @@ const sendSMS = async (options) => {
     }
   }
 
-  console.warn('⚠️ MOBILESASA_API_TOKEN and BREVO_API_KEY missing: SMS simulated cleanly without crash.');
+  console.warn('⚠️ No SMS provider configured (TWILIO / MOBILESASA / BREVO): SMS simulated cleanly without crash.');
   return {
     success: false,
     simulated: true,
-    provider: 'mobilesasa',
-    reason: 'MOBILESASA_API_TOKEN not configured'
+    provider: 'twilio',
+    reason: 'TWILIO_ACCOUNT_SID / SMS provider not configured'
   };
 };
 

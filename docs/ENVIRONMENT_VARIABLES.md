@@ -34,7 +34,10 @@ All variables belong in `server/.env` (or Render / Vercel project dashboards). N
 - `CLOUDFLARE_TURNSTILE_SECRET_KEY`: Turnstile verification secret set in Render. It must be the secret for the widget configured by `VITE_CLOUDFLARE_TURNSTILE_SITE_KEY`; link requests fail closed if the server cannot verify the token.
 - `NO_REPLY_EMAIL` (optional): Verified sender address for setup and recovery messages; defaults to `no-reply@makaziflow.co.ke`.
 - `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SMS_SENDER`: Transactional email delivery (and SMS fallback).
-- `MOBILESASA_API_TOKEN`: MobileSasa Bearer API token (`mbs_...`) for primary SMS delivery (OTPs, rent reminders, broadcasts, test SMS).
+- `TWILIO_ACCOUNT_SID`: Twilio Account SID (`AC...`) for primary SMS delivery (OTPs on MakaziFlow & Msimamizi login/signup, reminders, test SMS).
+- `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`: Twilio API Key SID (`SK...`) and Secret (or use `TWILIO_AUTH_TOKEN`).
+- `TWILIO_PHONE_NUMBER` (or `TWILIO_MESSAGING_SERVICE_SID`): Verified Twilio sender number (`+1...`) or Messaging Service SID (`MG...`).
+- `MOBILESASA_API_TOKEN`: MobileSasa Bearer API token (`mbs_...`) for secondary SMS delivery.
 - `MOBILESASA_SENDER_ID` (optional): Approved MobileSasa sender ID (defaults to `MOBILESASA`).
 - `MOBILESASA_WEBHOOK_SECRET` (optional): Webhook signing secret (`whsec_...`) for verifying `POST /api/public/webhooks/mobilesasa` delivery reports.
 - `MOBILESASA_CALLBACK_URL` (optional): Public HTTPS URL (`https://rental-manager-1-7jmg.onrender.com/api/public/webhooks/mobilesasa`).

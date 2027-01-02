@@ -5,6 +5,7 @@ const { getPesapalConfig } = require('../../config/pesapalConfig');
 const { getIntaSendConfig } = require('../../config/intasendConfig');
 const { resolveBrevoApiKey } = require('../../utils/brevoService');
 const { resolveMobileSasaToken } = require('../../utils/mobileSasaService');
+const { getTwilioConfig } = require('../../utils/twilioService');
 const { validateSafeImageInput, pickAllowed } = require('../../middleware/securityMiddleware');
 const {
   invalidateMaintenanceCache,
@@ -53,6 +54,7 @@ async function getSafeIntegrationStatus() {
     },
     messaging: {
       brevoConfigured: Boolean(envApiKey || dbApiKey || smtpOk),
+      twilioConfigured: Boolean(getTwilioConfig().isConfigured),
       mobileSasaConfigured: Boolean(resolveMobileSasaToken(process.env.MOBILESASA_API_TOKEN)),
       mobileSasaWebhookConfigured: Boolean((process.env.MOBILESASA_WEBHOOK_SECRET || '').trim()),
       turnstileConfigured: Boolean((process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY || '').trim())
